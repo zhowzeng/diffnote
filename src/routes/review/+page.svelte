@@ -178,7 +178,8 @@
       view={reviewState.view}
       onViewChange={(v) => (reviewState.view = v)}
       diffMode={reviewState.diffMode}
-      diffHunks={reviewState.diffHunks}
+      diff={reviewState.diff}
+      lines={reviewState.lines}
       diffBinary={reviewState.diffBinary}
       loadingDiff={reviewState.loadingDiff}
       fileLines={reviewState.fileLines}

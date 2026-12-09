@@ -14,6 +14,7 @@ import {
 } from './api';
 import { fileAfterReload, findFileNode } from './helpers';
 import { highlightLines, type SyntaxToken } from './highlight';
+import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
 import type { Branch, DiffHunk, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './types';
 
 export type ViewMode = 'unified' | 'split';
@@ -54,6 +55,10 @@ class ReviewState {
   oldTokens = $state.raw<SyntaxToken[][] | null>(null);
   newTokens = $state.raw<SyntaxToken[][] | null>(null);
   fileTokens = $state.raw<SyntaxToken[][] | null>(null);
+  // The lines on screen as a Comment anchors to them, replaced only alongside
+  // shownVersion. `diff` is the diff's own, and has no lines in File View.
+  diff = $state.raw<DiffLines>(diffLines([]));
+  lines = $state.raw<Lines>(this.diff);
 
   loadingRepos = $state(false);
   loadingBranches = $state(false);
@@ -332,6 +337,8 @@ class ReviewState {
     this.diffBinary = entry?.view === 'diff' ? entry.diff.binary : false;
     this.fileLines = entry?.view === 'file' ? entry.content.lines : [];
     this.fileBinary = entry?.view === 'file' ? entry.content.binary : false;
+    this.diff = diffLines(entry?.view === 'diff' ? entry.diff.hunks : []);
+    this.lines = entry?.view === 'file' ? fileViewLines(entry.content.lines) : this.diff;
   }
 
   #remember(key: string, entry: RecentFile) {

@@ -15,10 +15,10 @@
   import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut } from "../shortcuts";
   import { formatTime } from "../helpers";
   import { copyNow as copyNowForAgent } from "../handoff";
-  import { diffLines, fileViewLines, type DiffLines, type SplitRow } from "../lines";
+  import type { DiffLines, Lines, SplitRow } from "../lines";
   import type { SyntaxToken } from "../highlight";
   import type { ViewMode } from "../state.svelte";
-  import type { DiffHunk as DiffHunkData, DiffLine as DiffLineData, DiffMode } from "../types";
+  import type { DiffLine as DiffLineData, DiffMode } from "../types";
 
   const VIEW_MODES = [
     { value: "unified", label: "Unified" },
@@ -35,7 +35,9 @@
     /** Which Diff Mode a comment written here is being written against — kept with the
      *  comment, for the hand-off to say so when the worktree has moved since. */
     diffMode: DiffMode;
-    diffHunks: DiffHunkData[];
+    /** The lines on screen (reviewState.lines), and the diff's own when it is a diff. */
+    diff: DiffLines;
+    lines: Lines;
     diffBinary: boolean;
     loadingDiff: boolean;
     fileLines: string[];
@@ -62,7 +64,8 @@
     view,
     onViewChange,
     diffMode,
-    diffHunks,
+    diff,
+    lines,
     diffBinary,
     loadingDiff,
     fileLines,
@@ -136,9 +139,6 @@
     selection.extendDrag(i);
   }
 
-  let diff = $derived(diffLines(diffHunks));
-  let lines = $derived(isFileView ? fileViewLines(fileLines) : diff);
-
   // Which hunks are collapsed, kept against the diff they were collapsed in: loading
   // another diff replaces `diff`, and everything is expanded again with no effect
   // syncing the two. Raw state on purpose — the record is replaced whole on every
@@ -161,7 +161,7 @@
     setCollapsed(hunks);
   }
   function toggleAllHunks() {
-    setCollapsed(allCollapsed ? new Set() : new Set(diffHunks.map((_, i) => i)));
+    setCollapsed(allCollapsed ? new Set() : new Set(Array.from({ length: diff.hunkCount }, (_, i) => i)));
   }
 
   // Where a comment written here is anchored, and the Anchor Text it carries
@@ -366,7 +366,7 @@
         <div class="diff-body-empty">
           <EmptyState size="md" icon="binary" title="二進位檔" hint="這個檔案有變更，但不是文字檔，無法逐行顯示 diff，也無法留言。" />
         </div>
-      {:else if diffHunks.length === 0}
+      {:else if diff.hunkCount === 0}
         <div class="diff-body-empty">
           <EmptyState size="md" icon="file-check" title="這個檔案沒有變更" hint="選擇左側標示變更行數的檔案，才會顯示 diff。" />
         </div>
