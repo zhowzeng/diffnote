@@ -1,9 +1,7 @@
 <script lang="ts">
   import DiffHunk from "./DiffHunk.svelte";
-  import DiffLine from "./DiffLine.svelte";
-  import DiffLineSplit from "./DiffLineSplit.svelte";
   import FileHeader from "./FileHeader.svelte";
-  import FileLine from "./FileLine.svelte";
+  import LineCell from "./LineCell.svelte";
   import InlineText from "./InlineText.svelte";
   import CommentBox from "./CommentBox.svelte";
   import Avatar from "$lib/components/Avatar.svelte";
@@ -13,7 +11,8 @@
   import { commentQueue } from "../comment-queue.svelte";
   import { draft, type Open } from "../draft.svelte";
   import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut } from "../shortcuts";
-  import { diffLines, type DiffLines, type SplitRow } from "../lines";
+  import { diffLines, type DiffLines, type SplitCell, type SplitRow } from "../lines";
+  import type { SyntaxToken } from "../highlight";
   import type { Shown, ViewMode } from "../state.svelte";
   import type { DiffLine as DiffLineData } from "../types";
 
@@ -216,6 +215,26 @@
   </div>
 {/snippet}
 
+{#snippet splitCell(cell: SplitCell, tokens: SyntaxToken[] | undefined, newSide: boolean)}
+  {#if cell}
+    <LineCell
+      kind={cell.kind}
+      numbers={[cell.no]}
+      clip
+      selected={draft.includes(cell.idx)}
+      commented={diff.isCommented(cell.idx, commentedKeys)}
+      index={newSide ? cell.idx : undefined}
+      commentable={cell.commentable}
+      onGutterDown={gutterDown}
+      onGutterEnter={gutterEnter}
+    >
+      <InlineText text={cell.text} segments={cell.segments} {tokens} kind={cell.kind} />
+    </LineCell>
+  {:else}
+    <LineCell numbers={[null]} empty clip />
+  {/if}
+{/snippet}
+
 {#if loading}
   <main class="diff-panel diff-panel-empty">
     <EmptyState size="md" icon="loader" title="載入中…" />
@@ -275,16 +294,17 @@
           </div>
         {:else}
           {#each shown.text as content, i (i)}
-            <FileLine
-              lineNo={i + 1}
-              {content}
-              tokens={shown.tokens?.[i]}
+            <LineCell
+              numbers={[null, i + 1]}
               index={i}
+              commentable
               selected={draft.includes(i)}
               commented={shown.lines.isCommented(i, commentedKeys)}
               onGutterDown={gutterDown}
               onGutterEnter={gutterEnter}
-            />
+            >
+              <InlineText text={content} tokens={shown.tokens?.[i]} kind="context" />
+            </LineCell>
             {#if draft.open && i === draft.end}
               {@render commentBox(draft.open)}
             {/if}
@@ -305,10 +325,9 @@
           {#if row.kind === "header"}
             <DiffHunk label={row.label} collapsed={collapsedHunks.has(row.hunk)} onToggle={() => toggleHunk(row.hunk)} />
           {:else}
-            <DiffLine
+            <LineCell
               kind={row.line.kind}
-              oldNo={row.line.oldNo}
-              newNo={row.line.newNo}
+              numbers={[row.line.oldNo, row.line.newNo]}
               index={row.idx}
               commentable={diff.canStart(row.idx)}
               selected={draft.includes(row.idx)}
@@ -317,7 +336,7 @@
               onGutterEnter={gutterEnter}
             >
               <InlineText text={row.line.content} segments={row.segments} tokens={lineTokens(row.line)} kind={row.line.kind} />
-            </DiffLine>
+            </LineCell>
             {#if draft.open && row.idx === draft.end}
               {@render commentBox(draft.open)}
             {/if}
@@ -331,20 +350,12 @@
               <DiffHunk label={row.label} collapsed={collapsedHunks.has(row.hunk)} onToggle={() => toggleHunk(row.hunk)} />
             </div>
           {:else}
-            <DiffLineSplit
-              left={row.left}
-              right={row.right}
-              leftSegments={row.left?.segments}
-              rightSegments={row.right?.segments}
-              leftTokens={oldTokensAt(row.left?.no)}
-              rightTokens={newTokensAt(row.right?.no)}
-              leftCommented={row.left !== null && diff.isCommented(row.left.idx, commentedKeys)}
-              rightCommented={row.right !== null && diff.isCommented(row.right.idx, commentedKeys)}
-              leftSelected={row.left !== null && draft.includes(row.left.idx)}
-              rightSelected={row.right !== null && draft.includes(row.right.idx)}
-              onGutterDown={gutterDown}
-              onGutterEnter={gutterEnter}
-            />
+            <!-- The old side takes no part in picking lines: a drag started there would
+                 anchor to a line the worktree no longer has (docs/adr/0010). It still
+                 highlights when a drag down the new side sweeps past it. -->
+            {@render splitCell(row.left, oldTokensAt(row.left?.no), false)}
+            <div class="split-divider"></div>
+            {@render splitCell(row.right, newTokensAt(row.right?.no), true)}
             {#if draft.open && draft.end !== null && splitRowHasIdx(row, draft.end)}
               <div class="split-span">{@render commentBox(draft.open)}</div>
             {/if}
@@ -420,6 +431,10 @@
   }
   .split-scrollbar > div {
     height: 1px;
+  }
+
+  .split-divider {
+    background: var(--border-muted);
   }
 
   .split-span {

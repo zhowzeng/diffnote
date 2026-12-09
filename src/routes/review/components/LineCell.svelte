@@ -1,50 +1,59 @@
-<script>
-  import Icon from '$lib/components/Icon.svelte';
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import Icon from "$lib/components/Icon.svelte";
+  import type { DiffLine } from "../types";
 
-  const PREFIX = { add: '+', del: '−', context: '' };
+  const PREFIX = { add: "+", del: "−", context: "" };
 
-  /**
-   * @typedef {Object} Props
-   * @property {'context'|'add'|'del'} [kind]
-   * @property {number|null} [oldNo]
-   * @property {number|null} [newNo]
-   * @property {import('svelte').Snippet} [children]
-   * @property {boolean} [commentable]
-   * @property {number} index
-   * @property {boolean} [selected]
-   * @property {boolean} [commented]
-   * @property {(index: number) => void} [onGutterDown]
-   * @property {(index: number) => void} [onGutterEnter]
-   */
-
-  /** @type {Props} */
+  interface Props {
+    kind?: DiffLine["kind"];
+    /** The gutter's line-number columns: old and new in Unified view and File View (which
+     *  leaves old empty so its code lines up with a diff's), one per side in Split view. */
+    numbers: (number | null)[];
+    /** A Split view side with no line, padding the shorter run of a pair. */
+    empty?: boolean;
+    selected?: boolean;
+    commented?: boolean;
+    /** Where this line sits in the lines on screen. Without it the cell takes no part in
+     *  picking lines (Split view's old side). */
+    index?: number;
+    commentable?: boolean;
+    onGutterDown?: (index: number) => void;
+    onGutterEnter?: (index: number) => void;
+    /** Split view: the code is clipped to its column and shifted by DiffPanel's shared
+     *  scrollbar (--split-scroll), so the divider stays put. */
+    clip?: boolean;
+    children?: Snippet;
+  }
   let {
-    kind = 'context',
-    oldNo,
-    newNo,
-    children,
-    commentable = false,
-    index,
+    kind = "context",
+    numbers,
+    empty = false,
     selected = false,
     commented = false,
+    index,
+    commentable = false,
     onGutterDown,
     onGutterEnter,
-  } = $props();
+    clip = false,
+    children,
+  }: Props = $props();
 
   let hover = $state(false);
 </script>
 
 <div
   class="line {kind}"
+  class:empty
   class:selected
   role="presentation"
   onmouseenter={() => {
     hover = true;
-    onGutterEnter?.(index);
+    if (index !== undefined) onGutterEnter?.(index);
   }}
   onmouseleave={() => (hover = false)}
 >
-  {#if (hover || selected) && onGutterDown && commentable}
+  {#if (hover || selected) && commentable && index !== undefined && onGutterDown}
     <button
       class="add-btn"
       onmousedown={(e) => {
@@ -56,22 +65,28 @@
     >+</button>
   {/if}
   <span class="gutter">
-    <span class="no old">{oldNo ?? ''}</span>
-    <span class="no new">{newNo ?? ''}</span>
+    {#each numbers as no, i (i)}
+      <span class="no">{no ?? ""}</span>
+    {/each}
   </span>
-  <span class="mark" title={commented ? '這一行已留言' : undefined}>
+  <span class="mark" title={commented ? "這一行已留言" : undefined}>
     {#if commented}
       <Icon name="message-square" size={12} color="var(--accent-emphasis)" />
     {/if}
   </span>
-  <span class="sign">{PREFIX[kind]}</span>
-  <span class="code">{@render children?.()}</span>
+  <span class="sign">{empty ? "" : PREFIX[kind]}</span>
+  {#if clip}
+    <span class="code clip"><span class="code-inner" data-split-code>{@render children?.()}</span></span>
+  {:else}
+    <span class="code">{@render children?.()}</span>
+  {/if}
 </div>
 
 <style>
   .line {
     display: flex;
     position: relative;
+    min-width: 0;
     font-family: var(--font-mono);
     font-size: var(--diff-font-size);
     line-height: var(--diff-line-height);
@@ -80,7 +95,6 @@
     --line-bar: transparent;
     --line-sign: var(--text-tertiary);
     background: var(--line-bg);
-    box-shadow: inset 2px 0 0 var(--line-bar);
   }
   .line.add {
     --line-bg: var(--diff-add-bg);
@@ -94,7 +108,10 @@
     --line-bar: var(--diff-remove-border);
     --line-sign: var(--diff-remove-text);
   }
-  .line.context:hover {
+  .line.empty {
+    --line-bg: var(--bg-subtle);
+  }
+  .line.context:not(.empty):hover {
     --line-bg: var(--bg-subtle);
   }
   .line.selected {
@@ -104,10 +121,12 @@
     --line-sign: var(--accent-emphasis);
   }
 
+  /* The bar is drawn on the gutter: drawn on the line, the gutter's tint covers it. */
   .gutter {
     display: flex;
     flex-shrink: 0;
     background: var(--line-gutter);
+    box-shadow: inset 2px 0 0 var(--line-bar);
     padding-left: 2px;
     font-variant-numeric: tabular-nums;
   }
@@ -138,6 +157,14 @@
     white-space: var(--diff-white-space, pre);
     overflow-wrap: anywhere;
     min-width: 0;
+  }
+  .code.clip {
+    flex: 1;
+    overflow: hidden;
+  }
+  .code-inner {
+    display: block;
+    transform: translateX(calc(var(--split-scroll, 0px) * -1));
   }
 
   .add-btn {
