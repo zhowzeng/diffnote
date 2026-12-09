@@ -5,15 +5,14 @@
   import FileHeader from "./FileHeader.svelte";
   import FileLine from "./FileLine.svelte";
   import InlineText from "./InlineText.svelte";
-  import CommentThread from "./CommentThread.svelte";
+  import CommentBox from "./CommentBox.svelte";
   import Avatar from "$lib/components/Avatar.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import Welcome from "./Welcome.svelte";
   import Segmented from "$lib/components/Segmented.svelte";
   import { commentQueue } from "../comment-queue.svelte";
-  import { draft } from "../draft.svelte";
+  import { draft, type Open } from "../draft.svelte";
   import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut } from "../shortcuts";
-  import { formatTime } from "../helpers";
   import type { DiffLines, Lines, SplitRow } from "../lines";
   import type { SyntaxToken } from "../highlight";
   import type { ViewMode } from "../state.svelte";
@@ -101,7 +100,7 @@
   // header. Handled here rather than at page level because this panel owns the scroll
   // position; File View has no hunk headers, so there it finds nothing to jump to.
   let panel = $state<HTMLElement | null>(null);
-  // Without wrapping the lines scroll sideways, and the comment thread is held to this
+  // Without wrapping the lines scroll sideways, and the comment box is held to this
   // width so it stays in view instead of stretching to the widest line.
   let panelWidth = $state(0);
   $effect(() => {
@@ -154,19 +153,6 @@
     setCollapsed(allCollapsed ? new Set() : new Set(Array.from({ length: diff.hunkCount }, (_, i) => i)));
   }
 
-  let threadComments = $derived.by(() => {
-    const open = draft.open;
-    if (open?.kind !== "comment") return [];
-    const { item } = open;
-    return [
-      {
-        time: formatTime(item.createdAt),
-        text: item.text,
-        editable: true,
-        onEdit: (text: string) => commentQueue.update(item.id, text),
-      },
-    ];
-  });
 
   let commentedKeys = $derived(commentQueue.lineKeys(repoId, selectedFile ?? ""));
 
@@ -222,24 +208,25 @@
   }
 
   // A del line paired with an add sits on the left of its row, so matching only the
-  // right side would drop the thread when the reviewer switches to Split view.
+  // right side would drop the box when the reviewer switches to Split view.
   function splitRowHasIdx(row: SplitRow & { kind: "row" }, idx: number) {
     return row.left?.idx === idx || row.right?.idx === idx;
   }
 </script>
 
-{#snippet commentBlock()}
-  <div class="thread-anchor">
-    <div class="thread-avatar">
+{#snippet commentBox(open: Open)}
+  <div class="box-anchor">
+    <div class="box-avatar">
       <Avatar name="Yu-Chen" size={24} />
     </div>
-    <div class="thread-body">
-      <CommentThread
+    <div class="box-body">
+      <CommentBox
         file={selectedFile}
-        lineStart={draft.open?.anchor.lineStart}
-        lineEnd={draft.open?.anchor.lineEnd}
-        comments={threadComments}
-        bind:replyValue={draft.text}
+        {open}
+        bind:text={draft.text}
+        onEdit={(text: string) => {
+          if (open.kind === "comment") commentQueue.update(open.item.id, text);
+        }}
         onAddToQueue={() => draft.addToQueue()}
         onCopyNow={() => draft.copyNow()}
         onClose={() => draft.close()}
@@ -318,7 +305,7 @@
               onGutterEnter={gutterEnter}
             />
             {#if draft.open && i === draft.end}
-              {@render commentBlock()}
+              {@render commentBox(draft.open)}
             {/if}
           {/each}
         {/if}
@@ -351,7 +338,7 @@
               <InlineText text={row.line.content} segments={row.segments} tokens={lineTokens(row.line)} kind={row.line.kind} />
             </DiffLine>
             {#if draft.open && row.idx === draft.end}
-              {@render commentBlock()}
+              {@render commentBox(draft.open)}
             {/if}
           {/if}
         {/each}
@@ -378,7 +365,7 @@
               onGutterEnter={gutterEnter}
             />
             {#if draft.open && draft.end !== null && splitRowHasIdx(row, draft.end)}
-              <div class="split-span">{@render commentBlock()}</div>
+              <div class="split-span">{@render commentBox(draft.open)}</div>
             {/if}
           {/if}
         {/each}
@@ -492,7 +479,7 @@
     align-items: center;
   }
 
-  .thread-anchor {
+  .box-anchor {
     display: flex;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4) var(--space-4);
@@ -502,20 +489,20 @@
     animation: z-fade-up var(--dur-slow) var(--ease-out);
   }
 
-  .thread-avatar {
+  .box-avatar {
     flex-shrink: 0;
     padding-top: 2px;
   }
 
-  /* The thread stays panel-wide and in view while the lines scroll sideways under it. */
-  .nowrap .thread-anchor {
+  /* The box stays panel-wide and in view while the lines scroll sideways under it. */
+  .nowrap .box-anchor {
     position: sticky;
     left: 0;
     box-sizing: border-box;
     width: var(--panel-width);
   }
 
-  .thread-body {
+  .box-body {
     flex: 1;
     min-width: 0;
   }

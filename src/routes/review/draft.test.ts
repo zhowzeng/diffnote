@@ -95,7 +95,7 @@ function pick(lo: number, hi = lo) {
 }
 
 /** A Repo open on a.ts, with a Draft open on its first line. */
-async function openThread() {
+async function openDraft() {
   await openRepo();
   pick(0);
   draft.text = 'half-written';
@@ -103,7 +103,7 @@ async function openThread() {
 
 describe('closing when the lines on screen change', () => {
   it('closes when another file is opened', async () => {
-    await openThread();
+    await openDraft();
     api.getFileDiff.mockResolvedValue(diff('b'));
     await reviewState.selectFile('b.ts');
     expect(draft.open).toBeNull();
@@ -111,28 +111,28 @@ describe('closing when the lines on screen change', () => {
   });
 
   it('closes when a Fetch reloads the tree', async () => {
-    await openThread();
+    await openDraft();
     api.fetchRemote.mockResolvedValue({ success: true, message: 'ok' });
     await reviewState.fetchRemoteBranch();
     expect(draft.open).toBeNull();
   });
 
   it('stays open, draft and all, when a Refresh re-reads the same lines', async () => {
-    await openThread();
+    await openDraft();
     await reviewState.refresh();
     expect(draft.open?.kind).toBe('draft');
     expect(draft.text).toBe('half-written');
   });
 
   it('closes when a Refresh brings back different lines', async () => {
-    await openThread();
+    await openDraft();
     api.getFileDiff.mockResolvedValue(diff('edited by an agent'));
     await reviewState.refresh();
     expect(draft.open).toBeNull();
   });
 
   it('does not come back when the reviewer returns to the file it was on', async () => {
-    await openThread();
+    await openDraft();
     api.getFileDiff.mockResolvedValueOnce(diff('b'));
     await reviewState.selectFile('b.ts');
     await reviewState.selectFile('a.ts');
@@ -140,7 +140,7 @@ describe('closing when the lines on screen change', () => {
   });
 
   it('drops a drag whose lines were replaced before the mouse came up', async () => {
-    await openThread();
+    await openDraft();
     draft.close();
     draft.startDrag(0);
     api.getFileDiff.mockResolvedValue(diff('b'));
@@ -150,7 +150,7 @@ describe('closing when the lines on screen change', () => {
   });
 
   it('does not bring back a closed-by-replacement range when a new drag starts', async () => {
-    await openThread();
+    await openDraft();
     api.getFileDiff.mockResolvedValue(diff('b'));
     await reviewState.selectFile('b.ts');
     draft.startDrag(0);

@@ -1,9 +1,9 @@
 // Comment Queue is frontend-only state (docs/adr/0006) — it isn't sent to
 // the backend and clears when the app closes.
 //
-// It is also the only place a comment's text lives: the diff's comment thread reads
-// back out of here rather than keeping its own copy, so an edit in the thread and the
-// text handed to the CLI agent can't drift apart.
+// It is also the only place a comment's text lives: the diff's comment box reads back
+// out of here rather than keeping its own copy, so an edit in the box and the text
+// handed to the CLI agent can't drift apart.
 
 import type { AnchorResolution } from './anchor';
 import type { CommentAnchor } from './helpers';
@@ -72,7 +72,7 @@ class CommentQueue {
   }
 
   // Undoing a hand-off puts back the same comments, ids and all, so anything holding on
-  // to one of them — such as the thread the undo reopens — still finds it.
+  // to one of them — such as the Comment the undo reopens — still finds it.
   restore(items: QueueItem[]) {
     this.#items.push(...items);
   }
