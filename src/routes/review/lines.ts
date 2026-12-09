@@ -2,10 +2,10 @@
 //
 // Each line has an idx: its position among all the lines on screen, counted across
 // hunks. A comment selection is a range of idxs, and this module is what turns that
-// range into a Comment's line numbers and Anchor Text (docs/decisions/0013) — both from
+// range into a Comment's line numbers and Anchor Text (docs/adr/0013) — both from
 // the same lines, by the same rule, so the two can't disagree.
 //
-// That rule is docs/decisions/0010: a Comment anchors only to a line the worktree has.
+// That rule is docs/adr/0010: a Comment anchors only to a line the worktree has.
 // In the diff that is the new side; a del line exists only on the old side, so it never
 // counts toward an anchor and is never marked as commented. File View is the worktree
 // file itself, numbered from 1, with no second side to rule out.

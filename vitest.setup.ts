@@ -1,5 +1,5 @@
 // The state modules are written against the WebView, where localStorage always exists
-// (docs/decisions/0006). Node has none, so importing settings — directly or through
+// (docs/adr/0006). Node has none, so importing settings — directly or through
 // anything that reads it — would throw before a single assertion ran. This is that
 // storage: in-memory, one per test file, and writable by tests that care what was
 // stored before the app loaded.

@@ -1,4 +1,4 @@
-// Comment Queue is frontend-only state (docs/decisions/0006) — it isn't sent to
+// Comment Queue is frontend-only state (docs/adr/0006) — it isn't sent to
 // the backend and clears when the app closes.
 //
 // It is also the only place a comment's text lives: the diff's comment thread reads
@@ -16,7 +16,7 @@ export interface QueueItem extends CommentAnchor {
   text: string;
   createdAt: number;
   // The lines this comment was written against, as the reviewer saw them on screen
-  // rather than a later re-read of the worktree (docs/decisions/0013). It is what
+  // rather than a later re-read of the worktree (docs/adr/0013). It is what
   // decides whether the line numbers above still point at the code the comment is
   // about.
   anchorText: string[];
@@ -38,7 +38,7 @@ function sameAnchor(a: CommentAnchor, b: CommentAnchor) {
 
 class CommentQueue {
   // Every Repo's comments share this list, but nothing reads it directly: a queue
-  // belongs to one Repo (docs/decisions/0009), so readers go through itemsFor(),
+  // belongs to one Repo (docs/adr/0009), so readers go through itemsFor(),
   // find() and lineKeys(), which all take the Repo they're asking about. A comment
   // written in one Repo can then never surface against another — the file paths
   // handed to the CLI agent are repo-relative, so `Cargo.toml:L12` from the wrong
@@ -63,8 +63,8 @@ class CommentQueue {
   }
 
   // Copying the queue for a CLI agent is the hand-off, and a comment that has been
-  // handed off has done its job (docs/decisions/0014) — so the copy takes the comments
-  // with it. Only the asking Repo's, like every other reader here (docs/decisions/0009).
+  // handed off has done its job (docs/adr/0014) — so the copy takes the comments
+  // with it. Only the asking Repo's, like every other reader here (docs/adr/0009).
   //
   // What it removed is returned for restore(), which is the toast's undo.
   takeFor(repoId: string): QueueItem[] {
@@ -80,7 +80,7 @@ class CommentQueue {
   }
 
   // A queue belongs to its Repo, so removing the Repo takes its comments with it
-  // (docs/decisions/0009).
+  // (docs/adr/0009).
   removeRepo(repoId: string) {
     this.#items = this.#items.filter((i) => i.repoId !== repoId);
   }
@@ -106,7 +106,7 @@ class CommentQueue {
   }
 
   // The comment already anchored to this exact range, if there is one. Diffnote is a
-  // solo-review tool with one comment per range (docs/decisions/0002), so reopening a
+  // solo-review tool with one comment per range (docs/adr/0002), so reopening a
   // commented range edits that comment instead of starting a second one.
   find(repoId: string | null, file: string, anchor: CommentAnchor): QueueItem | null {
     if (!repoId) return null;

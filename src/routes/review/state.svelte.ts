@@ -33,9 +33,9 @@ class ReviewState {
   branches = $state<Branch[]>([]);
   branch = $state<string | null>(null);
   // Set when HEAD is on no branch at all. The topbar is a read-only indicator of what's
-  // checked out (docs/decisions/0010), so it has to be able to say that.
+  // checked out (docs/adr/0010), so it has to be able to say that.
   detachedHead = $state<string | null>(null);
-  // What a Branch-mode diff compares against (CONTEXT.md: Base Branch). Starts at the
+  // What a Branch-mode diff compares against (GLOSSARY.md: Base Branch). Starts at the
   // Repo's default branch, and the reviewer can pick any other branch instead.
   baseBranch = $state<string | null>(null);
   // Only the mode the app opens in: changing the setting later doesn't move the
@@ -46,7 +46,7 @@ class ReviewState {
   tree = $state<TreeNode[]>([]);
   selectedFile = $state<string | null>(null);
   // Which view the selected file opens in: a changed file shows its diff, an unchanged
-  // one shows File View — its full worktree content (CONTEXT.md: File View).
+  // one shows File View — its full worktree content (GLOSSARY.md: File View).
   selectedView = $state<'diff' | 'file' | null>(null);
   diffHunks = $state<DiffHunk[]>([]);
   // A changed file with no lines to diff. Not the same as having no changes, so the
@@ -140,7 +140,7 @@ class ReviewState {
   }
 
   // Drops the Repo from Diffnote — never the folder on disk. Its Comment Queue goes with
-  // it (docs/decisions/0009); the caller is the one that warns about unsent comments.
+  // it (docs/adr/0009); the caller is the one that warns about unsent comments.
   async removeRepo(id: string) {
     try {
       await removeRepoCommand(id);
@@ -185,7 +185,7 @@ class ReviewState {
       if (seq !== this.#branchSeq) return;
       this.branches = branches;
       this.detachedHead = detachedHead;
-      // The branch under review is whichever one is checked out (docs/decisions/0010).
+      // The branch under review is whichever one is checked out (docs/adr/0010).
       // A detached HEAD has none, and falling back to some other branch would label the
       // topbar with a branch the reviewer isn't on — exactly what that ADR rules out.
       const current = branches.find((b) => b.isCurrent);
@@ -199,7 +199,7 @@ class ReviewState {
   }
 
   // Internal only: the reviewer doesn't pick the branch under review, it's whichever
-  // one the Repo has checked out (docs/decisions/0010).
+  // one the Repo has checked out (docs/adr/0010).
   async #selectBranch(name: string) {
     this.branch = name;
     await this.reloadTree();
@@ -216,9 +216,9 @@ class ReviewState {
   }
 
   // The one action the agent workflow needs and the diff never had: re-read the tree
-  // and the open diff straight off disk, with no ssh round-trip (docs/decisions/0011)
+  // and the open diff straight off disk, with no ssh round-trip (docs/adr/0011)
   // and no bouncing the reviewer off the file they were reading. The branch is re-read
-  // too: a checkout in the terminal changes what's under review (docs/decisions/0010).
+  // too: a checkout in the terminal changes what's under review (docs/adr/0010).
   async refresh() {
     await this.#reloadBranches();
     await this.reloadTree({ keepSelection: true });

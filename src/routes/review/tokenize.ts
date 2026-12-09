@@ -1,7 +1,7 @@
 // Shiki itself, run only inside the highlight worker (highlight.worker.ts), so a big
 // file tokenizing never holds up the window. Shiki tokenizes a whole file at once, so a
 // line's colours follow from everything above it — a hunk that starts inside a block
-// comment still reads as a comment (docs/decisions/0017).
+// comment still reads as a comment (docs/adr/0017).
 
 import { createCssVariablesTheme, createHighlighterCore, type HighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';

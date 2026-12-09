@@ -1,5 +1,5 @@
 // The hand-off is where the line numbers are promised to mean something to a CLI agent,
-// and where the Comment Queue is emptied (docs/decisions/0014). A copy that fails must
+// and where the Comment Queue is emptied (docs/adr/0014). A copy that fails must
 // leave the queue as it was; one that succeeds must take the queue with it and be
 // undoable. These go through the real Comment Queue and settings, with the worktree
 // read and the clipboard stood in for.

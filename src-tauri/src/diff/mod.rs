@@ -1,5 +1,5 @@
 //! Resolving a Diff Mode into the two sides being compared, and working out what
-//! changed between them (docs/decisions/0003 picks gix for this).
+//! changed between them (docs/adr/0003 picks gix for this).
 //!
 //! The work splits in two, and the dependency only runs one way:
 //!

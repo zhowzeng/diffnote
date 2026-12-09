@@ -1,11 +1,11 @@
 // Checking a queued Comment against the worktree before it is handed to a CLI agent
-// (docs/decisions/0013). Diffnote is read-only over the Repo (docs/decisions/0003) and
+// (docs/adr/0013). Diffnote is read-only over the Repo (docs/adr/0003) and
 // nothing tells it when a file changes, so a Comment's line numbers can be wrong by
 // the time the hand-off happens: another agent, the reviewer's own editor, or the
 // agent acting on an earlier hand-off may have moved or rewritten those lines.
 //
 // This module is the comparison itself, which is pure logic. Reading the file it
-// compares against belongs to Rust (docs/decisions/0005) and happens in handoff.ts.
+// compares against belongs to Rust (docs/adr/0005) and happens in handoff.ts.
 
 export type AnchorResolution =
   | { kind: 'anchored'; lineStart: number; lineEnd?: number }

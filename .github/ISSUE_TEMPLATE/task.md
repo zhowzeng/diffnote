@@ -34,6 +34,6 @@ title: '[P2] '
 
 ## 相關檔案
 
-<!-- `path:line`，接手的人不必重找。連同要一起更新的 ADR 或 CONTEXT.md。 -->
+<!-- `path:line`，接手的人不必重找。連同要一起更新的 ADR 或 GLOSSARY.md。 -->
 
 - 

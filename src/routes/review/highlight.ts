@@ -1,4 +1,4 @@
-// Syntax highlighting for the diff and File View (docs/decisions/0017). Shiki runs in
+// Syntax highlighting for the diff and File View (docs/adr/0017). Shiki runs in
 // a worker (highlight.worker.ts), so nothing of it is loaded on the main thread.
 
 import type { InlineSegment } from './helpers';

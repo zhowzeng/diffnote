@@ -47,7 +47,7 @@
 <!-- The row is laid out by DiffPanel's split grid: each side is a cell of it. -->
 <div class="row">
   <!-- The left column carries the old side only: a drag started there would anchor a
-       comment to a line the worktree no longer has (docs/decisions/0010). It still
+       comment to a line the worktree no longer has (docs/adr/0010). It still
        highlights when a drag down the new side sweeps past it, same as Unified view. -->
   <div class="side {left?.kind ?? 'context'}" class:empty={!left} class:selected={leftSelected}>
     <span class="no">{left ? left.no ?? '' : ''}</span>

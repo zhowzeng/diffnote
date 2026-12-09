@@ -32,7 +32,7 @@
   let noRepos = $derived(reviewState.repos.length === 0);
   let loadingFiles = $derived(reviewState.loadingRepos || reviewState.loadingBranches || reviewState.loadingTree);
 
-  // A queue belongs to one Repo (docs/decisions/0009), so everything read out of it
+  // A queue belongs to one Repo (docs/adr/0009), so everything read out of it
   // here is scoped to the Repo being reviewed.
   let queueItems = $derived(commentQueue.itemsFor(reviewState.repoId));
 
@@ -96,7 +96,7 @@
     if (reviewState.repoId) copyOne(reviewState.repoId, id);
   }
 
-  // Removing a Repo discards its Comment Queue (docs/decisions/0009), so it asks first
+  // Removing a Repo discards its Comment Queue (docs/adr/0009), so it asks first
   // — but only when there is something to lose.
   function requestRemoveRepo(id: string) {
     const repo = reviewState.repos.find((r) => r.id === id);
@@ -130,7 +130,7 @@
     reviewState.selectFile(path);
   }
   // The queue is re-checked against the re-read files: a comment whose lines moved would
-  // otherwise keep marking the lines it used to be on (docs/decisions/0013).
+  // otherwise keep marking the lines it used to be on (docs/adr/0013).
   async function refresh() {
     await reviewState.refresh();
     const repoId = reviewState.repoId;

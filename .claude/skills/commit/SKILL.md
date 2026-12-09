@@ -1,41 +1,47 @@
 ---
 name: commit
-description: Commit repository changes with a semantic Conventional Commits message. Use when the user asks to commit, says to use a semantic message, or wants a completed local-only git checkpoint.
+description: Write git commit messages. Use when committing, or drafting or amending a commit message.
 ---
 
-# Semantic Commit
+Every commit message is written in English, follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), and its body explains **why** as bullet points.
 
-Use this workflow to create a clean semantic commit.
+## Shape
 
-## Workflow
+```
+<type>[(scope)][!]: <description>
 
-1. Inspect repository state:
-   - `git status --short`
-   - `git diff --stat`
-   - `git diff --cached --stat`
-2. Review unstaged and staged diffs enough to understand the change.
-3. Decide whether the changes form one coherent commit.
-   - Prefer multiple commits when the changes span distinct topics, workflows, or intentions.
-   - If it is hard to describe the staged work with one concise Conventional Commits summary, split it into smaller commits.
-4. Stage only files or hunks that belong to the current commit.
-5. Choose a Conventional Commits message:
-   - `docs:` for documentation, agent guides, README, wiki text.
-   - `feat:` for user-visible new behavior.
-   - `fix:` for bug fixes.
-   - `refactor:` for behavior-preserving code changes.
-   - `test:` for tests.
-   - `chore:` for tooling, metadata, or maintenance.
-6. Commit with `git commit -m "<type>: <summary>"`.
-7. Repeat staging and committing for additional coherent groups when needed.
-8. Report each commit hash and message.
+- <why>
+- <why>
 
-## Guardrails
+[footers]
+```
 
-- Do not include unrelated user changes.
-- Do not collapse unrelated or loosely related changes into one commit just because they were requested in the same session.
-- Do not run remote git operations.
-- Do not amend, squash, rebase, or reset unless the user explicitly asks.
-- If the working tree has unexpected changes, explain what will be included before committing.
-- If pre-commit hooks modify files or fail, inspect the result before retrying.
-- Keep the commit message concise and imperative; do not add long bodies unless useful.
+### Header
 
+- **type**: `feat` (new capability) or `fix` (bug fix), as the spec defines them. Otherwise one of `refactor`, `perf`, `test`, `docs`, `style`, `build`, `ci`, `chore`, `revert`.
+- **scope** (optional): a noun naming the area touched, in parentheses: `feat(parser):`.
+- **description**: a short summary of the change, in the imperative mood, lowercase first letter, no trailing period.
+- **`!`** before the colon marks a breaking change.
+
+### Body: the why
+
+Leave one blank line after the header, then write a bullet list. Each bullet gives a reason for the change: the problem it solves, the constraint it meets, or the decision behind the approach. The diff already shows *what* changed, so the body covers what the diff cannot: motivation and trade-offs.
+
+### Footers
+
+Leave one blank line after the body. Each footer is `Token: value` or `Token #value`, using `-` in place of spaces in the token (`Reviewed-by: ...`, `Refs #123`).
+
+- A breaking change gets `BREAKING CHANGE: <what breaks and how to migrate>`, with or without the `!` in the header.
+- Attribution trailers such as `Co-Authored-By:` go here, last.
+
+## Example
+
+```
+feat(auth)!: replace session cookies with JWT
+
+- mobile clients cannot share cookies across the API and web domains
+- stateless tokens let the API scale horizontally without a session store
+- 15-minute expiry limits exposure if a token leaks
+
+BREAKING CHANGE: clients must send `Authorization: Bearer <token>`; the `sid` cookie is ignored.
+```
