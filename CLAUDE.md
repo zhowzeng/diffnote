@@ -29,3 +29,4 @@ Comment only what the code can't say: the why, a gotcha, a cross-file contract. 
 # User Preference
 
 - Communicate with the user in Traditional Chinese; keep technical terms in English. Code comments should be written in English.
+- Write PR and issue content in Traditional Chinese; keep technical terms in English.
