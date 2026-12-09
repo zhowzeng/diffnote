@@ -63,8 +63,46 @@
     if (fileFilter.trim() && shownTree.length === 0) return "no-match";
     return null;
   });
+
+  // The reviewer drags the sidebar's right edge to resize it; the width survives restarts.
+  const WIDTH_KEY = "diffnote.sidebarWidth";
+  const MIN_WIDTH = 200;
+  const MAX_WIDTH = 560;
+  const DEFAULT_WIDTH = 264;
+  const clampWidth = (w: number) => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(w)));
+
+  let width = $state(clampWidth(Number(localStorage.getItem(WIDTH_KEY)) || DEFAULT_WIDTH));
+  let drag: { startX: number; startWidth: number } | null = $state(null);
+
+  function setWidth(w: number) {
+    width = clampWidth(w);
+    localStorage.setItem(WIDTH_KEY, String(width));
+  }
+
+  function onHandleDown(e: PointerEvent) {
+    if (e.button !== 0) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag = { startX: e.clientX, startWidth: width };
+  }
+  function onHandleMove(e: PointerEvent) {
+    if (drag) width = clampWidth(drag.startWidth + e.clientX - drag.startX);
+  }
+  function onHandleUp() {
+    if (!drag) return;
+    drag = null;
+    setWidth(width);
+  }
+  function onHandleKey(e: KeyboardEvent) {
+    if (e.key === "ArrowLeft") setWidth(width - 16);
+    else if (e.key === "ArrowRight") setWidth(width + 16);
+    else return;
+    e.preventDefault();
+  }
 </script>
 
+<svelte:body class:resizing={drag !== null} />
+
+<div class="sidebar-wrap" style:width="{width}px">
 <aside class="sidebar">
   <div class="sidebar-toolbar">
     <Segmented value={diffMode} onChange={onSetDiffMode} options={DIFF_MODES} />
@@ -120,11 +158,73 @@
     Settings
   </button>
 </aside>
+<!-- A focusable separator is interactive per ARIA; Svelte treats every separator as static. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<div
+  class="resize-handle"
+  class:active={drag !== null}
+  role="separator"
+  aria-orientation="vertical"
+  aria-label="調整側欄寬度"
+  aria-valuenow={width}
+  aria-valuemin={MIN_WIDTH}
+  aria-valuemax={MAX_WIDTH}
+  tabindex="0"
+  onpointerdown={onHandleDown}
+  onpointermove={onHandleMove}
+  onpointerup={onHandleUp}
+  onpointercancel={onHandleUp}
+  ondblclick={() => setWidth(DEFAULT_WIDTH)}
+  onkeydown={onHandleKey}
+></div>
+</div>
 
 <style>
-  .sidebar {
-    width: 264px;
+  .sidebar-wrap {
+    position: relative;
     flex-shrink: 0;
+    display: flex;
+    min-height: 0;
+  }
+
+  /* Fills the gap between the sidebar and the diff panel, so it never covers the
+     tree's scrollbar. */
+  .resize-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -10px;
+    width: 10px;
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+  }
+  .resize-handle::after {
+    content: "";
+    position: absolute;
+    top: var(--space-3);
+    bottom: var(--space-3);
+    left: 4px;
+    width: 2px;
+    border-radius: var(--radius-full);
+    background: transparent;
+    transition: background var(--dur-fast) ease;
+  }
+  .resize-handle:hover::after,
+  .resize-handle:focus-visible::after,
+  .resize-handle.active::after {
+    background: var(--accent);
+  }
+  /* Keep the col-resize cursor and stop text selection while the pointer runs ahead
+     of the handle. */
+  :global(body.resizing) {
+    cursor: col-resize;
+    user-select: none;
+  }
+
+  .sidebar {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     border: 1px solid var(--border-default);
