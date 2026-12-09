@@ -3,21 +3,32 @@
   import Textarea from '$lib/components/Textarea.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import CommentItem from './CommentItem.svelte';
-  import { rangeLabel } from '../helpers';
+  import { formatTime, rangeLabel } from '../helpers';
 
+  /**
+   * @typedef {Object} Props
+   * @property {string | null} file
+   * @property {import('../draft.svelte').Open} open  The Draft being written, or the Comment already on these lines.
+   * @property {string} [text]  The Draft's text.
+   * @property {(text: string) => void} onEdit  Edits the open Comment in place.
+   * @property {() => void} onAddToQueue
+   * @property {() => void} onCopyNow
+   * @property {() => void} [onClose]
+   */
+
+  /** @type {Props} */
   let {
     file,
-    lineStart,
-    lineEnd,
-    comments,
-    replyValue = $bindable(''),
+    open,
+    text = $bindable(''),
+    onEdit,
     onAddToQueue,
     onCopyNow,
     onClose,
   } = $props();
 
-  let range = $derived(rangeLabel(lineStart, lineEnd));
-  let canSubmit = $derived(Boolean(replyValue && replyValue.trim()));
+  let range = $derived(rangeLabel(open.anchor.lineStart, open.anchor.lineEnd));
+  let canSubmit = $derived(Boolean(text && text.trim()));
 </script>
 
 <div style="border:1px solid var(--accent-muted-border);border-radius:var(--radius-xl);background:var(--bg-raised);box-shadow:var(--shadow-lg);overflow:hidden;max-width:600px;position:relative">
@@ -38,20 +49,13 @@
     </div>
   {/if}
 
-  {#if comments.length > 0}
+  {#if open.kind === 'comment'}
     <div style="padding:14px 16px;display:flex;flex-direction:column;gap:14px">
-      {#each comments.slice(0, 1) as c, i (i)}
-        <CommentItem
-          time={c.time}
-          text={c.text}
-          editable={c.editable}
-          onEdit={(text) => c.onEdit?.(text)}
-        />
-      {/each}
+      <CommentItem time={formatTime(open.item.createdAt)} text={open.item.text} editable {onEdit} />
     </div>
   {:else}
     <div style="padding:12px;display:flex;flex-direction:column;gap:10px">
-      <Textarea placeholder="Write a comment" rows={2} bind:value={replyValue} />
+      <Textarea placeholder="Write a comment" rows={2} bind:value={text} />
       <div style="display:flex;justify-content:flex-end;align-items:center">
         <div style="display:flex;gap:8px">
           <!-- Queue vs Copy Now is chosen per comment, at submit (docs/adr/0001). -->

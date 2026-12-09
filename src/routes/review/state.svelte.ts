@@ -14,6 +14,7 @@ import {
 } from './api';
 import { fileAfterReload, findFileNode } from './helpers';
 import { highlightLines, type SyntaxToken } from './highlight';
+import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
 import type { Branch, DiffHunk, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './types';
 
 export type ViewMode = 'unified' | 'split';
@@ -54,6 +55,10 @@ class ReviewState {
   oldTokens = $state.raw<SyntaxToken[][] | null>(null);
   newTokens = $state.raw<SyntaxToken[][] | null>(null);
   fileTokens = $state.raw<SyntaxToken[][] | null>(null);
+  // The lines on screen as a Comment anchors to them, replaced only alongside
+  // shownVersion. `diff` is the diff's own, and has no lines in File View.
+  diff = $state.raw<DiffLines>(diffLines([]));
+  lines = $state.raw<Lines>(this.diff);
 
   loadingRepos = $state(false);
   loadingBranches = $state(false);
@@ -78,10 +83,10 @@ class ReviewState {
   // replaced through #show(), so this is the one place that knows when they are.
   #shown: RecentFile | null = null;
 
-  // Changes exactly when the lines on screen are replaced by other lines. A comment
-  // selection names line indexes into what was on screen when it was made, so it holds
-  // on to this and counts as gone once it moves on (selection.svelte.ts). Re-reading a
-  // file that hasn't changed leaves it where it is.
+  // Changes exactly when the lines on screen are replaced by other lines. A Draft names
+  // line indexes into what was on screen when it was made, so it holds on to this and
+  // counts as gone once it moves on (draft.svelte.ts). Re-reading a file that hasn't
+  // changed leaves it where it is.
   shownVersion = $state(0);
 
   repo = $derived(this.repos.find((r) => r.id === this.repoId) ?? null);
@@ -332,6 +337,8 @@ class ReviewState {
     this.diffBinary = entry?.view === 'diff' ? entry.diff.binary : false;
     this.fileLines = entry?.view === 'file' ? entry.content.lines : [];
     this.fileBinary = entry?.view === 'file' ? entry.content.binary : false;
+    this.diff = diffLines(entry?.view === 'diff' ? entry.diff.hunks : []);
+    this.lines = entry?.view === 'file' ? fileViewLines(entry.content.lines) : this.diff;
   }
 
   #remember(key: string, entry: RecentFile) {

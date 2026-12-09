@@ -26,7 +26,7 @@ export const refreshShortcut = {
 };
 
 // The navigation keys below are bare letters, so they must stay out of the way while
-// the reviewer is typing — a comment in the thread's Textarea, or a name in the file
+// the reviewer is typing — a Draft in the comment box's Textarea, or a name in the file
 // filter. A focused checkbox or button isn't typing, and swallowing the key there would
 // only make the shortcut look broken after a click.
 function isTyping(e: KeyboardEvent) {
@@ -57,8 +57,8 @@ export const nextHunkShortcut = bareKey('n');
 export const prevHunkShortcut = bareKey('p');
 
 // Jump to any changed file by name. Handled at page level: the palette is a modal over
-// the whole screen, and the keystroke has to work from the filter box or the thread's
-// Textarea too, so it carries a modifier like Refresh does.
+// the whole screen, and the keystroke has to work from the filter box or the comment
+// box's Textarea too, so it carries a modifier like Refresh does.
 export const paletteShortcut = {
   label: isMac ? '⌘K' : 'Ctrl+K',
   matches(e: KeyboardEvent) {

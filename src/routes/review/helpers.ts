@@ -73,7 +73,7 @@ export function rangeLabel(lineStart: number, lineEnd?: number) {
   return lineEnd && lineEnd !== lineStart ? `L${lineStart}–L${lineEnd}` : `L${lineStart}`;
 }
 
-// Comments now outlive the thread that created them, so they show the wall-clock time
+// Comments now outlive the Draft that created them, so they show the wall-clock time
 // they were written rather than a relative label that would silently go stale.
 export function formatTime(ts: number) {
   return new Date(ts).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });

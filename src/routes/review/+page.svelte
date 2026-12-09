@@ -11,7 +11,7 @@
   import SettingsModal from "$lib/components/SettingsModal.svelte";
   import { reviewState } from "./state.svelte";
   import { commentQueue } from "./comment-queue.svelte";
-  import { selection } from "./selection.svelte";
+  import { draft } from "./draft.svelte";
   import { copyOne, handOffQueue, recheckQueue } from "./handoff";
   import { adjacentChangedFile, pruneToChanged } from "./helpers";
   import { copyAllShortcut, nextFileShortcut, paletteShortcut, prevFileShortcut, refreshShortcut } from "./shortcuts";
@@ -69,23 +69,10 @@
   async function copyAllForAgent() {
     const repoId = reviewState.repoId;
     if (!repoId) return;
-    // The open thread rendered one of the comments handed off; with it gone the thread
-    // would linger as an empty reply box, so it closes with the queue. Undo reopens it,
-    // but only if the same lines are still on screen — the range is flat line indexes
-    // into them and means nothing against others.
-    let reopen: { lo: number; hi: number } | null = null;
-    let shown = 0;
-    const handedOff = await handOffQueue(repoId, {
-      onUndo: () => {
-        if (reopen && !selection.range && reviewState.shownVersion === shown) {
-          selection.openAt(reopen.lo, reopen.hi);
-        }
-      },
-    });
+    let reopen = () => {};
+    const handedOff = await handOffQueue(repoId, { onUndo: () => reopen() });
     if (!handedOff) return;
-    reopen = selection.range;
-    shown = reviewState.shownVersion;
-    selection.close();
+    reopen = draft.closeForHandOff();
   }
 
   function copyOneForAgent(id: string) {
@@ -107,8 +94,8 @@
     removeTarget = null;
     reviewState.removeRepo(id);
   }
-  // Nothing here closes the comment selection: it drops itself once the lines on screen
-  // are replaced (selection.svelte.ts), which a Refresh that re-reads the same lines
+  // Nothing here closes the Draft: it drops itself once the lines on screen are
+  // replaced (draft.svelte.ts), which a Refresh that re-reads the same lines
   // doesn't do.
   function addRepo() {
     reviewState.addRepo();
@@ -177,8 +164,8 @@
       selectedView={reviewState.selectedView}
       view={reviewState.view}
       onViewChange={(v) => (reviewState.view = v)}
-      diffMode={reviewState.diffMode}
-      diffHunks={reviewState.diffHunks}
+      diff={reviewState.diff}
+      lines={reviewState.lines}
       diffBinary={reviewState.diffBinary}
       loadingDiff={reviewState.loadingDiff}
       fileLines={reviewState.fileLines}

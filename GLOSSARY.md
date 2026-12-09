@@ -32,6 +32,10 @@ _Avoid_: Target branch, main (not always main)
 A single note the reviewer leaves anchored to a line or line range — either a diff line the worktree still has, or a line of a file open in `File View`. Diffnote is a solo-review tool — comments are the reviewer's own notes, not a multi-party discussion, so there's no reply/thread model. Revising one means editing it in place, not replying to it.
 _Avoid_: Comment thread, thread, reply
 
+**Draft**:
+A range of lines the reviewer has picked out, with the text they're writing for it, not yet submitted. It exists only against the lines on screen, so it's gone once they change. Submitting it either turns it into a Comment (Add to Queue) or sends it straight to the clipboard (Copy Now). Picking lines that already carry a Comment opens that Comment for editing in place, not a Draft.
+_Avoid_: Thread, selection, reply
+
 **Context line**:
 A git diff term (unchanged line shown for surrounding context) — general to diffs, not a Diffnote-specific concept. Not `Comment Queue`.
 

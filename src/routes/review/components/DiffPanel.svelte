@@ -5,20 +5,18 @@
   import FileHeader from "./FileHeader.svelte";
   import FileLine from "./FileLine.svelte";
   import InlineText from "./InlineText.svelte";
-  import CommentThread from "./CommentThread.svelte";
+  import CommentBox from "./CommentBox.svelte";
   import Avatar from "$lib/components/Avatar.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import Welcome from "./Welcome.svelte";
   import Segmented from "$lib/components/Segmented.svelte";
   import { commentQueue } from "../comment-queue.svelte";
-  import { selection } from "../selection.svelte";
+  import { draft, type Open } from "../draft.svelte";
   import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut } from "../shortcuts";
-  import { formatTime } from "../helpers";
-  import { copyNow as copyNowForAgent } from "../handoff";
-  import { diffLines, fileViewLines, type DiffLines, type SplitRow } from "../lines";
+  import type { DiffLines, Lines, SplitRow } from "../lines";
   import type { SyntaxToken } from "../highlight";
   import type { ViewMode } from "../state.svelte";
-  import type { DiffHunk as DiffHunkData, DiffLine as DiffLineData, DiffMode } from "../types";
+  import type { DiffLine as DiffLineData } from "../types";
 
   const VIEW_MODES = [
     { value: "unified", label: "Unified" },
@@ -32,10 +30,9 @@
     selectedView: "diff" | "file" | null;
     view: ViewMode;
     onViewChange: (view: ViewMode) => void;
-    /** Which Diff Mode a comment written here is being written against — kept with the
-     *  comment, for the hand-off to say so when the worktree has moved since. */
-    diffMode: DiffMode;
-    diffHunks: DiffHunkData[];
+    /** The lines on screen (reviewState.lines), and the diff's own when it is a diff. */
+    diff: DiffLines;
+    lines: Lines;
     diffBinary: boolean;
     loadingDiff: boolean;
     fileLines: string[];
@@ -61,8 +58,8 @@
     selectedView,
     view,
     onViewChange,
-    diffMode,
-    diffHunks,
+    diff,
+    lines,
     diffBinary,
     loadingDiff,
     fileLines,
@@ -84,7 +81,7 @@
 
   $effect(() => {
     function onUp() {
-      selection.commitDrag();
+      draft.commitDrag();
     }
     window.addEventListener("mouseup", onUp);
     return () => window.removeEventListener("mouseup", onUp);
@@ -92,8 +89,8 @@
 
   $effect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key !== "Escape" || !selection.range) return;
-      selection.close();
+      if (e.key !== "Escape" || !draft.open) return;
+      draft.close();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -103,7 +100,7 @@
   // header. Handled here rather than at page level because this panel owns the scroll
   // position; File View has no hunk headers, so there it finds nothing to jump to.
   let panel = $state<HTMLElement | null>(null);
-  // Without wrapping the lines scroll sideways, and the comment thread is held to this
+  // Without wrapping the lines scroll sideways, and the comment box is held to this
   // width so it stays in view instead of stretching to the widest line.
   let panelWidth = $state(0);
   $effect(() => {
@@ -128,16 +125,11 @@
   }
 
   function gutterDown(i: number) {
-    selection.startDrag(i);
+    draft.startDrag(i);
   }
   function gutterEnter(i: number) {
-    const start = selection.dragStart;
-    if (start === null || !lines.canExtend(start, i)) return;
-    selection.extendDrag(i);
+    draft.extendDrag(i);
   }
-
-  let diff = $derived(diffLines(diffHunks));
-  let lines = $derived(isFileView ? fileViewLines(fileLines) : diff);
 
   // Which hunks are collapsed, kept against the diff they were collapsed in: loading
   // another diff replaces `diff`, and everything is expanded again with no effect
@@ -150,10 +142,7 @@
 
   function setCollapsed(hunks: Set<number>) {
     collapsedIn = { of: diff, hunks };
-    // A collapsed hunk takes its lines off screen, and the open thread is anchored to
-    // one of them.
-    const hunk = selection.range ? diff.hunkOf(selection.range.hi) : undefined;
-    if (hunk !== undefined && hunks.has(hunk)) selection.close();
+    draft.hide(hunks);
   }
   function toggleHunk(hunk: number) {
     const hunks = new Set(collapsedHunks);
@@ -161,30 +150,9 @@
     setCollapsed(hunks);
   }
   function toggleAllHunks() {
-    setCollapsed(allCollapsed ? new Set() : new Set(diffHunks.map((_, i) => i)));
+    setCollapsed(allCollapsed ? new Set() : new Set(Array.from({ length: diff.hunkCount }, (_, i) => i)));
   }
 
-  // Where a comment written here is anchored, and the Anchor Text it carries
-  // (docs/adr/0013): the selected lines as they are on screen right now, which is
-  // what the reviewer is commenting on — nothing is re-read to build it.
-  let thread = $derived(selection.range ? lines.anchorFor(selection.range.lo, selection.range.hi) : null);
-  let threadRange = $derived(thread?.anchor ?? null);
-
-  let threadItem = $derived(
-    threadRange && selectedFile ? commentQueue.find(repoId, selectedFile, threadRange) : null,
-  );
-  let threadComments = $derived.by(() => {
-    const item = threadItem;
-    if (!item) return [];
-    return [
-      {
-        time: formatTime(item.createdAt),
-        text: item.text,
-        editable: true,
-        onEdit: (text: string) => commentQueue.update(item.id, text),
-      },
-    ];
-  });
 
   let commentedKeys = $derived(commentQueue.lineKeys(repoId, selectedFile ?? ""));
 
@@ -196,26 +164,6 @@
   }
   function newTokensAt(no: number | null | undefined) {
     return no ? newTokens?.[no - 1] : undefined;
-  }
-
-  function addToQueue() {
-    if (!selection.draft.trim() || !thread || !selectedFile || !repoId) return;
-    commentQueue.add({
-      repoId,
-      file: selectedFile,
-      ...thread.anchor,
-      text: selection.draft.trim(),
-      anchorText: thread.anchorText,
-      diffMode,
-    });
-    selection.draft = "";
-  }
-
-  // Copy Now is used-once (docs/adr/0001): it never touches the Comment Queue, so
-  // the thread closes instead of reopening onto a saved comment there is none of.
-  async function copyNow() {
-    if (!selection.draft.trim() || !threadRange || !selectedFile) return;
-    if (await copyNowForAgent({ file: selectedFile, ...threadRange, text: selection.draft.trim() })) selection.close();
   }
 
   let rows = $derived(diff.unifiedRows(collapsedHunks));
@@ -260,27 +208,28 @@
   }
 
   // A del line paired with an add sits on the left of its row, so matching only the
-  // right side would drop the thread when the reviewer switches to Split view.
+  // right side would drop the box when the reviewer switches to Split view.
   function splitRowHasIdx(row: SplitRow & { kind: "row" }, idx: number) {
     return row.left?.idx === idx || row.right?.idx === idx;
   }
 </script>
 
-{#snippet commentBlock()}
-  <div class="thread-anchor">
-    <div class="thread-avatar">
+{#snippet commentBox(open: Open)}
+  <div class="box-anchor">
+    <div class="box-avatar">
       <Avatar name="Yu-Chen" size={24} />
     </div>
-    <div class="thread-body">
-      <CommentThread
+    <div class="box-body">
+      <CommentBox
         file={selectedFile}
-        lineStart={threadRange?.lineStart}
-        lineEnd={threadRange?.lineEnd}
-        comments={threadComments}
-        bind:replyValue={selection.draft}
-        onAddToQueue={addToQueue}
-        onCopyNow={copyNow}
-        onClose={() => selection.close()}
+        {open}
+        bind:text={draft.text}
+        onEdit={(text: string) => {
+          if (open.kind === "comment") commentQueue.update(open.item.id, text);
+        }}
+        onAddToQueue={() => draft.addToQueue()}
+        onCopyNow={() => draft.copyNow()}
+        onClose={() => draft.close()}
       />
     </div>
   </div>
@@ -350,13 +299,13 @@
               {content}
               tokens={fileTokens?.[i]}
               index={i}
-              selected={selection.includes(i)}
+              selected={draft.includes(i)}
               commented={lines.isCommented(i, commentedKeys)}
               onGutterDown={gutterDown}
               onGutterEnter={gutterEnter}
             />
-            {#if selection.range && i === selection.range.hi}
-              {@render commentBlock()}
+            {#if draft.open && i === draft.end}
+              {@render commentBox(draft.open)}
             {/if}
           {/each}
         {/if}
@@ -366,7 +315,7 @@
         <div class="diff-body-empty">
           <EmptyState size="md" icon="binary" title="二進位檔" hint="這個檔案有變更，但不是文字檔，無法逐行顯示 diff，也無法留言。" />
         </div>
-      {:else if diffHunks.length === 0}
+      {:else if diff.hunkCount === 0}
         <div class="diff-body-empty">
           <EmptyState size="md" icon="file-check" title="這個檔案沒有變更" hint="選擇左側標示變更行數的檔案，才會顯示 diff。" />
         </div>
@@ -380,15 +329,16 @@
               oldNo={row.line.oldNo}
               newNo={row.line.newNo}
               index={row.idx}
-              selected={selection.includes(row.idx)}
+              commentable={diff.canStart(row.idx)}
+              selected={draft.includes(row.idx)}
               commented={diff.isCommented(row.idx, commentedKeys)}
               onGutterDown={gutterDown}
               onGutterEnter={gutterEnter}
             >
               <InlineText text={row.line.content} segments={row.segments} tokens={lineTokens(row.line)} kind={row.line.kind} />
             </DiffLine>
-            {#if selection.range && row.idx === selection.range.hi}
-              {@render commentBlock()}
+            {#if draft.open && row.idx === draft.end}
+              {@render commentBox(draft.open)}
             {/if}
           {/if}
         {/each}
@@ -409,13 +359,13 @@
               rightTokens={newTokensAt(row.right?.no)}
               leftCommented={row.left !== null && diff.isCommented(row.left.idx, commentedKeys)}
               rightCommented={row.right !== null && diff.isCommented(row.right.idx, commentedKeys)}
-              leftSelected={row.left !== null && selection.includes(row.left.idx)}
-              rightSelected={row.right !== null && selection.includes(row.right.idx)}
+              leftSelected={row.left !== null && draft.includes(row.left.idx)}
+              rightSelected={row.right !== null && draft.includes(row.right.idx)}
               onGutterDown={gutterDown}
               onGutterEnter={gutterEnter}
             />
-            {#if selection.range && splitRowHasIdx(row, selection.range.hi)}
-              <div class="split-span">{@render commentBlock()}</div>
+            {#if draft.open && draft.end !== null && splitRowHasIdx(row, draft.end)}
+              <div class="split-span">{@render commentBox(draft.open)}</div>
             {/if}
           {/if}
         {/each}
@@ -529,7 +479,7 @@
     align-items: center;
   }
 
-  .thread-anchor {
+  .box-anchor {
     display: flex;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4) var(--space-4);
@@ -539,20 +489,20 @@
     animation: z-fade-up var(--dur-slow) var(--ease-out);
   }
 
-  .thread-avatar {
+  .box-avatar {
     flex-shrink: 0;
     padding-top: 2px;
   }
 
-  /* The thread stays panel-wide and in view while the lines scroll sideways under it. */
-  .nowrap .thread-anchor {
+  /* The box stays panel-wide and in view while the lines scroll sideways under it. */
+  .nowrap .box-anchor {
     position: sticky;
     left: 0;
     box-sizing: border-box;
     width: var(--panel-width);
   }
 
-  .thread-body {
+  .box-body {
     flex: 1;
     min-width: 0;
   }
