@@ -83,10 +83,10 @@ class ReviewState {
   // replaced through #show(), so this is the one place that knows when they are.
   #shown: RecentFile | null = null;
 
-  // Changes exactly when the lines on screen are replaced by other lines. A comment
-  // selection names line indexes into what was on screen when it was made, so it holds
-  // on to this and counts as gone once it moves on (selection.svelte.ts). Re-reading a
-  // file that hasn't changed leaves it where it is.
+  // Changes exactly when the lines on screen are replaced by other lines. A Draft names
+  // line indexes into what was on screen when it was made, so it holds on to this and
+  // counts as gone once it moves on (draft.svelte.ts). Re-reading a file that hasn't
+  // changed leaves it where it is.
   shownVersion = $state(0);
 
   repo = $derived(this.repos.find((r) => r.id === this.repoId) ?? null);

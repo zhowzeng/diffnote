@@ -1,7 +1,7 @@
 // The lines on screen, as the diff panel lays them out and as a Comment anchors to them.
 //
 // Each line has an idx: its position among all the lines on screen, counted across
-// hunks. A comment selection is a range of idxs, and this module is what turns that
+// hunks. A Draft's lines are a range of idxs, and this module is what turns that
 // range into a Comment's line numbers and Anchor Text (docs/adr/0013) — both from
 // the same lines, by the same rule, so the two can't disagree.
 //
@@ -91,7 +91,7 @@ export function diffLines(hunks: DiffHunk[]): DiffLines {
     // lines the diff doesn't show.
     canExtend: (start, i) => flat[start] !== undefined && flat[start].hunk === flat[i]?.hunk,
 
-    // A selection can sweep over del lines, but it can't start on one (canStart), so
+    // A Draft can sweep over del lines, but it can't start on one (canStart), so
     // there is always a new-side number and the range can't come out reversed.
     anchorFor(lo, hi) {
       const covered = flat.slice(lo, hi + 1).filter((f) => f.line.newNo !== null);
