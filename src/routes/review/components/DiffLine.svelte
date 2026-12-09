@@ -10,7 +10,6 @@
    * @property {number|null} [newNo]
    * @property {import('svelte').Snippet} [children]
    * @property {boolean} [commentable]
-   * @property {(e: MouseEvent) => void} [onAddComment]
    * @property {number} index
    * @property {boolean} [selected]
    * @property {boolean} [commented]
@@ -25,7 +24,6 @@
     newNo,
     children,
     commentable = false,
-    onAddComment,
     index,
     selected = false,
     commented = false,
@@ -46,10 +44,7 @@
   }}
   onmouseleave={() => (hover = false)}
 >
-  <!-- A del line is gone from the worktree, so `path:L12` for it would name a line the
-       CLI agent reads as something else — no affordance there (docs/adr/0010).
-       This matches Split view, where only the new-side column offers it. -->
-  {#if (hover || selected) && onGutterDown && newNo !== null}
+  {#if (hover || selected) && onGutterDown && commentable}
     <button
       class="add-btn"
       onmousedown={(e) => {
@@ -71,9 +66,6 @@
   </span>
   <span class="sign">{PREFIX[kind]}</span>
   <span class="code">{@render children?.()}</span>
-  {#if commentable && hover && !onGutterDown}
-    <button class="add-btn inline" onclick={onAddComment} title="Add comment" aria-label="Add comment">+</button>
-  {/if}
 </div>
 
 <style>
@@ -163,10 +155,6 @@
     font: 600 14px/1 var(--font-sans);
     cursor: pointer;
     animation: z-pop var(--dur-fast) var(--ease-out);
-  }
-  .add-btn.inline {
-    left: auto;
-    right: 8px;
   }
   .add-btn:hover {
     background: var(--accent-strong);

@@ -15,6 +15,8 @@ import type { DiffHunk, DiffLine } from './types';
 
 /** What every kind of line space answers, whichever view it is shown in. */
 export interface Lines {
+  /** Whether a drag may start at `idx`: only on a line the worktree has. */
+  canStart(idx: number): boolean;
   /** Whether a drag that started at `start` may grow to take in `i`. */
   canExtend(start: number, i: number): boolean;
   /** Where a Comment on the lines `lo`..`hi` is anchored, and the lines it covers. */
@@ -83,13 +85,14 @@ export function diffLines(hunks: DiffHunk[]): DiffLines {
     hunkCount: hunks.length,
     hunkOf: (idx) => flat[idx]?.hunk,
 
+    canStart: (idx) => newNo(idx) !== null,
+
     // Line numbers only run on within a hunk, so a range across two of them would name
     // lines the diff doesn't show.
     canExtend: (start, i) => flat[start] !== undefined && flat[start].hunk === flat[i]?.hunk,
 
-    // A selection can sweep over del lines, but it can't start on one (the gutter
-    // withholds the affordance there), so there is always a new-side number and the
-    // range can't come out reversed.
+    // A selection can sweep over del lines, but it can't start on one (canStart), so
+    // there is always a new-side number and the range can't come out reversed.
     anchorFor(lo, hi) {
       const covered = flat.slice(lo, hi + 1).filter((f) => f.line.newNo !== null);
       const lineStart = covered[0]?.line.newNo ?? 0;
@@ -133,6 +136,7 @@ export function diffLines(hunks: DiffHunk[]): DiffLines {
 // there is no hunk to stay inside of.
 export function fileViewLines(lines: string[]): Lines {
   return {
+    canStart: () => true,
     canExtend: () => true,
     anchorFor: (lo, hi) => ({
       anchor: { lineStart: lo + 1, lineEnd: hi === lo ? undefined : hi + 1, side: 'file' },

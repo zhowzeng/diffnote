@@ -380,6 +380,7 @@
               oldNo={row.line.oldNo}
               newNo={row.line.newNo}
               index={row.idx}
+              commentable={diff.canStart(row.idx)}
               selected={selection.includes(row.idx)}
               commented={diff.isCommented(row.idx, commentedKeys)}
               onGutterDown={gutterDown}

@@ -58,6 +58,17 @@ describe('anchorFor', () => {
   });
 });
 
+describe('canStart', () => {
+  it('starts a drag only on a line the worktree has, never on a del', () => {
+    const lines = diffLines([hunk([ctx(11, 12), del(12), add(13)])]);
+    expect([0, 1, 2].map((i) => lines.canStart(i))).toEqual([true, false, true]);
+  });
+
+  it('starts a File View drag on any line', () => {
+    expect(fileViewLines(['a', 'b']).canStart(1)).toBe(true);
+  });
+});
+
 describe('canExtend', () => {
   it('keeps a drag inside the hunk it started in', () => {
     const lines = diffLines([hunk([ctx(1, 1), add(2)]), hunk([ctx(40, 41)])]);
