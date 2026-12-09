@@ -23,7 +23,7 @@ actually used by two or more routes/surfaces.
 
 **Decision rule:** default to keeping new code inside the route folder. Only lift it to
 `src/lib/<feature>/` once a second route/surface genuinely needs it — don't move it
-preemptively "in case" it's reused later. See `docs/decisions/0004-route-colocation-over-early-lib-sharing.md`.
+preemptively "in case" it's reused later. See `docs/adr/0004-route-colocation-over-early-lib-sharing.md`.
 
 ```
 src/routes/

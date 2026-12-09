@@ -12,7 +12,7 @@ The visual system is a calm slate-and-steel-blue theme (light and dark) with flo
 
 Source of truth: `src/lib/components/` for components shared across routes; review-only
 components colocate at `src/routes/review/components/` instead (see
-`docs/decisions/0004-route-colocation-over-early-lib-sharing.md`). Both are Svelte 5, runes.
+`docs/adr/0004-route-colocation-over-early-lib-sharing.md`). Both are Svelte 5, runes.
 
 - Core (`lib/components/`) — Button, IconButton, Icon
 - Forms (`lib/components/`) — Input, Textarea
@@ -35,7 +35,7 @@ Worth knowing: `CommentThread`'s `comments` items use a plain `text: string` fie
 
 `src/routes/review/+page.svelte` is the full reference screen: topbar with repo/branch `Dropdown`s, a diff-mode `Segmented` toggle, and a `FetchButton`; a diff panel with a `FileHeader`, a Unified/Split `Segmented` view toggle, and gutter drag-to-select-range commenting (mouse down on a line's gutter, drag across lines, release to open a comment anchored to that range); a `QueueDrawer` that lists comments saved to the Comment Queue for a CLI agent; and a `QueueFab` that toggles it and shows the saved count. Submitting any comment saves it to the queue and opens the drawer automatically.
 
-Both views comment the same way: the gutter drag handle appears on the new side only — the right column in Split view, a line with a new-side number in Unified — because a deleted line is gone from the worktree and can't be anchored to (docs/decisions/0010). Esc closes the open comment thread. A hunk header collapses its own hunk, and the `FileHeader` toggle collapses or expands them all; collapsing the hunk an open thread sits in closes the thread with it.
+Both views comment the same way: the gutter drag handle appears on the new side only — the right column in Split view, a line with a new-side number in Unified — because a deleted line is gone from the worktree and can't be anchored to (docs/adr/0010). Esc closes the open comment thread. A hunk header collapses its own hunk, and the `FileHeader` toggle collapses or expands them all; collapsing the hunk an open thread sits in closes the thread with it.
 
 Settings and empty states: `src/lib/components/SettingsModal.svelte` (Modal + Segmented + Dropdown + Switch + Textarea) covers Appearance (theme, language), View (zoom, diff font size, default diff mode), and Copy to Agent (optional prefix prompt), wired to a "Settings" entry at the bottom of the sidebar. `src/lib/components/EmptyState.svelte` (`size="md"`/`"sm"`) covers: no project/branch selected, no diff on the current branch, no file matches the sidebar filter. The review page also has a small fixed "DEMO STATE" switcher (normal/no-project/no-diff, top-right) for previewing the empty states — a prototype-only aid, not meant to ship.
 
