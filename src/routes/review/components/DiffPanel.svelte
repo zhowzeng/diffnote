@@ -13,9 +13,8 @@
   import { commentQueue } from "../comment-queue.svelte";
   import { draft, type Open } from "../draft.svelte";
   import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut } from "../shortcuts";
-  import type { DiffLines, Lines, SplitRow } from "../lines";
-  import type { SyntaxToken } from "../highlight";
-  import type { ViewMode } from "../state.svelte";
+  import { diffLines, type DiffLines, type SplitRow } from "../lines";
+  import type { Shown, ViewMode } from "../state.svelte";
   import type { DiffLine as DiffLineData } from "../types";
 
   const VIEW_MODES = [
@@ -27,22 +26,10 @@
     repoId: string | null;
     selectedFile: string | null;
     selectedRenamedFrom: string | null;
-    selectedView: "diff" | "file" | null;
+    /** The selected file's diff or File View content (reviewState.shown). */
+    shown: Shown | null;
     view: ViewMode;
     onViewChange: (view: ViewMode) => void;
-    /** The lines on screen (reviewState.lines), and the diff's own when it is a diff. */
-    diff: DiffLines;
-    lines: Lines;
-    diffBinary: boolean;
-    loadingDiff: boolean;
-    fileLines: string[];
-    fileBinary: boolean;
-    loadingFile: boolean;
-    /** Syntax colours by line number - 1: the diff's old and new sides, and File View's
-     *  file. Null while highlighting is still on its way, or for a file it can't do. */
-    oldTokens: SyntaxToken[][] | null;
-    newTokens: SyntaxToken[][] | null;
-    fileTokens: SyntaxToken[][] | null;
     /** The repo/branch/tree load, which has to finish before any of this means anything. */
     loading: boolean;
     noRepos: boolean;
@@ -55,19 +42,9 @@
     repoId,
     selectedFile,
     selectedRenamedFrom,
-    selectedView,
+    shown,
     view,
     onViewChange,
-    diff,
-    lines,
-    diffBinary,
-    loadingDiff,
-    fileLines,
-    fileBinary,
-    loadingFile,
-    oldTokens,
-    newTokens,
-    fileTokens,
     loading,
     noRepos,
     hasChanges,
@@ -76,7 +53,11 @@
     onAddRepo,
   }: Props = $props();
 
-  let isFileView = $derived(selectedView === "file");
+  const NO_DIFF = diffLines([]);
+  let isFileView = $derived(shown?.view === "file");
+  let diff = $derived(shown?.view === "diff" ? shown.lines : NO_DIFF);
+  let oldTokens = $derived(shown?.view === "diff" ? shown.oldTokens : null);
+  let newTokens = $derived(shown?.view === "diff" ? shown.newTokens : null);
   let isSplit = $derived(!isFileView && view === "split");
 
   $effect(() => {
@@ -260,7 +241,7 @@
   <main class="diff-panel diff-panel-empty">
     <EmptyState size="md" icon="git-compare" title="這個分支目前沒有變更" hint="切換到有 commit 差異的分支，或建立新的變更後再回來查看。" />
   </main>
-{:else if !selectedFile}
+{:else if !selectedFile || !shown}
   <main class="diff-panel diff-panel-empty">
     <EmptyState size="md" icon="file-code" title="選擇一個檔案查看 diff" hint={`從左側的檔案清單選擇一個變更的檔案，或按 ${nextFileShortcut.label} / ${prevFileShortcut.label} 逐一切換。`} />
   </main>
@@ -281,26 +262,26 @@
     </div>
 
     <div class="diff-body" class:nowrap={!lineWrap} class:split={isSplit} style:--diff-white-space={lineWrap ? "pre-wrap" : "pre"} style:--panel-width={`${panelWidth}px`}>
-      {#if isFileView}
-        {#if loadingFile}
+      {#if shown.view === "file"}
+        {#if shown.loading}
           <div class="diff-body-empty"><EmptyState size="md" icon="loader" title="載入檔案…" /></div>
-        {:else if fileBinary}
+        {:else if shown.binary}
           <div class="diff-body-empty">
             <EmptyState size="md" icon="binary" title="二進位檔" hint="這個檔案不是文字檔，無法逐行顯示，也無法留言。" />
           </div>
-        {:else if fileLines.length === 0}
+        {:else if shown.text.length === 0}
           <div class="diff-body-empty">
             <EmptyState size="md" icon="file" title="這個檔案是空的" hint="檔案沒有任何內容可以顯示。" />
           </div>
         {:else}
-          {#each fileLines as content, i (i)}
+          {#each shown.text as content, i (i)}
             <FileLine
               lineNo={i + 1}
               {content}
-              tokens={fileTokens?.[i]}
+              tokens={shown.tokens?.[i]}
               index={i}
               selected={draft.includes(i)}
-              commented={lines.isCommented(i, commentedKeys)}
+              commented={shown.lines.isCommented(i, commentedKeys)}
               onGutterDown={gutterDown}
               onGutterEnter={gutterEnter}
             />
@@ -309,9 +290,9 @@
             {/if}
           {/each}
         {/if}
-      {:else if loadingDiff}
+      {:else if shown.loading}
         <div class="diff-body-empty"><EmptyState size="md" icon="loader" title="載入 diff…" /></div>
-      {:else if diffBinary}
+      {:else if shown.binary}
         <div class="diff-body-empty">
           <EmptyState size="md" icon="binary" title="二進位檔" hint="這個檔案有變更，但不是文字檔，無法逐行顯示 diff，也無法留言。" />
         </div>
