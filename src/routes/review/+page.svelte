@@ -161,19 +161,9 @@
       repoId={reviewState.repoId}
       selectedFile={reviewState.selectedFile}
       selectedRenamedFrom={reviewState.selectedRenamedFrom}
-      selectedView={reviewState.selectedView}
+      shown={reviewState.shown}
       view={reviewState.view}
       onViewChange={(v) => (reviewState.view = v)}
-      diff={reviewState.diff}
-      lines={reviewState.lines}
-      diffBinary={reviewState.diffBinary}
-      loadingDiff={reviewState.loadingDiff}
-      fileLines={reviewState.fileLines}
-      fileBinary={reviewState.fileBinary}
-      loadingFile={reviewState.loadingFile}
-      oldTokens={reviewState.oldTokens}
-      newTokens={reviewState.newTokens}
-      fileTokens={reviewState.fileTokens}
       loading={loadingFiles}
       {noRepos}
       hasChanges={changedTree.length > 0}

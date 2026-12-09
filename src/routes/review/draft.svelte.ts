@@ -2,7 +2,7 @@
 // writing for them, up to Add to Queue or Copy Now — or, when those lines already carry
 // a Comment, that Comment opened for editing instead.
 //
-// Its range is flat line indexes into reviewState.lines as they were when it was made —
+// Its range is flat line indexes into reviewState.shown's lines as they were when it was made —
 // against any other lines those indexes point at different code, or at nothing. So it
 // holds on to reviewState.shownVersion and counts as closed once that moves on: choosing
 // another Repo, Diff Mode, file, or a reload that brings back different lines all drop
@@ -45,7 +45,8 @@ class Draft {
   // on — nothing is re-read to build it.
   #anchored = $derived.by(() => {
     const range = this.#open;
-    return range ? reviewState.lines.anchorFor(range.lo, range.hi) : null;
+    const lines = reviewState.shown?.lines;
+    return range && lines ? lines.anchorFor(range.lo, range.hi) : null;
   });
 
   open = $derived.by<Open | null>(() => {
@@ -63,7 +64,7 @@ class Draft {
   }
 
   startDrag(i: number) {
-    if (!reviewState.lines.canStart(i)) return;
+    if (!reviewState.shown?.lines.canStart(i)) return;
     // A range left over from lines no longer on screen must not come back with the new
     // drag's version.
     if (!this.#current) this.#range = null;
@@ -73,7 +74,7 @@ class Draft {
 
   extendDrag(i: number) {
     const drag = this.#drag;
-    if (drag && this.#current && reviewState.lines.canExtend(drag.start, i)) this.#drag = { ...drag, end: i };
+    if (drag && this.#current && reviewState.shown?.lines.canExtend(drag.start, i)) this.#drag = { ...drag, end: i };
   }
 
   // Runs on mouseup wherever it lands, so a drag that ran off the diff still commits.
@@ -110,7 +111,8 @@ class Draft {
   // A collapsed hunk takes its lines off screen, and the open range sits in one of them.
   hide(hunks: ReadonlySet<number>) {
     const range = this.#open;
-    const hunk = range ? reviewState.diff.hunkOf(range.hi) : undefined;
+    const shown = reviewState.shown;
+    const hunk = range && shown?.view === 'diff' ? shown.lines.hunkOf(range.hi) : undefined;
     if (hunk !== undefined && hunks.has(hunk)) this.close();
   }
 

@@ -75,6 +75,25 @@ const diff = (header: string): FileDiff => ({ hunks: [{ header, lines: [] }], bi
 
 const content = (line: string): FileContent => ({ lines: [line], binary: false });
 
+/** The hunk headers of the diff on screen, or none outside a diff. */
+function hunks() {
+  const shown = reviewState.shown;
+  if (shown?.view !== 'diff') return [];
+  return shown.lines.unifiedRows(new Set()).flatMap((row) => (row.kind === 'header' ? [row.label] : []));
+}
+
+/** The lines of the file on screen in File View, or none outside File View. */
+function text() {
+  const shown = reviewState.shown;
+  return shown?.view === 'file' ? shown.text : [];
+}
+
+/** Each side's colours of the diff on screen. */
+function diffTokens() {
+  const shown = reviewState.shown;
+  return shown?.view === 'diff' ? [shown.oldTokens, shown.newTokens] : [];
+}
+
 /** Gets to the state the guards matter in: a Repo open on its checked-out branch. */
 async function openRepo(id: string, tree: TreeNode[] = []) {
   api.listBranches.mockResolvedValueOnce(branchList('main'));
@@ -223,15 +242,15 @@ describe('file load', () => {
     stale.resolve(diff('@@ one @@'));
     await left;
 
-    expect(reviewState.diffHunks).toEqual([]);
-    expect(reviewState.loadingDiff).toBe(true);
+    expect(hunks()).toEqual([]);
+    expect(reviewState.shown?.loading).toBe(true);
 
     current.resolve(diff('@@ two @@'));
     await stayed;
 
     expect(reviewState.selectedFile).toBe('two.ts');
-    expect(reviewState.diffHunks.map((h) => h.header)).toEqual(['@@ two @@']);
-    expect(reviewState.loadingDiff).toBe(false);
+    expect(hunks()).toEqual(['@@ two @@']);
+    expect(reviewState.shown?.loading).toBe(false);
   });
 
   it('drops the File View content of a file the reviewer has already left', async () => {
@@ -246,15 +265,15 @@ describe('file load', () => {
     stale.resolve(content('one'));
     await left;
 
-    expect(reviewState.fileLines).toEqual([]);
-    expect(reviewState.loadingFile).toBe(true);
+    expect(text()).toEqual([]);
+    expect(reviewState.shown?.loading).toBe(true);
 
     current.resolve(content('two'));
     await stayed;
 
     expect(reviewState.selectedFile).toBe('two.ts');
-    expect(reviewState.fileLines).toEqual(['two']);
-    expect(reviewState.loadingFile).toBe(false);
+    expect(text()).toEqual(['two']);
+    expect(reviewState.shown?.loading).toBe(false);
   });
 
   it('says nothing about a diff the reviewer has already left failing to load', async () => {
@@ -270,7 +289,7 @@ describe('file load', () => {
     await left;
 
     expect(toast).not.toHaveBeenCalled();
-    expect(reviewState.loadingDiff).toBe(true);
+    expect(reviewState.shown?.loading).toBe(true);
 
     current.resolve(diff('@@ two @@'));
     await stayed;
@@ -289,7 +308,7 @@ describe('file load', () => {
     await left;
 
     expect(toast).not.toHaveBeenCalled();
-    expect(reviewState.loadingFile).toBe(true);
+    expect(reviewState.shown?.loading).toBe(true);
 
     current.resolve(content('two'));
     await stayed;
@@ -313,7 +332,7 @@ describe('file load', () => {
     await left;
 
     expect(reviewState.selectedFile).toBeNull();
-    expect(reviewState.diffHunks).toEqual([]);
+    expect(hunks()).toEqual([]);
   });
 });
 
@@ -329,14 +348,14 @@ describe('recent files', () => {
 
     const back = reviewState.selectFile('one.ts');
 
-    expect(reviewState.diffHunks.map((h) => h.header)).toEqual(['@@ initial @@']);
-    expect(reviewState.loadingDiff).toBe(false);
+    expect(hunks()).toEqual(['@@ initial @@']);
+    expect(reviewState.shown?.loading).toBe(false);
 
     // The hunks come from the two sides, so a changed diff has changed sides too.
     reload.resolve({ ...diff('@@ changed since @@'), newText: 'changed since' });
     await back;
 
-    expect(reviewState.diffHunks.map((h) => h.header)).toEqual(['@@ changed since @@']);
+    expect(hunks()).toEqual(['@@ changed since @@']);
   });
 
   it('keeps the colours of a diff that has not changed, instead of highlighting it again', async () => {
@@ -344,7 +363,7 @@ describe('recent files', () => {
     api.getFileDiff.mockResolvedValue(sides('old', 'new'));
     highlightLines.mockResolvedValue(tokens);
     await reviewState.selectFile('one.ts');
-    await vi.waitFor(() => expect(reviewState.newTokens).toEqual(tokens));
+    await vi.waitFor(() => expect(diffTokens()[1]).toEqual(tokens));
     await reviewState.selectFile('two.ts');
     highlightLines.mockClear();
 
@@ -352,14 +371,29 @@ describe('recent files', () => {
     api.getFileDiff.mockReturnValueOnce(reload.promise);
     const back = reviewState.selectFile('one.ts');
 
-    expect(reviewState.oldTokens).toEqual(tokens);
-    expect(reviewState.newTokens).toEqual(tokens);
+    expect(diffTokens()).toEqual([tokens, tokens]);
 
     reload.resolve(sides('old', 'new'));
     await back;
 
-    expect(reviewState.newTokens).toEqual(tokens);
+    expect(diffTokens()[1]).toEqual(tokens);
     expect(highlightLines).not.toHaveBeenCalled();
+  });
+
+  it('drops the colours of a file the reviewer has already left', async () => {
+    highlightLines.mockResolvedValue(null);
+    await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
+    const colours = deferred<typeof tokens>();
+    highlightLines.mockReturnValueOnce(colours.promise);
+    api.getFileDiff.mockResolvedValueOnce(diff('@@ two @@'));
+    await reviewState.selectFile('two.ts');
+    await reviewState.selectFile('one.ts');
+
+    colours.resolve(tokens);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(hunks()).toEqual(['@@ initial @@']);
+    expect(diffTokens()).toEqual([null, null]);
   });
 
   it('highlights a diff again once it has changed', async () => {
@@ -367,7 +401,7 @@ describe('recent files', () => {
     api.getFileDiff.mockResolvedValue(sides('old', 'new'));
     highlightLines.mockResolvedValue(tokens);
     await reviewState.selectFile('one.ts');
-    await vi.waitFor(() => expect(reviewState.newTokens).toEqual(tokens));
+    await vi.waitFor(() => expect(diffTokens()[1]).toEqual(tokens));
     await reviewState.selectFile('two.ts');
     highlightLines.mockClear();
 
@@ -386,13 +420,13 @@ describe('recent files', () => {
 
     const back = reviewState.selectFile('one.ts');
 
-    expect(reviewState.fileLines).toEqual(['initial']);
-    expect(reviewState.loadingFile).toBe(false);
+    expect(text()).toEqual(['initial']);
+    expect(reviewState.shown?.loading).toBe(false);
 
     reload.resolve(content('changed since'));
     await back;
 
-    expect(reviewState.fileLines).toEqual(['changed since']);
+    expect(text()).toEqual(['changed since']);
   });
 
   it('drops what it kept for a file that fails to reload', async () => {
@@ -402,7 +436,7 @@ describe('recent files', () => {
 
     await reviewState.selectFile('one.ts');
 
-    expect(reviewState.diffHunks).toEqual([]);
+    expect(hunks()).toEqual([]);
     expect(toast).toHaveBeenCalled();
   });
 
@@ -415,8 +449,8 @@ describe('recent files', () => {
     const switched = reviewState.setDiffMode('staged');
     await vi.waitFor(() => expect(api.getFileDiff).toHaveBeenCalled());
 
-    expect(reviewState.diffHunks).toEqual([]);
-    expect(reviewState.loadingDiff).toBe(true);
+    expect(hunks()).toEqual([]);
+    expect(reviewState.shown?.loading).toBe(true);
 
     reload.resolve(diff('@@ staged @@'));
     await switched;
@@ -431,7 +465,7 @@ describe('recent files', () => {
     api.getFileDiff.mockReturnValueOnce(reload.promise);
     const back = reviewState.selectFile('f0.ts');
 
-    expect(reviewState.diffHunks).toEqual([]);
+    expect(hunks()).toEqual([]);
 
     reload.resolve(diff('@@ f0 @@'));
     await back;

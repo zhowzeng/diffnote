@@ -15,15 +15,26 @@ import {
 import { fileAfterReload, findFileNode } from './helpers';
 import { highlightLines, type SyntaxToken } from './highlight';
 import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
-import type { Branch, DiffHunk, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './types';
+import type { Branch, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './types';
 
 export type ViewMode = 'unified' | 'split';
+
+// Syntax colours by line number - 1. Null for a file with no grammar, or one that failed
+// to highlight: its lines show as plain text.
+type Tokens = SyntaxToken[][] | null;
+
+/** The selected file as the panel draws it: its diff, or in File View the file itself.
+ *  `lines` is what a Comment anchors to, and only changes along with shownVersion.
+ *  Tokens stay null until highlighting lands. */
+export type Shown =
+  | { view: 'diff'; loading: boolean; binary: boolean; lines: DiffLines; oldTokens: Tokens; newTokens: Tokens }
+  | { view: 'file'; loading: boolean; binary: boolean; lines: Lines; text: string[]; tokens: Tokens };
 
 // A file the reviewer opened recently, kept so going back to it paints at once and skips
 // re-highlighting when it hasn't changed. `tokens` stays unset until highlighting lands.
 type RecentFile =
-  | { view: 'diff'; diff: FileDiff; tokens?: [SyntaxToken[][] | null, SyntaxToken[][] | null] }
-  | { view: 'file'; content: FileContent; tokens?: SyntaxToken[][] | null };
+  | { view: 'diff'; diff: FileDiff; lines: DiffLines; tokens?: [Tokens, Tokens] }
+  | { view: 'file'; content: FileContent; lines: Lines; tokens?: Tokens };
 
 // Each one holds both sides of a file and their tokens, so only the last few stay.
 const RECENT_FILES = 5;
@@ -42,29 +53,12 @@ class ReviewState {
 
   tree = $state<TreeNode[]>([]);
   selectedFile = $state<string | null>(null);
-  selectedView = $state<'diff' | 'file' | null>(null);
-  diffHunks = $state<DiffHunk[]>([]);
-  // A changed file with no lines to diff. Not the same as having no changes, so the
-  // diff view says so rather than showing the "no changes" empty state.
-  diffBinary = $state(false);
-  fileLines = $state<string[]>([]);
-  fileBinary = $state(false);
-  // Syntax colours for each side of the diff and for File View, by line number - 1.
-  // Null until highlighting lands, and for a file with no grammar — the lines then
-  // show as plain text. Raw: replaced whole, and large enough that proxying costs.
-  oldTokens = $state.raw<SyntaxToken[][] | null>(null);
-  newTokens = $state.raw<SyntaxToken[][] | null>(null);
-  fileTokens = $state.raw<SyntaxToken[][] | null>(null);
-  // The lines on screen as a Comment anchors to them, replaced only alongside
-  // shownVersion. `diff` is the diff's own, and has no lines in File View.
-  diff = $state.raw<DiffLines>(diffLines([]));
-  lines = $state.raw<Lines>(this.diff);
+  // Null with no file selected. Raw: replaced whole, and large enough that proxying costs.
+  shown = $state.raw<Shown | null>(null);
 
   loadingRepos = $state(false);
   loadingBranches = $state(false);
   loadingTree = $state(false);
-  loadingDiff = $state(false);
-  loadingFile = $state(false);
   fetching = $state(false);
   lastFetched = $state<string | null>(null);
 
@@ -256,89 +250,42 @@ class ReviewState {
     const node = findFileNode(this.tree, path);
     const view = node?.type === 'file' && node.changes ? 'diff' : 'file';
     this.selectedFile = path;
-    this.selectedView = view;
-    this.#clearTokens();
     const key = JSON.stringify([spec, view, path]);
-    if (view === 'diff') await this.#loadDiff(spec, path, key, seq);
-    else await this.#loadFileContent(spec.repoId, path, key, seq);
-  }
 
-  // A file opened recently shows what it had straight away, and is read off disk again
-  // all the same: an agent may have changed it since, and the reviewer sees that without
-  // a Refresh, as before there was anything kept.
-  async #loadDiff(spec: DiffSpec, path: string, key: string, seq: number) {
-    const recent = this.#recent.get(key);
-    const shown = recent?.view === 'diff' ? recent : undefined;
-    this.#show(shown ?? null);
-    if (shown?.tokens) [this.oldTokens, this.newTokens] = shown.tokens;
-    this.loadingDiff = !shown;
+    // A file opened recently shows what it had straight away, and is read off disk again
+    // all the same: an agent may have changed it since, and the reviewer sees that without
+    // a Refresh, as before there was anything kept.
+    const kept = this.#recent.get(key) ?? null;
+    this.#show(view, kept, !kept);
     try {
-      const diff = await getFileDiff(spec, path);
+      const entry = await readFile(spec, path, view);
       if (seq !== this.#diffSeq) return;
-      if (shown && sameDiff(shown.diff, diff)) {
-        this.#remember(key, shown);
-        if (shown.tokens === undefined) void this.#highlightDiff(path, shown, seq);
+      if (kept && sameFile(kept, entry)) {
+        this.#remember(key, kept);
+        if (kept.tokens === undefined) void this.#highlight(path, kept);
         return;
       }
-      const entry: RecentFile = { view: 'diff', diff };
       this.#remember(key, entry);
-      this.#show(entry);
-      this.#clearTokens();
-      void this.#highlightDiff(path, entry, seq);
+      this.#show(view, entry);
+      void this.#highlight(path, entry);
     } catch (e) {
       this.#recent.delete(key);
       if (seq !== this.#diffSeq) return;
       // What was kept is no longer known to be what's on disk.
-      this.#show(null);
-      this.#clearTokens();
-      toast(`載入 diff 失敗：${e}`, { variant: 'danger' });
-    } finally {
-      if (seq === this.#diffSeq) this.loadingDiff = false;
+      this.#show(view, null);
+      toast(view === 'diff' ? `載入 diff 失敗：${e}` : `載入檔案內容失敗：${e}`, { variant: 'danger' });
     }
   }
 
-  async #loadFileContent(repoId: string, path: string, key: string, seq: number) {
-    const recent = this.#recent.get(key);
-    const shown = recent?.view === 'file' ? recent : undefined;
-    this.#show(shown ?? null);
-    if (shown && shown.tokens !== undefined) this.fileTokens = shown.tokens;
-    this.loadingFile = !shown;
-    try {
-      const content = await getFileContent(repoId, path);
-      if (seq !== this.#diffSeq) return;
-      if (shown && sameContent(shown.content, content)) {
-        this.#remember(key, shown);
-        if (shown.tokens === undefined) void this.#highlightFile(path, shown, seq);
-        return;
-      }
-      const entry: RecentFile = { view: 'file', content };
-      this.#remember(key, entry);
-      this.#show(entry);
-      this.#clearTokens();
-      void this.#highlightFile(path, entry, seq);
-    } catch (e) {
-      this.#recent.delete(key);
-      if (seq !== this.#diffSeq) return;
-      this.#show(null);
-      this.#clearTokens();
-      toast(`載入檔案內容失敗：${e}`, { variant: 'danger' });
-    } finally {
-      if (seq === this.#diffSeq) this.loadingFile = false;
+  // Puts `entry`'s lines on screen, or none while it loads or after it failed to.
+  // Showing what is already there — a Refresh re-opening the file it was on, or its
+  // colours landing — is not a replacement, so shownVersion stays put.
+  #show(view: 'diff' | 'file' | null, entry: RecentFile | null, loading = false) {
+    if (entry !== this.#shown) {
+      this.#shown = entry;
+      this.shownVersion++;
     }
-  }
-
-  // Puts `entry`'s lines on screen, or none. Showing what is already there — a Refresh
-  // re-opening the file it was on — is not a replacement, so shownVersion stays put.
-  #show(entry: RecentFile | null) {
-    if (entry === this.#shown) return;
-    this.#shown = entry;
-    this.shownVersion++;
-    this.diffHunks = entry?.view === 'diff' ? entry.diff.hunks : [];
-    this.diffBinary = entry?.view === 'diff' ? entry.diff.binary : false;
-    this.fileLines = entry?.view === 'file' ? entry.content.lines : [];
-    this.fileBinary = entry?.view === 'file' ? entry.content.binary : false;
-    this.diff = diffLines(entry?.view === 'diff' ? entry.diff.hunks : []);
-    this.lines = entry?.view === 'file' ? fileViewLines(entry.content.lines) : this.diff;
+    this.shown = view && shownOf(view, entry, loading);
   }
 
   #remember(key: string, entry: RecentFile) {
@@ -352,43 +299,25 @@ class ReviewState {
   // text: nothing the reviewer needs is missing, so there is nothing to tell them.
   // The colours are kept with the file even once the reviewer has moved on, so going
   // back to it doesn't highlight it again.
-  async #highlightDiff(path: string, entry: RecentFile & { view: 'diff' }, seq: number) {
+  async #highlight(path: string, entry: RecentFile) {
     try {
-      const [oldTokens, newTokens] = await Promise.all([
-        highlightLines(path, entry.diff.oldText),
-        highlightLines(path, entry.diff.newText),
-      ]);
-      entry.tokens = [oldTokens, newTokens];
-      if (seq !== this.#diffSeq) return;
-      this.oldTokens = oldTokens;
-      this.newTokens = newTokens;
+      if (entry.view === 'diff') {
+        entry.tokens = await Promise.all([
+          highlightLines(path, entry.diff.oldText),
+          highlightLines(path, entry.diff.newText),
+        ]);
+      } else {
+        entry.tokens = await highlightLines(path, entry.content.lines.join('\n'));
+      }
     } catch {
-      // Plain text it is.
+      return; // Plain text it is.
     }
-  }
-
-  async #highlightFile(path: string, entry: RecentFile & { view: 'file' }, seq: number) {
-    try {
-      const tokens = await highlightLines(path, entry.content.lines.join('\n'));
-      entry.tokens = tokens;
-      if (seq !== this.#diffSeq) return;
-      this.fileTokens = tokens;
-    } catch {
-      // Plain text it is.
-    }
-  }
-
-  #clearTokens() {
-    this.oldTokens = null;
-    this.newTokens = null;
-    this.fileTokens = null;
+    if (entry === this.#shown) this.#show(entry.view, entry);
   }
 
   #clearSelection() {
     this.selectedFile = null;
-    this.selectedView = null;
-    this.#show(null);
-    this.#clearTokens();
+    this.#show(null, null);
   }
 
   async fetchRemoteBranch() {
@@ -435,11 +364,42 @@ class ReviewState {
 
 export const reviewState = new ReviewState();
 
-// The hunks come from the two sides, so the same sides mean the same diff.
-function sameDiff(a: FileDiff, b: FileDiff) {
-  return a.binary === b.binary && a.oldText === b.oldText && a.newText === b.newText;
+async function readFile(spec: DiffSpec, path: string, view: 'diff' | 'file'): Promise<RecentFile> {
+  if (view === 'diff') {
+    const diff = await getFileDiff(spec, path);
+    return { view, diff, lines: diffLines(diff.hunks) };
+  }
+  const content = await getFileContent(spec.repoId, path);
+  return { view, content, lines: fileViewLines(content.lines) };
 }
 
-function sameContent(a: FileContent, b: FileContent) {
-  return a.binary === b.binary && a.lines.length === b.lines.length && a.lines.every((line, i) => line === b.lines[i]);
+function shownOf(view: 'diff' | 'file', entry: RecentFile | null, loading: boolean): Shown {
+  if (view === 'diff') {
+    const diff = entry?.view === 'diff' ? entry : null;
+    const [oldTokens, newTokens] = diff?.tokens ?? [null, null];
+    // A changed file with no lines to diff is binary, not unchanged: the panel says so
+    // rather than showing the "no changes" empty state.
+    return { view, loading, binary: diff?.diff.binary ?? false, lines: diff?.lines ?? diffLines([]), oldTokens, newTokens };
+  }
+  const file = entry?.view === 'file' ? entry : null;
+  return {
+    view,
+    loading,
+    binary: file?.content.binary ?? false,
+    lines: file?.lines ?? fileViewLines([]),
+    text: file?.content.lines ?? [],
+    tokens: file?.tokens ?? null,
+  };
+}
+
+function sameFile(a: RecentFile, b: RecentFile) {
+  // The hunks come from the two sides, so the same sides mean the same diff.
+  if (a.view === 'diff' && b.view === 'diff') {
+    return a.diff.binary === b.diff.binary && a.diff.oldText === b.diff.oldText && a.diff.newText === b.diff.newText;
+  }
+  if (a.view === 'file' && b.view === 'file') {
+    const [x, y] = [a.content, b.content];
+    return x.binary === y.binary && x.lines.length === y.lines.length && x.lines.every((line, i) => line === y.lines[i]);
+  }
+  return false;
 }
