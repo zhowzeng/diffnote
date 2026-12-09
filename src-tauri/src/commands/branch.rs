@@ -19,12 +19,10 @@ pub fn list_branches(app: tauri::AppHandle, repo_id: String) -> Result<BranchLis
     read_branches(&git).map_err(|e| format!("Cannot list branches: {e}"))
 }
 
-/// The Repo's local branches, most recently committed first.
-///
 /// Recency rather than alphabetical order: this list is the Base Branch picker, and the
 /// branch a reviewer wants to compare against is far more likely to be one they have
 /// touched than one whose name sorts early. Remote-tracking branches are deliberately
-/// left out for now -- see the issue this came from.
+/// left out for now, to keep issue #20 in scope.
 fn read_branches(
     git: &gix::Repository,
 ) -> Result<BranchList, Box<dyn std::error::Error + Send + Sync>> {
@@ -101,12 +99,8 @@ fn count_commits(git: &gix::Repository, tip: gix::ObjectId, hidden: gix::ObjectI
     Some(count)
 }
 
-/// How long a `Fetch` may run before Diffnote gives up on it.
-///
-/// ADR 0003 accepted that fetching goes through the system `ssh` binary, which Diffnote does
-/// not control: it can sit waiting on a passphrase or a host-key prompt this app has no
-/// way to answer. A spinner that never stops is the worst answer to give a reviewer, so
-/// the fetch is abandoned instead.
+/// ADR 0011: the system `ssh` binary can sit on a passphrase or host-key prompt Diffnote
+/// has no way to answer, so the fetch is abandoned instead.
 const FETCH_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[tauri::command]
@@ -115,8 +109,6 @@ pub fn fetch_remote(app: tauri::AppHandle, repo_id: String) -> Result<FetchResul
     Ok(fetch_within_timeout(root))
 }
 
-/// Runs the fetch on its own thread so a hung one can be abandoned.
-///
 /// The abandoned fetch keeps running until it next reads `should_interrupt` -- a thread
 /// blocked on a prompt cannot be killed -- but the reviewer gets an answer either way.
 fn fetch_within_timeout(root: PathBuf) -> FetchResult {
@@ -168,8 +160,7 @@ fn open_for_fetch(root: &Path) -> Result<gix::Repository, String> {
 }
 
 /// Fetches from the remote `git fetch` itself would pick: the checked-out branch's
-/// remote, or the only one configured. Returns what to tell the reviewer, whether it
-/// worked or not.
+/// remote, or the only one configured.
 fn fetch_from_remote(root: &Path, should_interrupt: &AtomicBool) -> Result<String, String> {
     let git = open_for_fetch(root)?;
     // A Repo that was never cloned from anywhere has nothing to fetch. That is an
@@ -216,7 +207,6 @@ fn explain(context: &str, error: &dyn std::error::Error) -> String {
     message
 }
 
-/// What changed, in the terms the reviewer cares about: which refs moved, and how.
 fn summarize(status: &gix::remote::fetch::Status) -> String {
     let refs = match status {
         gix::remote::fetch::Status::NoPackReceived { update_refs, .. }
@@ -251,7 +241,6 @@ mod tests {
     use crate::test_repo::{git, open, repo_with_a_commit, DATE};
     use std::sync::atomic::AtomicBool;
 
-    /// Fetches the way the command does, minus the timeout wrapper.
     fn fetch(root: &std::path::Path) -> Result<String, String> {
         fetch_from_remote(root, &AtomicBool::new(false))
     }
@@ -324,8 +313,6 @@ mod tests {
         assert_eq!(names, ["newer", "main"]);
     }
 
-    /// "No upstream" and "in sync" are different answers, so a branch with nothing to
-    /// compare against must not report 0.
     #[test]
     fn read_branches_reports_no_counts_for_a_branch_without_an_upstream() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -386,8 +373,6 @@ mod tests {
         assert_eq!(list.branches[0].behind, Some(1));
     }
 
-    /// Pressing Fetch on a repo that was never cloned from anywhere is not a mistake,
-    /// so it must not come back as an error.
     #[test]
     fn fetch_reports_nothing_to_do_for_a_repo_without_a_remote() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -400,8 +385,6 @@ mod tests {
         );
     }
 
-    /// The gap that let a green local run push a red CI: a machine with no git identity
-    /// configured could not fetch at all, because the reflog entry had nobody to name.
     /// Asserting on the prepared repo holds either way, identity configured or not.
     #[test]
     fn a_repo_opened_for_fetch_has_a_committer_for_the_reflog() {
@@ -412,8 +395,6 @@ mod tests {
         assert!(git.committer().is_some());
     }
 
-    /// gix's own answer here names cargo features, which means nothing to a reviewer
-    /// looking at a repo they cloned over HTTPS.
     #[test]
     fn fetch_explains_itself_when_the_remote_is_an_https_url() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -461,8 +442,6 @@ mod tests {
         assert_eq!(message, "Updated origin/main (fast-forward)");
     }
 
-    /// Why Fetch exists at all: the counts the topbar shows are only as current as the
-    /// remote refs behind them.
     #[test]
     fn fetch_updates_the_counts_the_branch_list_reports() {
         let dir = tempfile::tempdir().expect("tempdir");

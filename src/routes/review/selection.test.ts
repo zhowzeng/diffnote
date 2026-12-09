@@ -1,9 +1,8 @@
 // A comment selection names line indexes into the lines on screen when it was made, so
 // it has to be gone once those lines are replaced — or the thread sits on whatever
-// lines now have those indexes, and Add to Queue anchors the comment there. It used to
-// be closed by hand before every reviewState call that could replace them, and Fetch
-// was one that didn't. These go through reviewState itself, so a new path that
-// replaces the lines is covered without anyone remembering to add it here.
+// lines now have those indexes, and Add to Queue anchors the comment there. These go
+// through reviewState itself, so a new path that replaces the lines is covered without
+// anyone remembering to add it here.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BranchList, FileDiff, TreeNode } from './types';

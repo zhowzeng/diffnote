@@ -6,8 +6,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::{ChangedFile, Error, Side};
 use crate::types::{DiffMode, DiffSpec};
 
-/// The files that differ between the two sides `spec` names.
-///
 /// | Diff Mode  | old side                          | new side       |
 /// |------------|-----------------------------------|----------------|
 /// | `Unstaged` | index                             | worktree       |
@@ -44,7 +42,7 @@ fn rewrites() -> gix::diff::Rewrites {
     gix::diff::Rewrites::default()
 }
 
-/// index vs worktree. Untracked files count as changes: a file the reviewer just wrote
+/// Untracked files count as changes: a file the reviewer just wrote
 /// is usually the first thing they want to look at, and `git diff`'s habit of hiding it
 /// would make Diffnote look broken.
 fn unstaged(git: &gix::Repository) -> Result<Vec<ChangedFile>, Error> {
@@ -125,7 +123,6 @@ fn unstaged(git: &gix::Repository) -> Result<Vec<ChangedFile>, Error> {
     Ok(out)
 }
 
-/// HEAD vs index.
 fn staged(git: &gix::Repository) -> Result<Vec<ChangedFile>, Error> {
     let head_tree = git.head_tree_id_or_empty()?;
     let index = git.index_or_empty()?;
@@ -181,8 +178,8 @@ fn staged(git: &gix::Repository) -> Result<Vec<ChangedFile>, Error> {
     Ok(out)
 }
 
-/// merge-base(Base Branch, branch) vs the worktree -- everything this branch did,
-/// committed or not (ADR 0012), without the commits the Base Branch made after the fork.
+/// Everything this branch did, committed or not (ADR 0012), without the commits the Base
+/// Branch made after the fork.
 fn branch(git: &gix::Repository, spec: &DiffSpec) -> Result<Vec<ChangedFile>, Error> {
     let root = git
         .workdir()
@@ -215,7 +212,6 @@ fn branch(git: &gix::Repository, spec: &DiffSpec) -> Result<Vec<ChangedFile>, Er
         .into_iter(Vec::new())?;
 
     let mut paths: BTreeSet<String> = BTreeSet::new();
-    // Where a path came from, for the leg that renamed it.
     let mut sources: BTreeMap<String, String> = BTreeMap::new();
     for item in iter {
         match item? {
@@ -347,8 +343,6 @@ mod tests {
         assert_eq!(found, ["file.txt"]);
     }
 
-    /// `git diff` hides untracked files. A review tool that hid the file the reviewer
-    /// just wrote would look broken, so Diffnote lists it.
     #[test]
     fn unstaged_lists_an_untracked_file() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -404,8 +398,6 @@ mod tests {
         assert!(found.is_empty(), "got: {found:?}");
     }
 
-    /// Branch mode compares against the merge base, not the Base Branch tip: work the
-    /// Base Branch picked up after the fork isn't this branch's to answer for.
     #[test]
     fn branch_ignores_commits_the_base_branch_made_after_the_fork() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -427,8 +419,6 @@ mod tests {
         assert_eq!(found, ["mine.txt"]);
     }
 
-    /// ADR 0012: Branch mode's new side is the worktree, so work that is done but not
-    /// committed -- the part most likely to need a second look -- is in the diff.
     #[test]
     fn branch_lists_a_change_that_is_not_committed_yet() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -455,10 +445,6 @@ mod tests {
         assert_eq!(found, ["brand-new.txt"]);
     }
 
-    /// The status walk reports merge-base-to-index and index-to-worktree as separate
-    /// events and never fuses them, so a file changed on both legs arrives twice. It has
-    /// to come out as one file spanning the whole distance -- merge-base to worktree --
-    /// rather than one of the two halves.
     #[test]
     fn branch_spans_a_file_changed_in_a_commit_and_again_in_the_worktree() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -484,8 +470,6 @@ mod tests {
         assert_eq!(read(&files[0].new), "one\nCOMMITTED\nWORKTREE\n");
     }
 
-    /// A file this branch added and then removed again from the worktree is on neither
-    /// side of the comparison, so it is not a change to show.
     #[test]
     fn branch_leaves_out_a_file_it_added_and_the_worktree_has_since_deleted() {
         let dir = tempfile::tempdir().expect("tempdir");

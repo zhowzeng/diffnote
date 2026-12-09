@@ -100,7 +100,6 @@ pub struct DiffHunk {
     pub lines: Vec<DiffLine>,
 }
 
-/// One file's line-level diff between the two sides of a Diff Mode.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileDiff {

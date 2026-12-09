@@ -62,7 +62,6 @@
     return null;
   });
 
-  // The reviewer drags the sidebar's right edge to resize it; the width survives restarts.
   const WIDTH_KEY = "diffnote.sidebarWidth";
   const MIN_WIDTH = 200;
   const MAX_WIDTH = 560;

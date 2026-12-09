@@ -14,9 +14,6 @@ pub fn get_file_tree(app: tauri::AppHandle, spec: DiffSpec) -> Result<Vec<TreeNo
     read_file_tree(&git, &spec).map_err(|e| format!("Cannot list changed files: {e}"))
 }
 
-/// The sidebar's tree: every file the checkout tracks, with `changes` on the ones that
-/// differ in this Diff Mode.
-///
 /// Unchanged files are in here on purpose. "顯示所有檔案" browses the whole project, and
 /// File View lets a reviewer comment on a file with no diff at all (ADR 0007) -- the
 /// frontend prunes to the changed ones when that box is unticked, so returning only
@@ -88,7 +85,6 @@ fn build_level(
             i += len;
         }
     }
-    // Directories first, the way a file tree is normally read.
     nodes.sort_by(|a, b| match (a, b) {
         (TreeNode::Dir { .. }, TreeNode::File { .. }) => std::cmp::Ordering::Less,
         (TreeNode::File { .. }, TreeNode::Dir { .. }) => std::cmp::Ordering::Greater,
@@ -121,9 +117,6 @@ mod tests {
             .collect()
     }
 
-    /// The sidebar browses the whole project ("顯示所有檔案") and File View comments on
-    /// files with no diff (ADR 0007), so an unchanged file has to be in the tree --
-    /// just without `changes`.
     #[test]
     fn the_tree_keeps_a_file_that_did_not_change() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -198,9 +191,6 @@ four
         assert!(!names(&tree).contains(&"target"), "got: {:?}", names(&tree));
     }
 
-    /// The old path is still in the index until the rename is committed. Leaving it in
-    /// the tree would list a file the worktree no longer has, right beside the same
-    /// file under its new name.
     #[test]
     fn the_tree_drops_the_path_a_file_moved_away_from() {
         let dir = tempfile::tempdir().expect("tempdir");

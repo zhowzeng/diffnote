@@ -17,8 +17,6 @@ use std::path::PathBuf;
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
 
-/// Where one side of a file's content comes from.
-///
 /// Three of the four combinations matter: `Unstaged` compares an index blob against the
 /// file on disk, `Staged` compares two blobs, and either side is `Missing` for a file
 /// that was added or deleted.
@@ -29,7 +27,6 @@ pub enum Side {
     Worktree(PathBuf),
 }
 
-/// One file that differs between the two sides of a Diff Mode.
 #[derive(Debug, Clone)]
 pub struct ChangedFile {
     pub path: String,

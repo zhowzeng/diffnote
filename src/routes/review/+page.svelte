@@ -27,13 +27,9 @@
   let removeTarget = $state<Repo | null>(null);
 
   let changedTree = $derived(pruneToChanged(reviewState.tree));
-  // Nothing has been added on this machine yet, so the reviewer's next step is the
-  // folder picker rather than the Repo dropdown.
   let noRepos = $derived(reviewState.repos.length === 0);
   let loadingFiles = $derived(reviewState.loadingRepos || reviewState.loadingBranches || reviewState.loadingTree);
 
-  // A queue belongs to one Repo (docs/adr/0009), so everything read out of it
-  // here is scoped to the Repo being reviewed.
   let queueItems = $derived(commentQueue.itemsFor(reviewState.repoId));
 
   // These shortcuts live here rather than beside the buttons that print them: the drawer

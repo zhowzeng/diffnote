@@ -50,8 +50,6 @@ fn read_repo(path: &str) -> Result<Repo, String> {
     })
 }
 
-/// The Repo's default branch: what `origin/HEAD` points at, falling back to whatever
-/// branch is checked out for a repository with no remote.
 fn default_branch(git: &gix::Repository) -> String {
     if let Ok(head) = git.find_reference("refs/remotes/origin/HEAD") {
         if let gix::refs::TargetRef::Symbolic(name) = head.target() {
@@ -72,8 +70,6 @@ fn default_branch(git: &gix::Repository) -> String {
 mod tests {
     use super::read_repo;
 
-    /// Lays out a git repository whose HEAD is on `head_branch`, optionally with an
-    /// `origin/HEAD` symref — the two things `default_branch` reads.
     fn make_repo(dir: &std::path::Path, head_branch: &str, origin_head: Option<&str>) {
         gix::init(dir).expect("init");
         let git_dir = dir.join(".git");
@@ -110,8 +106,6 @@ mod tests {
         let repo = read_repo(&root.to_string_lossy()).expect("should read");
         assert_eq!(repo.name, "my-repo");
         assert_eq!(repo.default_branch, "main");
-        // A Repo is identified by its canonical path, so the same folder added twice
-        // keeps one id.
         assert_eq!(repo.id, repo.path);
         assert_eq!(
             repo.path,

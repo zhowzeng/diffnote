@@ -43,7 +43,6 @@ export type SplitRow = HeaderRow | { kind: 'row'; left: SplitCell; right: SplitC
 
 export interface DiffLines extends Lines {
   hunkCount: number;
-  /** The hunk the line at `idx` belongs to. */
   hunkOf(idx: number): number | undefined;
   /** Every hunk header, and the lines of every hunk not in `collapsed`. */
   unifiedRows(collapsed: ReadonlySet<number>): UnifiedRow[];

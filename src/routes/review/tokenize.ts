@@ -31,8 +31,6 @@ export function languageOf(path: string): BundledLanguage | null {
   return Object.hasOwn(bundledLanguages, key) ? (key as BundledLanguage) : null;
 }
 
-// Each line of `text` as coloured tokens, indexed by line number - 1. Null when the
-// path has no known grammar.
 export async function tokenize(path: string, text: string): Promise<SyntaxToken[][] | null> {
   const lang = languageOf(path);
   if (!lang) return null;

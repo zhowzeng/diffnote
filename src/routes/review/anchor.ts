@@ -11,7 +11,6 @@ export type AnchorResolution =
   | { kind: 'anchored'; lineStart: number; lineEnd?: number }
   | { kind: 'orphaned' };
 
-// Whether `lines` holds `anchorText` starting at the 0-based `at`.
 function matchesAt(lines: string[], at: number, anchorText: string[]) {
   if (at < 0 || at + anchorText.length > lines.length) return false;
   return anchorText.every((line, i) => lines[at + i] === line);
@@ -24,7 +23,7 @@ function matchesAt(lines: string[], at: number, anchorText: string[]) {
 // The position the Comment already names wins over a search: a file where the same
 // lines appear twice would otherwise orphan a Comment sitting on code that never
 // changed. Everywhere else an exact match is required — a re-indented Anchor Text
-// orphans, which is the second step the issue leaves for when it actually bites.
+// orphans, which is the second step issue #45 leaves for when it actually bites.
 export function resolveAnchor(
   lines: string[] | null,
   item: { lineStart: number; anchorText: string[] }

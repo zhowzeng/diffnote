@@ -29,8 +29,6 @@
     repoId: string | null;
     selectedFile: string | null;
     selectedRenamedFrom: string | null;
-    /** Which view the selected file opens in — an unchanged file has no diff, so it
-     *  opens in File View instead (GLOSSARY.md). */
     selectedView: "diff" | "file" | null;
     view: ViewMode;
     onViewChange: (view: ViewMode) => void;
@@ -52,11 +50,8 @@
     loading: boolean;
     noRepos: boolean;
     hasChanges: boolean;
-    /** Wrap long lines in the panel's width; otherwise the panel scrolls sideways. */
     lineWrap: boolean;
-    /** Short commit id when HEAD is on no branch, so there is nothing to diff. */
     detachedHead: string | null;
-    /** Opens the folder picker, for the first-run screen's button. */
     onAddRepo: () => void;
   }
   let {
@@ -95,8 +90,6 @@
     return () => window.removeEventListener("mouseup", onUp);
   });
 
-  // Esc closes the open comment thread, the same way it closes a Modal — the x in its
-  // corner was the only way out of it.
   $effect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== "Escape" || !selection.range) return;
@@ -143,7 +136,6 @@
     selection.extendDrag(i);
   }
 
-  // The lines on screen, laid out and anchored by lines.ts: the diff's, or File View's.
   let diff = $derived(diffLines(diffHunks));
   let lines = $derived(isFileView ? fileViewLines(fileLines) : diff);
 
@@ -178,9 +170,6 @@
   let thread = $derived(selection.range ? lines.anchorFor(selection.range.lo, selection.range.hi) : null);
   let threadRange = $derived(thread?.anchor ?? null);
 
-  // The thread renders straight out of the Comment Queue rather than keeping its own
-  // copy, so an edit here reaches the text that gets handed to the CLI agent, and
-  // reopening a commented range edits that comment instead of starting a second one.
   let threadItem = $derived(
     threadRange && selectedFile ? commentQueue.find(repoId, selectedFile, threadRange) : null,
   );
@@ -197,11 +186,8 @@
     ];
   });
 
-  // A queue belongs to one Repo (docs/adr/0009), so everything read out of it
-  // here is scoped to the Repo being reviewed.
   let commentedKeys = $derived(commentQueue.lineKeys(repoId, selectedFile ?? ""));
 
-  // A del line exists only on the old side; every other line is coloured from the new.
   function lineTokens(line: DiffLineData) {
     return line.kind === "del" ? oldTokensAt(line.oldNo) : newTokensAt(line.newNo);
   }
