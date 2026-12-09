@@ -2,15 +2,7 @@
   import { untrack } from 'svelte';
   import FileTreeRow from './FileTreeRow.svelte';
 
-  /**
-   * @typedef {Object} TreeNode
-   * @property {string} name
-   * @property {string} path
-   * @property {'dir'|'file'} type
-   * @property {{add: number, del: number}} [changes]
-   * @property {string | null} [renamedFrom]
-   * @property {TreeNode[]} [children]
-   */
+  /** @typedef {import('../types').TreeNode} TreeNode */
 
   /**
    * @typedef {Object} Props

@@ -67,7 +67,7 @@ const fileNode = (path: string, changed = true): TreeNode => ({
   type: 'file',
   name: path,
   path,
-  ...(changed ? { changes: { add: 1, del: 0 } } : {}),
+  changes: changed ? { add: 1, del: 0 } : null,
   renamedFrom: null,
 });
 
