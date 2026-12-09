@@ -46,8 +46,6 @@ class CommentQueue {
   #items = $state<QueueItem[]>([]);
   open = $state(false);
 
-  // Switching Repo swaps which comments are visible; the ones left behind stay here
-  // and come back when the reviewer returns to that Repo.
   itemsFor(repoId: string | null): QueueItem[] {
     if (!repoId) return [];
     return this.#items.filter((i) => i.repoId === repoId);
@@ -79,8 +77,6 @@ class CommentQueue {
     this.#items.push(...items);
   }
 
-  // A queue belongs to its Repo, so removing the Repo takes its comments with it
-  // (docs/adr/0009).
   removeRepo(repoId: string) {
     this.#items = this.#items.filter((i) => i.repoId !== repoId);
   }

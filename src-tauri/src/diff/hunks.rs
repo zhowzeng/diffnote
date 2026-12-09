@@ -11,8 +11,6 @@ use crate::types::{Changes, DiffHunk, DiffLine, FileDiff, LineKind};
 /// to put the choice yet, so it is not configurable.
 const CONTEXT_LINES: u32 = 3;
 
-/// How many lines were added and deleted between the two sides.
-///
 /// A file neither side can decode as UTF-8 has no lines to count, so it reports zero of
 /// each while still being listed as changed.
 pub fn count_changes(git: &gix::Repository, file: &ChangedFile) -> Result<Changes, Error> {
@@ -32,11 +30,6 @@ pub fn count_changes(git: &gix::Repository, file: &ChangedFile) -> Result<Change
     })
 }
 
-/// The line-level diff of one file, as hunks the frontend renders directly.
-///
-/// The numbers are the point of this: `old_no` / `new_no` are what a Comment anchors to,
-/// and a del line carries no `new_no` at all -- the worktree does not have that line, so
-/// there is nothing for `path:L12` to resolve against (ADR 0010).
 pub fn file_diff(git: &gix::Repository, file: &ChangedFile) -> Result<FileDiff, Error> {
     let old = file.old.read(git)?;
     let new = file.new.read(git)?;
@@ -80,8 +73,6 @@ fn hunks(input: &InternedInput<&str>, diff: &Diff) -> Vec<DiffHunk> {
     out
 }
 
-/// One hunk: the changes in `group`, the unchanged lines between them, and up to
-/// `CONTEXT_LINES` of context either end.
 fn build_hunk(input: &InternedInput<&str>, group: &[Hunk]) -> DiffHunk {
     let (first, last) = (&group[0], &group[group.len() - 1]);
     let old_start = first.before.start.saturating_sub(CONTEXT_LINES);
@@ -134,7 +125,6 @@ fn build_hunk(input: &InternedInput<&str>, group: &[Hunk]) -> DiffHunk {
     }
 }
 
-/// Unchanged lines up to the old-side index `to`, advancing both sides in step.
 fn push_context(
     input: &InternedInput<&str>,
     lines: &mut Vec<DiffLine>,
@@ -165,9 +155,9 @@ fn range(start: u32, count: u32) -> String {
     }
 }
 
-/// The text of one line, without the newline that ended it. A file whose last line has
-/// no newline is not marked as such: git's `\ No newline at end of file` has no line
-/// number, so there is nothing for a Comment to anchor to either way.
+/// A file whose last line has no newline is not marked as such: git's
+/// `\ No newline at end of file` has no line number, so there is nothing for a Comment
+/// to anchor to either way.
 fn text(input: &InternedInput<&str>, tokens: &[Token], i: u32) -> String {
     let line = input.interner[tokens[i as usize]];
     let line = line.strip_suffix('\n').unwrap_or(line);
@@ -192,8 +182,6 @@ mod tests {
         file_diff(&git_repo, file).expect("file diff").hunks
     }
 
-    /// Diffnote's hunks written back out as unified diff text, so they can be held up
-    /// against what `git diff` prints.
     fn as_unified(hunks: &[DiffHunk]) -> String {
         let mut out = String::new();
         for hunk in hunks {
@@ -402,8 +390,6 @@ mod tests {
         );
     }
 
-    /// ADR 0010 hangs the add-comment affordance on a del line having no new-side
-    /// number: the worktree does not have that line for `path:L12` to resolve against.
     #[test]
     fn a_deleted_line_carries_no_new_side_number() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -422,8 +408,6 @@ mod tests {
         );
     }
 
-    /// Context lines are numbered on both sides, and the two numbering spaces drift
-    /// apart by exactly what the changes above them added or removed.
     #[test]
     fn context_lines_are_numbered_on_both_sides() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -447,8 +431,6 @@ mod tests {
         );
     }
 
-    /// git merges two changes whose context lines touch into one hunk rather than
-    /// printing the same lines twice.
     #[test]
     fn changes_closer_than_twice_the_context_are_one_hunk() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -476,7 +458,6 @@ mod tests {
         assert_eq!(hunks[0].header, "@@ -7,14 +7,14 @@");
     }
 
-    /// A single-line range has no count in a git hunk header.
     #[test]
     fn a_one_line_side_leaves_the_count_out_of_the_header() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -505,8 +486,6 @@ mod tests {
         assert!(diff.hunks.is_empty());
     }
 
-    /// A staged rename with edits on top diffs the file against its own old content,
-    /// under the path the reviewer clicked -- the new one.
     #[test]
     fn a_renamed_file_diffs_against_where_it_came_from() {
         let dir = tempfile::tempdir().expect("tempdir");

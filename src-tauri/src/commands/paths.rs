@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 use crate::store;
 use crate::types::Repo;
 
-/// Resolves a `repoId` from the frontend to the folder that Repo lives in.
 pub(super) fn repo_root(app: &tauri::AppHandle, repo_id: &str) -> Result<PathBuf, String> {
     find_repo_root(&store::load_repos(app)?, repo_id)
 }
@@ -23,9 +22,6 @@ fn find_repo_root(repos: &[Repo], repo_id: &str) -> Result<PathBuf, String> {
         .map_err(|e| format!("Repo folder is no longer readable: {} ({e})", repo.path))
 }
 
-/// Turns a Repo-relative path from the frontend into an absolute one, refusing
-/// anything that lands outside the Repo.
-///
 /// ADR 0005 puts this check in Rust rather than in static capability config, because
 /// a Repo is an arbitrary folder added at runtime. `path` is caller-supplied, so both
 /// `../` and a symlink pointing out of the Repo have to be caught *after* the path is
@@ -43,7 +39,6 @@ pub(super) fn resolve_in_repo(root: &Path, path: &str) -> Result<PathBuf, String
 mod tests {
     use super::{find_repo_root, resolve_in_repo};
 
-    /// A Repo entry as `repos.json` holds it, pointing at `path`.
     fn repo_entry(path: &std::path::Path) -> crate::types::Repo {
         let path = path.to_string_lossy().into_owned();
         crate::types::Repo {
@@ -111,8 +106,6 @@ mod tests {
         assert!(err.ends_with("is outside the repo"), "got: {err}");
     }
 
-    /// A symlink is why the guard resolves the path on disk instead of inspecting the
-    /// string: this one contains no `..` at all.
     #[cfg(unix)]
     #[test]
     fn resolve_in_repo_rejects_a_symlink_pointing_out_of_the_repo() {

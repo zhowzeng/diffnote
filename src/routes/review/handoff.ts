@@ -100,9 +100,6 @@ async function readWorktree(repoId: string, file: string): Promise<string[] | nu
   }
 }
 
-// Checks every Comment in `items` against the worktree, writes the result back to the
-// Comment Queue — re-anchored line numbers, or Orphaned — and returns the comments in
-// hand-off form.
 async function resolveAgainstWorktree(repoId: string, items: QueueItem[]): Promise<AgentComment[]> {
   const files = new Map<string, string[] | null>();
   const comments: AgentComment[] = [];
@@ -155,8 +152,6 @@ function formatForAgent(comment: AgentComment) {
   return `${comment.file} (${reason})\n${quote}\n${comment.text}`;
 }
 
-// Every comment in the Comment Queue, as one block for the CLI agent. The prefix goes
-// to the agent once, ahead of every comment, rather than per comment.
 function formatQueueForAgent(items: AgentComment[], prefix: string) {
   const comments = items.map(formatForAgent).join('\n\n');
   return prefix ? `${prefix}\n\n${comments}` : comments;

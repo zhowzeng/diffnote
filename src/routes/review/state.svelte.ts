@@ -32,11 +32,7 @@ class ReviewState {
   repoId = $state<string | null>(null);
   branches = $state<Branch[]>([]);
   branch = $state<string | null>(null);
-  // Set when HEAD is on no branch at all. The topbar is a read-only indicator of what's
-  // checked out (docs/adr/0010), so it has to be able to say that.
   detachedHead = $state<string | null>(null);
-  // What a Branch-mode diff compares against (GLOSSARY.md: Base Branch). Starts at the
-  // Repo's default branch, and the reviewer can pick any other branch instead.
   baseBranch = $state<string | null>(null);
   // Only the mode the app opens in: changing the setting later doesn't move the
   // reviewer out of the mode they're in.
@@ -45,8 +41,6 @@ class ReviewState {
 
   tree = $state<TreeNode[]>([]);
   selectedFile = $state<string | null>(null);
-  // Which view the selected file opens in: a changed file shows its diff, an unchanged
-  // one shows File View — its full worktree content (GLOSSARY.md: File View).
   selectedView = $state<'diff' | 'file' | null>(null);
   diffHunks = $state<DiffHunk[]>([]);
   // A changed file with no lines to diff. Not the same as having no changes, so the
@@ -92,8 +86,6 @@ class ReviewState {
 
   repo = $derived(this.repos.find((r) => r.id === this.repoId) ?? null);
 
-  // Where the selected file was before it was moved, so the file header can say so
-  // rather than leaving the reviewer to spot it.
   selectedRenamedFrom = $derived.by(() => {
     if (!this.selectedFile) return null;
     const node = findFileNode(this.tree, this.selectedFile);
@@ -119,8 +111,6 @@ class ReviewState {
     }
   }
 
-  // Picks a folder, registers it as a Repo, and opens it for review. A folder that's
-  // already registered just gets selected again.
   async addRepo() {
     let path: string | null;
     try {
@@ -171,8 +161,6 @@ class ReviewState {
     this.branches = [];
     this.detachedHead = null;
     this.tree = [];
-    // Each Repo brings its own default branch, so the previous Repo's base branch
-    // doesn't carry over.
     this.baseBranch = this.repo?.defaultBranch ?? null;
     this.#clearSelection();
     this.#treeSeq++;
@@ -198,8 +186,6 @@ class ReviewState {
     }
   }
 
-  // Internal only: the reviewer doesn't pick the branch under review, it's whichever
-  // one the Repo has checked out (docs/adr/0010).
   async #selectBranch(name: string) {
     this.branch = name;
     await this.reloadTree();
@@ -263,7 +249,6 @@ class ReviewState {
     const spec = this.spec;
     if (!spec) return;
     const node = findFileNode(this.tree, path);
-    // Only a changed file has a diff to show; anything else opens in File View.
     const view = node?.type === 'file' && node.changes ? 'diff' : 'file';
     this.selectedFile = path;
     this.selectedView = view;
@@ -419,8 +404,6 @@ class ReviewState {
     }
   }
 
-  // Refreshes ahead/behind counts and follows whatever branch is now checked out,
-  // keeping the current file selection.
   async #reloadBranches() {
     const id = this.repoId;
     if (!id) return;

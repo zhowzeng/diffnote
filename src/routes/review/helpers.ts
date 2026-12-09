@@ -89,9 +89,6 @@ export interface CommentAnchor {
   side: 'new' | 'file';
 }
 
-// The tree node for `path`, or null when the tree doesn't list that file. A file node
-// carries `changes` only when it differs in the current diff, which is what decides
-// between the diff view and File View.
 export function findFileNode(nodes: TreeNode[], path: string): TreeNode | null {
   for (const n of nodes) {
     if (n.type === 'file') {

@@ -1,73 +1,25 @@
 # Coding Guideline
 
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+## Think before coding
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+- State your assumptions. When a request has more than one reading, present them instead of picking one silently; when something is unclear, name it and ask.
+- When a simpler approach exists, say so and push back.
 
-## 1. Think Before Coding
+## Simplicity first
 
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
+Write the minimum code the request needs. Leave out speculative features, single-use abstractions, unrequested configurability, and error handling for impossible states. If 200 lines could be 50, rewrite it.
 
-Before implementing:
+## Surgical changes
 
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+Every changed line traces to the request. Match the existing style. Remove only the orphans your own change created; mention unrelated dead code instead of deleting it.
 
-## 2. Simplicity First
+## Goal-driven execution
 
-**Minimum code that solves the problem. Nothing speculative.**
+Turn each task into a verifiable goal, such as a test that goes red then green, and loop until it is verified. For multi-step work, state a brief plan with a check per step.
 
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
+## Comments
 
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-## 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-## 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
-
----
-
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+Comment only what the code can't say: the why, a gotcha, a cross-file contract. Point to an ADR by number rather than restating it, and name symbols rather than line numbers.
 
 # Project Docs
 
@@ -77,3 +29,4 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 # User Preference
 
 - Communicate with the user in Traditional Chinese; keep technical terms in English. Code comments should be written in English.
+- Write PR and issue content in Traditional Chinese; keep technical terms in English.

@@ -1,8 +1,9 @@
 // reviewState answers every load against a sequence number and drops the response when
-// that number has moved on (state.svelte.ts:56-61). Each of those guards protects the
-// same failure: the reviewer switches away, the slow reply for what they left lands on
-// top of what they are looking at now, and the screen shows the previous Repo's content
-// while claiming to show this one. Nothing about that looks broken, so it needs a test.
+// that number has moved on (`#branchSeq` and its siblings in state.svelte.ts). Each of
+// those guards protects the same failure: the reviewer switches away, the slow reply
+// for what they left lands on top of what they are looking at now, and the screen shows
+// the previous Repo's content while claiming to show this one. Nothing about that looks
+// broken, so it needs a test.
 //
 // Every test here resolves the stale load first, while the current one is still in
 // flight — that is the order the guards exist for, and the one where a dropped guard

@@ -12,16 +12,12 @@ export interface Repo {
 export interface Branch {
   name: string;
   isCurrent: boolean;
-  /** Commits this branch has that its upstream doesn't, or null with no upstream. */
   ahead: number | null;
   behind: number | null;
 }
 
-/** What `list_branches` returns: the branches, plus what HEAD is doing when it's on
- *  none of them. */
 export interface BranchList {
   branches: Branch[];
-  /** Short commit id when HEAD is detached, null when it's on a branch. */
   detachedHead: string | null;
 }
 
@@ -44,7 +40,6 @@ export type TreeNode =
       name: string;
       path: string;
       changes?: Changes;
-      /** Where this file used to be, when it was renamed into `path`. */
       renamedFrom: string | null;
     };
 
@@ -62,19 +57,15 @@ export interface DiffHunk {
   lines: DiffLine[];
 }
 
-/** One file's line-level diff between the two sides of a Diff Mode. */
 export interface FileDiff {
   hunks: DiffHunk[];
-  /** A file with no lines to diff, so the diff view says so instead of showing nothing. */
   binary: boolean;
-  /** Both sides in full, highlighted whole rather than hunk by hunk. Empty when binary. */
   oldText: string;
   newText: string;
 }
 
 export interface FileContent {
   lines: string[];
-  /** A file Diffnote cannot number by line, so File View says so instead of showing it. */
   binary: boolean;
 }
 

@@ -18,8 +18,6 @@ pub fn get_file_diff(
     read_file_diff(&git, &spec, &path).map_err(|e| format!("Cannot diff {path}: {e}"))
 }
 
-/// The hunks for one file of the current diff.
-///
 /// A path that does not differ in this Diff Mode has no hunks: the frontend opens File
 /// View for those (ADR 0007), so this is only reached for a file whose tree node lost
 /// its `changes` between the tree load and the click.
@@ -70,9 +68,8 @@ fn read_file_content(file: &Path) -> std::io::Result<FileContent> {
     }
 }
 
-/// Splits file text into the lines File View numbers from 1. The newline that ends a
-/// well-formed file does not start a further line, and a CRLF checkout must not render
-/// a stray carriage return on every line.
+/// The newline that ends a well-formed file does not start a further line, and a CRLF
+/// checkout must not render a stray carriage return on every line.
 fn split_lines(text: &str) -> Vec<String> {
     if text.is_empty() {
         return Vec::new();
