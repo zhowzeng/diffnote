@@ -1,7 +1,7 @@
 export type ToastVariant = 'default' | 'success' | 'danger' | 'warning';
 
 // A single button in the toast, for an action only worth offering while the toast that
-// reports what happened is still on screen — undoing it (docs/decisions/0014).
+// reports what happened is still on screen — undoing it (docs/adr/0014).
 export type ToastAction = {
   label: string;
   onclick: () => void;

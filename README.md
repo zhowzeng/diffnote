@@ -61,8 +61,8 @@ cargo test
 
 ## Docs
 
-- `CONTEXT.md` — the domain glossary. Read it before naming anything new.
-- `docs/decisions/` — ADRs for the decisions that are hard to reverse or easy to re-litigate.
+- `GLOSSARY.md` — the domain glossary. Read it before naming anything new.
+- `docs/adr/` — ADRs for the decisions that are hard to reverse or easy to re-litigate.
 
 ## License
 

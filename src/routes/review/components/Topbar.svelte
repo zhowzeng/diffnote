@@ -75,7 +75,7 @@
   />
   {#if branch || detachedHead}<span class="sep" aria-hidden="true">/</span>{/if}
   <!-- Not a picker: a comment's path:L12 is read against the worktree, so the branch
-       under review is always the checked-out one (docs/decisions/0010). -->
+       under review is always the checked-out one (docs/adr/0010). -->
   {#if branch || detachedHead}
   <div class="topbar-branch" title={detachedHead ? "HEAD 沒有指向任何分支" : "目前 checkout 的分支"}>
     <Icon name={detachedHead ? "git-commit-horizontal" : "git-branch"} size={13} color="var(--text-tertiary)" />
@@ -85,7 +85,7 @@
   </div>
   {/if}
   {#if diffMode === "branch"}
-    <!-- Only Branch mode compares against a Base Branch (CONTEXT.md: Diff Mode). -->
+    <!-- Only Branch mode compares against a Base Branch (GLOSSARY.md: Diff Mode). -->
     <span class="topbar-vs">vs</span>
     <Dropdown
       icon="git-merge"
@@ -104,7 +104,7 @@
     <kbd>{paletteShortcut.label}</kbd>
   </button>
   <!-- The local half of the pair beside it: Refresh re-reads the worktree, Fetch goes
-       over ssh and may sit there for a minute (docs/decisions/0011). Different icon for
+       over ssh and may sit there for a minute (docs/adr/0011). Different icon for
        that reason — they are not two ways to do the same thing. -->
   <button
     class="topbar-refresh"

@@ -54,7 +54,7 @@
       <Textarea placeholder="Write a comment" rows={2} bind:value={replyValue} />
       <div style="display:flex;justify-content:flex-end;align-items:center">
         <div style="display:flex;gap:8px">
-          <!-- Queue vs Copy Now is chosen per comment, at submit (docs/decisions/0001). -->
+          <!-- Queue vs Copy Now is chosen per comment, at submit (docs/adr/0001). -->
           <Button variant="secondary" size="sm" onclick={onCopyNow} disabled={!canSubmit}>
             Copy Now
           </Button>

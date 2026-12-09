@@ -34,7 +34,7 @@
     <Icon name="terminal" size={14} color="var(--text-secondary)" />
     <span style="font-family:var(--font-sans);font-weight:600;font-size:var(--text-sm);color:var(--text-primary);flex-shrink:0">Comment Queue</span>
     {#if repoName}
-      <!-- A queue belongs to one Repo (docs/decisions/0009). Naming it keeps the count
+      <!-- A queue belongs to one Repo (docs/adr/0009). Naming it keeps the count
            changing on a Repo switch from reading as comments gone missing. -->
       <span
         title={repoName}

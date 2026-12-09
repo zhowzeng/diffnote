@@ -30,7 +30,7 @@
     selectedFile: string | null;
     selectedRenamedFrom: string | null;
     /** Which view the selected file opens in — an unchanged file has no diff, so it
-     *  opens in File View instead (CONTEXT.md). */
+     *  opens in File View instead (GLOSSARY.md). */
     selectedView: "diff" | "file" | null;
     view: ViewMode;
     onViewChange: (view: ViewMode) => void;
@@ -173,7 +173,7 @@
   }
 
   // Where a comment written here is anchored, and the Anchor Text it carries
-  // (docs/decisions/0013): the selected lines as they are on screen right now, which is
+  // (docs/adr/0013): the selected lines as they are on screen right now, which is
   // what the reviewer is commenting on — nothing is re-read to build it.
   let thread = $derived(selection.range ? lines.anchorFor(selection.range.lo, selection.range.hi) : null);
   let threadRange = $derived(thread?.anchor ?? null);
@@ -197,7 +197,7 @@
     ];
   });
 
-  // A queue belongs to one Repo (docs/decisions/0009), so everything read out of it
+  // A queue belongs to one Repo (docs/adr/0009), so everything read out of it
   // here is scoped to the Repo being reviewed.
   let commentedKeys = $derived(commentQueue.lineKeys(repoId, selectedFile ?? ""));
 
@@ -225,7 +225,7 @@
     selection.draft = "";
   }
 
-  // Copy Now is used-once (docs/decisions/0001): it never touches the Comment Queue, so
+  // Copy Now is used-once (docs/adr/0001): it never touches the Comment Queue, so
   // the thread closes instead of reopening onto a saved comment there is none of.
   async function copyNow() {
     if (!selection.draft.trim() || !threadRange || !selectedFile) return;

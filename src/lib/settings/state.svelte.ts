@@ -1,5 +1,5 @@
 // App settings. They live in the WebView's own localStorage with no Rust command
-// behind them (docs/decisions/0006).
+// behind them (docs/adr/0006).
 
 export type DiffFontSize = 'sm' | 'md' | 'lg';
 export type Theme = 'system' | 'light' | 'dark';

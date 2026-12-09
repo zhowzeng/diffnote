@@ -1,4 +1,4 @@
-// Settings come back out of the WebView's localStorage (docs/decisions/0006), which an
+// Settings come back out of the WebView's localStorage (docs/adr/0006), which an
 // older build or a hand edit may have left in any shape at all. sanitize() is the only
 // thing between that and the UI, so these tests drive it through the same door the app
 // does: write a raw value, load the module, see what the app gets.

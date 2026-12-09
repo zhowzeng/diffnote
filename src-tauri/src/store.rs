@@ -1,4 +1,4 @@
-//! Persistence for the reviewer's Repo list (see docs/decisions/0008).
+//! Persistence for the reviewer's Repo list (see docs/adr/0008).
 
 use std::io::ErrorKind;
 use std::path::PathBuf;

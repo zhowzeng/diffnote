@@ -197,7 +197,7 @@ describe('tree load', () => {
     const left = reviewState.reloadTree();
 
     // The Repo switched to is on a detached HEAD, so it has no branch under review and
-    // loads no tree of its own (docs/decisions/0010) — selectRepo moving the sequence
+    // loads no tree of its own (docs/adr/0010) — selectRepo moving the sequence
     // on the way in is the only thing keeping the old Repo's tree out.
     api.listBranches.mockResolvedValueOnce({ branches: [], detachedHead: 'c0ffee' });
     await reviewState.selectRepo('b');

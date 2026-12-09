@@ -1,5 +1,5 @@
 // The Comment Queue keeps every Repo's comments in one list and relies on each reader
-// being handed the Repo it is asking about (docs/decisions/0009). These tests are what
+// being handed the Repo it is asking about (docs/adr/0009). These tests are what
 // stops a missing `repoId` comparison from coming back: a comment leaking across Repos
 // doesn't break the screen, it hands the CLI agent a path that resolves against the
 // wrong worktree.
@@ -24,7 +24,7 @@ const anchor = (lineStart: number, lineEnd?: number): CommentAnchor => ({
 });
 
 // Nothing here turns on the Anchor Text or the Diff Mode a comment was written in
-// (docs/decisions/0013) — these tests are about which Repo a comment belongs to — so
+// (docs/adr/0013) — these tests are about which Repo a comment belongs to — so
 // every comment carries the same placeholder pair.
 const comment = (repoId: string, file: string, text: string, a: CommentAnchor) => ({
   repoId,
@@ -104,7 +104,7 @@ describe('lineKeys', () => {
   });
 });
 
-// Copying the queue empties it (docs/decisions/0014), and the toast's undo puts that
+// Copying the queue empties it (docs/adr/0014), and the toast's undo puts that
 // batch back. Both halves are Repo-scoped: a hand-off in one Repo must not take the
 // other Repo's comments with it.
 describe('takeFor', () => {
