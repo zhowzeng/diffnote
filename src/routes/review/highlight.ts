@@ -1,7 +1,7 @@
 // Syntax highlighting for the diff and File View (docs/adr/0017). Shiki runs in
 // a worker (highlight.worker.ts), so nothing of it is loaded on the main thread.
 
-import type { InlineSegment } from './helpers';
+import type { InlineSegment } from './inline-diff';
 import type { HighlightReply, HighlightRequest } from './highlight.worker';
 
 // A run of one line's text in one colour. The colour is a `var(--syntax-*)` reference,

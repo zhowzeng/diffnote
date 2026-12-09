@@ -13,7 +13,7 @@
   import { commentQueue } from "./comment-queue.svelte";
   import { draft } from "./draft.svelte";
   import { copyOne, handOffQueue, recheckQueue } from "./handoff";
-  import { adjacentChangedFile, pruneToChanged } from "./helpers";
+  import { adjacentChangedFile, pruneToChanged } from "./tree";
   import { copyAllShortcut, nextFileShortcut, paletteShortcut, prevFileShortcut, refreshShortcut } from "./shortcuts";
   import { DIFF_FONT_SIZE_PX, settings, updateSettings } from "$lib/settings/state.svelte";
   import type { DiffMode, Repo } from "./types";

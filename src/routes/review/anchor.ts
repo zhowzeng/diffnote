@@ -1,11 +1,40 @@
-// Checking a queued Comment against the worktree before it is handed to a CLI agent
-// (docs/adr/0013). Diffnote is read-only over the Repo (docs/adr/0003) and
+// Where a Comment sits in its file, and keeping it there. Pure logic: reading the file
+// a Comment is checked against belongs to Rust (docs/adr/0005) and happens in handoff.ts.
+
+// Where a comment is anchored. `side` records which numbering space
+// `lineStart`/`lineEnd` are counted in — the diff's new or old side, or `file` for a
+// comment left in File View — so a range over one space can never be mistaken for a
+// range over another that happens to share a number.
+export interface CommentAnchor {
+  lineStart: number;
+  lineEnd?: number;
+  side: 'new' | 'file';
+}
+
+export function sameAnchor(a: CommentAnchor, b: CommentAnchor) {
+  return (
+    a.side === b.side &&
+    a.lineStart === b.lineStart &&
+    (a.lineEnd ?? a.lineStart) === (b.lineEnd ?? b.lineStart)
+  );
+}
+
+// One commented line, as CommentQueue.lineKeys collects them and Lines.isCommented
+// looks them up. Line numbers are unique within each numbering space, so the side
+// prefix is enough to tell the spaces apart.
+export function lineKey(side: CommentAnchor['side'], n: number) {
+  return `${side}:${n}`;
+}
+
+export function rangeLabel(lineStart: number, lineEnd?: number) {
+  return lineEnd && lineEnd !== lineStart ? `L${lineStart}–L${lineEnd}` : `L${lineStart}`;
+}
+
+// Re-anchoring checks a queued Comment against the worktree before it is handed to a
+// CLI agent (docs/adr/0013). Diffnote is read-only over the Repo (docs/adr/0003) and
 // nothing tells it when a file changes, so a Comment's line numbers can be wrong by
 // the time the hand-off happens: another agent, the reviewer's own editor, or the
 // agent acting on an earlier hand-off may have moved or rewritten those lines.
-//
-// This module is the comparison itself, which is pure logic. Reading the file it
-// compares against belongs to Rust (docs/adr/0005) and happens in handoff.ts.
 
 export type AnchorResolution =
   | { kind: 'anchored'; lineStart: number; lineEnd?: number }

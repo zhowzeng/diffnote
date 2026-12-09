@@ -10,7 +10,7 @@
 
 import { commentQueue, type QueueItem } from './comment-queue.svelte';
 import { copyNow } from './handoff';
-import type { CommentAnchor } from './helpers';
+import type { CommentAnchor } from './anchor';
 import { reviewState } from './state.svelte';
 
 interface Range {

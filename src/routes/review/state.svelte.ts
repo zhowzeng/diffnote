@@ -12,7 +12,7 @@ import {
   pickRepoFolder,
   removeRepo as removeRepoCommand,
 } from './api';
-import { fileAfterReload, findFileNode } from './helpers';
+import { fileAfterReload, findFileNode } from './tree';
 import { highlightLines, type SyntaxToken } from './highlight';
 import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
 import type { Branch, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './types';

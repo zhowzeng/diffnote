@@ -10,7 +10,7 @@ import { toast } from '$lib/toast/state.svelte';
 import { resolveAnchor, type AnchorResolution } from './anchor';
 import { getFileContent } from './api';
 import { commentQueue, type QueueItem } from './comment-queue.svelte';
-import type { CommentAnchor } from './helpers';
+import type { CommentAnchor } from './anchor';
 
 // Hands the Repo's whole Comment Queue to the clipboard as one block, and empties the
 // queue: the copy is the hand-off, and a Comment that has been handed off has done its
@@ -135,7 +135,7 @@ function toAgentComment(item: QueueItem, resolution: AnchorResolution): AgentCom
 // The text handed to a CLI coding agent, for the Comment Queue and Copy Now alike — one
 // formatter so the two can't drift apart.
 //
-// Deliberately ASCII-only (not helpers.ts's rangeLabel, which uses an en dash) — this
+// Deliberately ASCII-only (not anchor.ts's rangeLabel, which uses an en dash) — this
 // text is copied straight into a CLI agent's prompt.
 function formatForAgent(comment: AgentComment) {
   const range =

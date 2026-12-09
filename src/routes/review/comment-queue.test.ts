@@ -5,7 +5,7 @@
 // wrong worktree.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CommentAnchor } from './helpers';
+import type { CommentAnchor } from './anchor';
 
 type Queue = typeof import('./comment-queue.svelte').commentQueue;
 

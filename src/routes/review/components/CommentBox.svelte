@@ -3,7 +3,7 @@
   import Textarea from '$lib/components/Textarea.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import CommentItem from './CommentItem.svelte';
-  import { formatTime, rangeLabel } from '../helpers';
+  import { rangeLabel } from '../anchor';
 
   /**
    * @typedef {Object} Props
@@ -29,6 +29,13 @@
 
   let range = $derived(rangeLabel(open.anchor.lineStart, open.anchor.lineEnd));
   let canSubmit = $derived(Boolean(text && text.trim()));
+
+  // Comments now outlive the Draft that created them, so they show the wall-clock time
+  // they were written rather than a relative label that would silently go stale.
+  /** @param {number} ts */
+  function formatTime(ts) {
+    return new Date(ts).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
 </script>
 
 <div style="border:1px solid var(--accent-muted-border);border-radius:var(--radius-xl);background:var(--bg-raised);box-shadow:var(--shadow-lg);overflow:hidden;max-width:600px;position:relative">
