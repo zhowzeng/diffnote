@@ -5,8 +5,7 @@
 // out of here rather than keeping its own copy, so an edit in the box and the text
 // handed to the CLI agent can't drift apart.
 
-import type { AnchorResolution } from './anchor';
-import type { CommentAnchor } from './helpers';
+import { lineKey, sameAnchor, type AnchorResolution, type CommentAnchor } from './anchor';
 import type { DiffMode } from './types';
 
 export interface QueueItem extends CommentAnchor {
@@ -26,14 +25,6 @@ export interface QueueItem extends CommentAnchor {
   // Set by the worktree check: the Anchor Text is nowhere in the file any more, so
   // these line numbers are only a record of where the comment was written.
   orphaned: boolean;
-}
-
-function sameAnchor(a: CommentAnchor, b: CommentAnchor) {
-  return (
-    a.side === b.side &&
-    a.lineStart === b.lineStart &&
-    (a.lineEnd ?? a.lineStart) === (b.lineEnd ?? b.lineStart)
-  );
 }
 
 class CommentQueue {
@@ -112,9 +103,8 @@ class CommentQueue {
     );
   }
 
-  // Every line of `file` covered by a comment, keyed "<side>:<number>", for marking
-  // commented lines in the diff and in File View. Line numbers are unique within each
-  // numbering space, so the side prefix is enough to tell the spaces apart.
+  // Every line of `file` covered by a comment, as lineKey()s, for marking commented
+  // lines in the diff and in File View.
   //
   // A deleted line swept up in a selection that also touched the new side isn't
   // covered: the anchor counts in new line numbers, which that line has none of.
@@ -127,7 +117,7 @@ class CommentQueue {
     for (const item of this.#items) {
       if (item.repoId !== repoId || item.file !== file || item.orphaned) continue;
       for (let n = item.lineStart; n <= (item.lineEnd ?? item.lineStart); n++) {
-        keys.add(`${item.side}:${n}`);
+        keys.add(lineKey(item.side, n));
       }
     }
     return keys;

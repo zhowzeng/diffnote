@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { InlineSegment } from "../helpers";
+  import type { InlineSegment } from "../inline-diff";
   import { paintLine, type SyntaxToken } from "../highlight";
 
   interface Props {

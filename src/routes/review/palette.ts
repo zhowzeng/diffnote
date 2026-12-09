@@ -1,5 +1,6 @@
 // What the Command Palette lists: the changed files, narrowed by what the reviewer typed.
 
+import { files } from './tree';
 import type { TreeNode } from './types';
 
 export interface PaletteEntry {
@@ -12,18 +13,15 @@ export interface PaletteEntry {
 }
 
 export function flattenFiles(nodes: TreeNode[]): PaletteEntry[] {
-  return nodes.flatMap((n) => {
-    if (n.type === 'dir') return flattenFiles(n.children);
+  return files(nodes).map((n) => {
     const slash = n.path.lastIndexOf('/');
-    return [
-      {
-        path: n.path,
-        name: n.name,
-        dir: slash >= 0 ? n.path.slice(0, slash + 1) : '',
-        add: n.changes?.add,
-        del: n.changes?.del,
-      },
-    ];
+    return {
+      path: n.path,
+      name: n.name,
+      dir: slash >= 0 ? n.path.slice(0, slash + 1) : '',
+      add: n.changes?.add,
+      del: n.changes?.del,
+    };
   });
 }
 

@@ -10,7 +10,8 @@
 // counts toward an anchor and is never marked as commented. File View is the worktree
 // file itself, numbered from 1, with no second side to rule out.
 
-import { inlineDiff, type CommentAnchor, type InlineSegment } from './helpers';
+import { lineKey, type CommentAnchor } from './anchor';
+import { inlineDiff, type InlineSegment } from './inline-diff';
 import type { DiffHunk, DiffLine } from './types';
 
 /** What every kind of line space answers, whichever view it is shown in. */
@@ -105,7 +106,7 @@ export function diffLines(hunks: DiffHunk[]): DiffLines {
 
     isCommented(idx, keys) {
       const no = newNo(idx);
-      return no !== null && keys.has(`new:${no}`);
+      return no !== null && keys.has(lineKey('new', no));
     },
 
     unifiedRows(collapsed) {
@@ -142,7 +143,7 @@ export function fileViewLines(lines: string[]): Lines {
       anchor: { lineStart: lo + 1, lineEnd: hi === lo ? undefined : hi + 1, side: 'file' },
       anchorText: lines.slice(lo, hi + 1),
     }),
-    isCommented: (idx, keys) => keys.has(`file:${idx + 1}`),
+    isCommented: (idx, keys) => keys.has(lineKey('file', idx + 1)),
   };
 }
 

@@ -5,7 +5,7 @@
   import Input from "$lib/components/Input.svelte";
   import Segmented from "$lib/components/Segmented.svelte";
   import Checkbox from "$lib/components/Checkbox.svelte";
-  import { allDirPaths, pruneByName } from "../helpers";
+  import { allDirPaths, files, pruneByName } from "../tree";
   import type { DiffMode, TreeNode } from "../types";
 
   const DIFF_MODES = [
@@ -52,10 +52,7 @@
   let shownTree = $derived(fileFilter.trim() ? pruneByName(baseTree, fileFilter.trim().toLowerCase()) : baseTree);
   // "No diff" is about what the sidebar would actually list: the changed files, or
   // the whole tree when the reviewer asked to see every file.
-  function countFiles(nodes: TreeNode[]): number {
-    return nodes.reduce((n, node) => n + (node.type === "dir" ? countFiles(node.children) : 1), 0);
-  }
-  let fileCount = $derived(countFiles(shownTree));
+  let fileCount = $derived(files(shownTree).length);
   let emptyState = $derived.by(() => {
     if (baseTree.length === 0) return "no-diff";
     if (fileFilter.trim() && shownTree.length === 0) return "no-match";
