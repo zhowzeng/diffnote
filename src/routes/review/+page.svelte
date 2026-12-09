@@ -157,6 +157,7 @@
     refreshing={reviewState.loadingTree}
     onRefresh={refresh}
     onOpenPalette={() => (paletteOpen = true)}
+    onOpenSettings={() => (settingsOpen = true)}
   />
 
   <div class="body">
@@ -171,7 +172,6 @@
       {noRepos}
       onSetDiffMode={setDiffMode}
       onSelectFile={selectFile}
-      onOpenSettings={() => (settingsOpen = true)}
     />
 
     <DiffPanel

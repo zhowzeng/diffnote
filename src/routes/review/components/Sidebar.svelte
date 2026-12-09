@@ -29,7 +29,6 @@
     noRepos: boolean;
     onSetDiffMode: (mode: string) => void;
     onSelectFile: (path: string) => void;
-    onOpenSettings: () => void;
   }
   let {
     tree,
@@ -42,7 +41,6 @@
     noRepos,
     onSetDiffMode,
     onSelectFile,
-    onOpenSettings,
   }: Props = $props();
 
   // Both only ever narrow what this sidebar lists, so they live here rather than in the
@@ -153,10 +151,6 @@
       {/key}
     {/if}
   </div>
-  <button class="settings-entry" onclick={onOpenSettings}>
-    <Icon name="settings" size={14} color="var(--text-tertiary)" />
-    Settings
-  </button>
 </aside>
 <!-- A focusable separator is interactive per ARIA; Svelte treats every separator as static. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -312,26 +306,5 @@
   @keyframes shimmer {
     from { background-position: 100% 0; }
     to { background-position: -100% 0; }
-  }
-
-  .settings-entry {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 40px;
-    padding: 0 var(--space-4);
-    border: none;
-    border-top: 1px solid var(--border-default);
-    background: transparent;
-    cursor: pointer;
-    font-family: var(--font-sans);
-    font-size: var(--text-sm);
-    color: var(--text-secondary);
-    flex-shrink: 0;
-    transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
-  }
-  .settings-entry:hover {
-    background: var(--bg-subtle);
-    color: var(--text-primary);
   }
 </style>

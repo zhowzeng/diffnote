@@ -25,6 +25,7 @@
     onFetch: () => void;
     onRefresh: () => void;
     onOpenPalette: () => void;
+    onOpenSettings: () => void;
   }
   let {
     repos,
@@ -44,6 +45,7 @@
     onFetch,
     onRefresh,
     onOpenPalette,
+    onOpenSettings,
   }: Props = $props();
 
   let repoOptions = $derived(repos.map((r) => ({ value: r.id, label: r.name, meta: r.path })));
@@ -114,6 +116,11 @@
     Refresh
   </button>
   <FetchButton {fetching} lastFetched={lastFetched ?? undefined} {onFetch} />
+  <!-- App-wide, not about the Repo under review, so it stays enabled with no Repo and
+       sits apart at the far edge as a quieter icon-only button. -->
+  <button class="topbar-settings" onclick={onOpenSettings} title="Settings" aria-label="Settings">
+    <Icon name="settings" size={16} color="currentColor" />
+  </button>
 </header>
 
 <style>
@@ -246,6 +253,26 @@
   .topbar-refresh:disabled {
     cursor: default;
     opacity: 0.5;
+  }
+
+  .topbar-settings {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-left: var(--space-1);
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+  }
+  .topbar-settings:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
   }
 
   .topbar-refresh :global(.spin) {
