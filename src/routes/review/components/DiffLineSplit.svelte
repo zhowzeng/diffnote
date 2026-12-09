@@ -57,7 +57,7 @@
       {/if}
     </span>
     <span class="sign">{left ? PREFIX[left.kind || 'context'] : ''}</span>
-    <span class="code">{#if left}<InlineText text={left.text ?? ''} segments={leftSegments} tokens={leftTokens} kind={left.kind || 'context'} />{/if}</span>
+    <span class="code"><span class="code-inner" data-split-code>{#if left}<InlineText text={left.text ?? ''} segments={leftSegments} tokens={leftTokens} kind={left.kind || 'context'} />{/if}</span></span>
   </div>
   <div class="divider"></div>
   <div
@@ -89,7 +89,7 @@
       {/if}
     </span>
     <span class="sign">{right ? PREFIX[right.kind || 'context'] : ''}</span>
-    <span class="code">{#if right}<InlineText text={right.text ?? ''} segments={rightSegments} tokens={rightTokens} kind={right.kind || 'context'} />{/if}</span>
+    <span class="code"><span class="code-inner" data-split-code>{#if right}<InlineText text={right.text ?? ''} segments={rightSegments} tokens={rightTokens} kind={right.kind || 'context'} />{/if}</span></span>
   </div>
 </div>
 
@@ -161,10 +161,18 @@
     user-select: none;
   }
   .code {
+    flex: 1;
     color: var(--text-primary);
     white-space: var(--diff-white-space, pre);
     overflow-wrap: anywhere;
     min-width: 0;
+    overflow: hidden;
+  }
+  /* Both sides shift by the same --split-scroll, which DiffPanel's scrollbar sets, so
+     the divider stays put while the code scrolls sideways under it. */
+  .code-inner {
+    display: block;
+    transform: translateX(calc(var(--split-scroll, 0px) * -1));
   }
   .add-btn {
     position: absolute;
