@@ -85,6 +85,7 @@
   }: Props = $props();
 
   let isFileView = $derived(selectedView === "file");
+  let isSplit = $derived(!isFileView && view === "split");
 
   $effect(() => {
     function onUp() {
@@ -234,6 +235,44 @@
   let rows = $derived(diff.unifiedRows(collapsedHunks));
   let splitRows = $derived(diff.splitRows(collapsedHunks));
 
+  // Without wrapping, Split view keeps its divider centred: each side clips its lines,
+  // and one scrollbar under the grid shifts both sides' code together.
+  let splitGrid = $state<HTMLElement | null>(null);
+  // How far the widest line on either side runs past its column.
+  let splitOverflow = $state(0);
+  $effect(() => {
+    void splitRows;
+    const grid = splitGrid;
+    if (!grid) return;
+    // Fires once on observe, then whenever the panel width or font size changes.
+    const observer = new ResizeObserver(() => {
+      let widest = 0;
+      let visible = 0;
+      for (const el of grid.querySelectorAll<HTMLElement>("[data-split-code]")) {
+        widest = Math.max(widest, el.scrollWidth);
+        visible = el.clientWidth;
+      }
+      splitOverflow = Math.max(0, widest - visible);
+    });
+    observer.observe(grid);
+    return () => observer.disconnect();
+  });
+
+  // Written straight onto the grid, so a grid and scrollbar mounted together always
+  // start in step at zero.
+  function onSplitScroll(e: Event) {
+    splitGrid?.style.setProperty("--split-scroll", `${(e.currentTarget as HTMLElement).scrollLeft}px`);
+  }
+  let splitScroller = $state<HTMLElement | null>(null);
+  // The panel itself no longer scrolls sideways in Split view, so a sideways wheel or
+  // trackpad swipe over the lines is handed to the scrollbar.
+  function onSplitWheel(e: WheelEvent) {
+    const dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+    if (!dx || !splitScroller) return;
+    e.preventDefault();
+    splitScroller.scrollLeft += dx;
+  }
+
   // A del line paired with an add sits on the left of its row, so matching only the
   // right side would drop the thread when the reviewer switches to Split view.
   function splitRowHasIdx(row: SplitRow & { kind: "row" }, idx: number) {
@@ -291,7 +330,7 @@
     <EmptyState size="md" icon="file-code" title="選擇一個檔案查看 diff" hint={`從左側的檔案清單選擇一個變更的檔案，或按 ${nextFileShortcut.label} / ${prevFileShortcut.label} 逐一切換。`} />
   </main>
 {:else}
-  <main class="diff-panel" bind:this={panel} bind:clientWidth={panelWidth}>
+  <main class="diff-panel" class:split={isSplit} bind:this={panel} bind:clientWidth={panelWidth}>
     <div class="diff-panel-header">
       <div class="file-header-wrap">
         <FileHeader
@@ -306,7 +345,7 @@
       {/if}
     </div>
 
-    <div class="diff-body" class:nowrap={!lineWrap} style:--diff-white-space={lineWrap ? "pre-wrap" : "pre"} style:--panel-width={`${panelWidth}px`}>
+    <div class="diff-body" class:nowrap={!lineWrap} class:split={isSplit} style:--diff-white-space={lineWrap ? "pre-wrap" : "pre"} style:--panel-width={`${panelWidth}px`}>
       {#if isFileView}
         {#if loadingFile}
           <div class="diff-body-empty"><EmptyState size="md" icon="loader" title="載入檔案…" /></div>
@@ -368,7 +407,7 @@
           {/if}
         {/each}
       {:else}
-        <div class="split-grid">
+        <div class="split-grid" bind:this={splitGrid} onwheel={onSplitWheel}>
         {#each splitRows as row, i (i)}
           {#if row.kind === "header"}
             <div class="split-span">
@@ -395,6 +434,11 @@
           {/if}
         {/each}
         </div>
+        <!-- Kept with wrapping on too: nothing overflows then, so the browser pulls it
+             back to zero and the grid's offset with it. -->
+        <div class="split-scrollbar" class:active={splitOverflow > 0} bind:this={splitScroller} onscroll={onSplitScroll}>
+          <div style:width="calc(100% + {splitOverflow}px)"></div>
+        </div>
       {/if}
     </div>
   </main>
@@ -417,21 +461,48 @@
 
   /* Without wrapping, every row is as wide as the widest line, so its background runs
      the full width while the panel scrolls sideways to it. */
-  .diff-body.nowrap {
+  .diff-body.nowrap:not(.split) {
     width: max-content;
     min-width: 100%;
   }
 
-  /* One grid for the whole Split view, so each side's column is as wide as its widest
-     line and every row's divider lines up. */
+  /* Split view's body fills the panel at least, so under a short diff the scrollbar
+     still sits at the panel's bottom edge rather than right after the last line. */
+  .diff-panel.split {
+    display: flex;
+    flex-direction: column;
+  }
+  .diff-panel.split .diff-body {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* One grid for the whole Split view: two equal columns, so every row's divider lines
+     up in the middle of the panel. */
   .split-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
   }
 
-  /* Both sides as wide as the widest line on either, so the divider stays centred. */
-  .nowrap .split-grid {
-    grid-template-columns: 1fr 1px 1fr;
+  /* Pinned to the bottom of the panel, so it is in reach wherever the reviewer is. A
+     strip of its own height rather than just the scrollbar's: an overlay scrollbar
+     (WebKitGTK's default) takes no room and only shows under the pointer. */
+  .split-scrollbar {
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    height: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: var(--bg-surface);
+  }
+  .split-scrollbar.active {
+    height: 12px;
+    border-top: 1px solid var(--border-muted);
+  }
+  .split-scrollbar > div {
+    height: 1px;
   }
 
   .split-span {
