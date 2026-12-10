@@ -285,7 +285,7 @@
   </main>
 {:else if !selectedFile && !hasChanges && branchIsBase}
   <main class="diff-panel diff-panel-empty">
-    <EmptyState size="md" icon="git-compare" title="目前就在 Base Branch 上" hint="Branch 模式比較的是目前分支和 Base Branch 的差異。請從上方選另一個 branch 當 Base Branch 來比較。" />
+    <EmptyState size="md" icon="git-compare" title="目前就在 Base Branch 上" hint="Branch 模式比較的是目前分支和 Base Branch 的差異。先 checkout 要 review 的分支再回來。" />
   </main>
 {:else if !selectedFile && !hasChanges}
   <main class="diff-panel diff-panel-empty">
