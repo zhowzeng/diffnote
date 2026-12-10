@@ -1,9 +1,10 @@
 // The lines on screen, as the diff panel lays them out and as a Comment anchors to them.
 //
 // Each line has an idx: its position among all the lines the diff can show, counted
-// across hunks and the hidden lines around them (docs/adr/0020). A Draft's lines are a range of idxs, and this module is what turns that
-// range into a Comment's line numbers and Anchor Text (docs/adr/0013) — both from
-// the same lines, by the same rule, so the two can't disagree.
+// across hunks and the hidden lines around them (docs/adr/0020). A Draft's lines are
+// a range of idxs, and this module is what turns that range into a Comment's line
+// numbers and Anchor Text (docs/adr/0013) — both from the same lines, by the same
+// rule, so the two can't disagree.
 //
 // That rule is docs/adr/0010: a Comment anchors only to a line the worktree has.
 // In the diff that is the new side; a del line exists only on the old side, so it never
@@ -94,6 +95,7 @@ export function diffLines(hunks: DiffHunk[], newText = ''): DiffLines {
   const flat: FlatLine[] = [];
   const gapSizes: number[] = [];
   const hunkStarts = new Set<number>();
+  const hunkLines: FlatLine[][] = [];
   const push = (line: DiffLine, at: Omit<FlatLine, 'line' | 'idx'>) => flat.push({ line, idx: flat.length, ...at });
 
   // Gap g holds the new side's lines above hunk g; the last one, those below every hunk.
@@ -112,6 +114,7 @@ export function diffLines(hunks: DiffHunk[], newText = ''): DiffLines {
     addGap(hunk, from, first(h, 'newNo') - 1, offset);
     hunkStarts.add(flat.length);
     for (const line of h.lines) push(line, { hunk });
+    hunkLines.push(flat.slice(flat.length - h.lines.length));
   });
   const [from, offset] = hunks.length > 0 ? after(hunks[hunks.length - 1]) : [1, 0];
   addGap(hunks.length, from, newLines.length, offset);
@@ -119,15 +122,15 @@ export function diffLines(hunks: DiffHunk[], newText = ''): DiffLines {
   // What changed within each del line and the add it sits beside in Split view: the n-th
   // del of a run with the n-th add after it. Unified view marks the same pairs.
   const segments = new Map<number, InlineSegment[]>();
-  hunks.forEach((_, hunk) => {
-    for (const { left, right } of pairLines(flat.filter((f) => f.hunk === hunk))) {
+  for (const lines of hunkLines) {
+    for (const { left, right } of pairLines(lines)) {
       if (left?.kind !== 'del' || right?.kind !== 'add') continue;
       const diff = inlineDiff(left.text, right.text);
       if (!diff) continue;
       segments.set(left.idx, diff.old);
       segments.set(right.idx, diff.new);
     }
-  });
+  }
 
   const layout: Layout = { hunks, flat, gapSizes, hunkStarts, segments };
   return view(layout, { all: false, down: gapSizes.map(() => 0), up: gapSizes.map(() => 0) });
@@ -205,7 +208,8 @@ function view(layout: Layout, expansion: Expansion): DiffLines {
     hunkCount: hunks.length,
     blockCount: blocks.length,
     blockOf: (idx) => blockAt[idx],
-    expandable: gapSizes.some((n) => n > 0),
+    // With no hunks the panel says the file has no changes, so there is nothing to grow.
+    expandable: hunks.length > 0 && gapSizes.some((n) => n > 0),
     wholeFile: expansion.all,
 
     reveal(gap, edge) {

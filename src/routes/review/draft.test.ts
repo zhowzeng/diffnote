@@ -302,6 +302,26 @@ describe('closeForHandOff', () => {
     expect(draft.open).toBeNull();
   });
 
+  it('does not reopen on lines hidden since', async () => {
+    await openRepo(twoHunks);
+    pick(3);
+    const reopen = draft.closeForHandOff();
+    draft.hide(new Set([1]));
+    reopen();
+    expect(draft.open).toBeNull();
+  });
+
+  it('does not reopen on revealed lines hidden again since', async () => {
+    await openRepo({ ...twoHunks, hunks: [{ header: '@@ -2 +2 @@', lines: [ctx(2, 'b')] }], newText: 'a\nb\nc\n' });
+    reviewState.expand((lines) => lines.showWholeFile(true));
+    pick(0);
+    const reopen = draft.closeForHandOff();
+    reviewState.expand((lines) => lines.showWholeFile(false));
+    draft.hide(new Set());
+    reopen();
+    expect(draft.open).toBeNull();
+  });
+
   it('does not replace lines opened since', async () => {
     await openRepo(twoHunks);
     pick(3);

@@ -30,6 +30,8 @@ class Draft {
   #drag = $state<{ start: number; end: number } | null>(null);
   // The lines on screen when the range or drag above was made.
   #on = $state(0);
+  // The range a hand-off closed, while its undo may still reopen it.
+  #handedOff: Range | null = null;
   text = $state('');
 
   get #current() {
@@ -110,12 +112,11 @@ class Draft {
 
   // Collapsing a block, or hiding revealed lines again, takes lines off screen, and the
   // open range may sit in them. Revealing lines leaves it be: its idxs name the same lines.
+  // A range a hand-off closed goes the same way, so its undo can't reopen it off screen.
   hide(collapsed: ReadonlySet<number>) {
-    const range = this.#open;
-    const shown = reviewState.shown;
-    if (!range || shown?.view !== 'diff') return;
-    const block = shown.lines.blockOf(range.lo);
-    if (block === undefined || block !== shown.lines.blockOf(range.hi) || collapsed.has(block)) this.close();
+    const open = this.#open;
+    if (open && hidden(open, collapsed)) this.close();
+    if (this.#handedOff && hidden(this.#handedOff, collapsed)) this.#handedOff = null;
   }
 
   // The new Comment takes the Draft's place: the same lines now open onto it.
@@ -145,10 +146,22 @@ class Draft {
     const range = this.#open;
     const on = this.#on;
     this.close();
+    this.#handedOff = range;
     return () => {
-      if (range && !this.#open && reviewState.shownVersion === on) this.#openAt(range.lo, range.hi);
+      if (range && range === this.#handedOff && !this.#open && reviewState.shownVersion === on) {
+        this.#openAt(range.lo, range.hi);
+      }
     };
   }
 }
 
 export const draft = new Draft();
+
+// Whether any of `range` is off screen: hidden again, in a collapsed block, or split
+// across two blocks once the lines joining them are hidden.
+function hidden(range: Range, collapsed: ReadonlySet<number>) {
+  const shown = reviewState.shown;
+  if (shown?.view !== 'diff') return false;
+  const block = shown.lines.blockOf(range.lo);
+  return block === undefined || block !== shown.lines.blockOf(range.hi) || collapsed.has(block);
+}

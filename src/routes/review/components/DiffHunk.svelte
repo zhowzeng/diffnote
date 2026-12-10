@@ -24,7 +24,7 @@
   class="hunk"
   onclick={onToggle}
   data-hunk-start={hunkStart || undefined}
-  title={`${collapsed ? 'Expand hunk' : 'Collapse hunk'}（${nextHunkShortcut.label} / ${prevHunkShortcut.label} 跳到下一個／上一個 hunk）`}
+  title={`${collapsed ? 'Show these lines' : 'Hide these lines'}（${nextHunkShortcut.label} / ${prevHunkShortcut.label} 跳到下一個／上一個 hunk）`}
 >
   <span class="chev" class:open={!collapsed}><Icon name="chevron-right" size={12} /></span>
   {#if parts.range}<span class="range">{parts.range}</span>{/if}

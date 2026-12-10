@@ -12,7 +12,7 @@
   import { commentQueue } from "../comment-queue.svelte";
   import { draft, type Open } from "../draft.svelte";
   import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut } from "../shortcuts";
-  import { diffLines, type DiffLines, type GapRow, type SplitCell, type SplitRow } from "../lines";
+  import { diffLines, type DiffLines, type GapRow, type SplitCell, type SplitRow, type UnifiedRow } from "../lines";
   import type { SyntaxToken } from "../highlight";
   import type { Shown, ViewMode } from "../state.svelte";
   import type { DiffLine } from "../ipc";
@@ -118,8 +118,9 @@
 
   // Which blocks are collapsed, kept against the diff they were collapsed in: loading
   // another diff, or revealing lines (which can merge blocks), replaces `diff`, and
-  // everything is expanded again with no effect syncing the two. Raw state on purpose — the record is replaced whole on every
-  // change, and a reactive proxy would hand back a copy that fails the identity check.
+  // everything is expanded again with no effect syncing the two. Raw state on purpose —
+  // the record is replaced whole on every change, and a reactive proxy would hand back a
+  // copy that fails the identity check.
   const NONE_COLLAPSED: ReadonlySet<number> = new Set();
   let collapsedIn = $state.raw<{ of: DiffLines | null; hunks: Set<number> }>({ of: null, hunks: new Set() });
   let collapsedHunks = $derived(collapsedIn.of === diff ? collapsedIn.hunks : NONE_COLLAPSED);
@@ -198,6 +199,14 @@
     if (!dx || !splitScroller) return;
     e.preventDefault();
     splitScroller.scrollLeft += dx;
+  }
+
+  // Keyed by what each row shows, not its position: revealing lines above an open box
+  // would otherwise remount it and lose a Comment edit in progress.
+  function rowKey(row: UnifiedRow | SplitRow) {
+    if (row.kind === "header") return `h${row.block}`;
+    if (row.kind === "gap") return `g${row.gap}`;
+    return `l${row.kind === "line" ? row.idx : (row.left ?? row.right)!.idx}`;
   }
 
   // A del line paired with an add sits on the left of its row, so matching only the
@@ -337,7 +346,7 @@
           <EmptyState size="md" icon="file-check" title="這個檔案沒有變更" hint="選擇左側標示變更行數的檔案，才會顯示 diff。" />
         </div>
       {:else if view === "unified"}
-        {#each rows as row, i (i)}
+        {#each rows as row (rowKey(row))}
           {#if row.kind === "header"}
             <DiffHunk label={row.label} hunkStart={row.hunkStart} collapsed={collapsedHunks.has(row.block)} onToggle={() => toggleHunk(row.block)} />
           {:else if row.kind === "gap"}
@@ -363,7 +372,7 @@
         {/each}
       {:else}
         <div class="split-grid" bind:this={splitGrid} onwheel={onSplitWheel}>
-        {#each splitRows as row, i (i)}
+        {#each splitRows as row (rowKey(row))}
           {#if row.kind === "header"}
             <div class="split-span">
               <DiffHunk label={row.label} hunkStart={row.hunkStart} collapsed={collapsedHunks.has(row.block)} onToggle={() => toggleHunk(row.block)} />

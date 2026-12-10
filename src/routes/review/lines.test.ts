@@ -284,6 +284,10 @@ describe('hidden lines', () => {
     expect(file().expandable).toBe(true);
   });
 
+  it('has nothing to reveal in a diff with no hunks, such as a pure rename', () => {
+    expect(diffLines([], 'a\nb\n').expandable).toBe(false);
+  });
+
   it('has nothing to reveal in a deleted file, which has no new side', () => {
     expect(diffLines([hunk([del(1), del(2)], '@@ -1,2 +0,0 @@')], '').expandable).toBe(false);
   });
