@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
+use specta::Type;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Repo {
     pub id: String,
@@ -10,7 +11,7 @@ pub struct Repo {
     pub default_branch: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Branch {
     pub name: String,
@@ -24,7 +25,7 @@ pub struct Branch {
 /// What `list_branches` hands back: the branches, plus what HEAD is doing when it is
 /// not on any of them. ADR 0010 makes the topbar a read-only indicator of what is
 /// checked out, so it has to be able to say "no branch" rather than name one.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct BranchList {
     pub branches: Vec<Branch>,
@@ -32,7 +33,7 @@ pub struct BranchList {
     pub detached_head: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum DiffMode {
     Unstaged,
@@ -40,7 +41,7 @@ pub enum DiffMode {
     Branch,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DiffSpec {
     pub repo_id: String,
@@ -49,14 +50,14 @@ pub struct DiffSpec {
     pub base_branch: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Changes {
     pub add: u32,
     pub del: u32,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Type)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum TreeNode {
     #[serde(rename_all = "camelCase")]
@@ -76,7 +77,7 @@ pub enum TreeNode {
     },
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum LineKind {
     Context,
@@ -84,7 +85,7 @@ pub enum LineKind {
     Del,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DiffLine {
     pub kind: LineKind,
@@ -93,14 +94,14 @@ pub struct DiffLine {
     pub content: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DiffHunk {
     pub header: String,
     pub lines: Vec<DiffLine>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FileDiff {
     pub hunks: Vec<DiffHunk>,
@@ -114,7 +115,7 @@ pub struct FileDiff {
     pub new_text: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FileContent {
     pub lines: Vec<String>,
@@ -123,7 +124,7 @@ pub struct FileContent {
     pub binary: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FetchResult {
     pub success: bool,

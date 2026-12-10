@@ -14,7 +14,7 @@
   import { diffLines, type DiffLines, type SplitCell, type SplitRow } from "../lines";
   import type { SyntaxToken } from "../highlight";
   import type { Shown, ViewMode } from "../state.svelte";
-  import type { DiffLine as DiffLineData } from "../types";
+  import type { DiffLine } from "../ipc";
 
   const VIEW_MODES = [
     { value: "unified", label: "Unified" },
@@ -136,7 +136,7 @@
 
   let commentedKeys = $derived(commentQueue.lineKeys(repoId, selectedFile ?? ""));
 
-  function lineTokens(line: DiffLineData) {
+  function lineTokens(line: DiffLine) {
     return line.kind === "del" ? oldTokensAt(line.oldNo) : newTokensAt(line.newNo);
   }
   function oldTokensAt(no: number | null | undefined) {
@@ -327,7 +327,7 @@
           {:else}
             <LineCell
               kind={row.line.kind}
-              numbers={[row.line.oldNo, row.line.newNo]}
+              numbers={[row.line.oldNo ?? null, row.line.newNo ?? null]}
               index={row.idx}
               commentable={diff.canStart(row.idx)}
               selected={draft.includes(row.idx)}

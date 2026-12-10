@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { diffLines, fileViewLines, type SplitRow } from './lines';
-import type { DiffHunk, DiffLine } from './types';
+import type { DiffHunk, DiffLine } from './ipc';
 
 const ctx = (oldNo: number, newNo: number, content = 'ctx'): DiffLine => ({ kind: 'context', oldNo, newNo, content });
 const del = (oldNo: number, content = 'del'): DiffLine => ({ kind: 'del', oldNo, newNo: null, content });

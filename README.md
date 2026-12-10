@@ -18,7 +18,7 @@ Windows, which are the two platforms CI covers.
 ## Prerequisites
 
 - [Bun](https://bun.sh)
-- Rust 1.92 (the toolchain CI pins)
+- Rust 1.97 (the toolchain CI pins)
 - Tauri's own system dependencies for your platform — see
   [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). On Debian/Ubuntu that is
   `libwebkit2gtk-4.1-dev`, `build-essential`, `curl`, `wget`, `file`, `libxdo-dev`,

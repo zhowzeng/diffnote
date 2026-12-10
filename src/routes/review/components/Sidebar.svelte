@@ -6,7 +6,7 @@
   import Segmented from "$lib/components/Segmented.svelte";
   import Checkbox from "$lib/components/Checkbox.svelte";
   import { allDirPaths, files, pruneByName } from "../tree";
-  import type { DiffMode, TreeNode } from "../types";
+  import type { DiffMode, TreeNode } from "../ipc";
 
   const DIFF_MODES = [
     { value: "unstaged", label: "Unstaged" },

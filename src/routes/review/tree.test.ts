@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { adjacentChangedFile, fileAfterReload, pruneByName, pruneToChanged } from './tree';
-import type { TreeNode } from './types';
+import type { TreeNode } from './ipc';
 
-const file = (name: string, changes?: { add: number; del: number }): TreeNode => ({
+const file = (name: string, changes: { add: number; del: number } | null = null): TreeNode => ({
   type: 'file',
   name,
   path: name,

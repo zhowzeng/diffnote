@@ -4,7 +4,7 @@
   import Dropdown from "$lib/components/Dropdown.svelte";
   import FetchButton from "$lib/components/FetchButton.svelte";
   import { paletteShortcut, refreshShortcut } from "../shortcuts";
-  import type { Branch, DiffMode, Repo } from "../types";
+  import type { Branch, DiffMode, Repo } from "../ipc";
 
   function branchMeta(b: Branch): string | undefined {
     if (b.isCurrent) return `目前分支${b.ahead ? ` · 領先 ${b.ahead} 個 commit` : ''}`;

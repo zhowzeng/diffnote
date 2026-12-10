@@ -5,18 +5,19 @@
 // to add it here.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BranchList, DiffLine, FileDiff, TreeNode } from './types';
+import type { BranchList, DiffLine, FileDiff, TreeNode } from './ipc';
 
-vi.mock('./api', () => ({
-  listRepos: vi.fn(),
-  addRepo: vi.fn(),
-  removeRepo: vi.fn(),
-  pickRepoFolder: vi.fn(),
-  listBranches: vi.fn(),
-  getFileTree: vi.fn(),
-  getFileDiff: vi.fn(),
-  getFileContent: vi.fn(),
-  fetchRemote: vi.fn(),
+vi.mock('./ipc', () => ({
+  commands: {
+    listRepos: vi.fn(),
+    addRepo: vi.fn(),
+    removeRepo: vi.fn(),
+    listBranches: vi.fn(),
+    getFileTree: vi.fn(),
+    getFileDiff: vi.fn(),
+    getFileContent: vi.fn(),
+    fetchRemote: vi.fn(),
+  },
 }));
 
 vi.mock('$lib/toast/state.svelte', () => ({ toast: vi.fn() }));
@@ -28,18 +29,18 @@ vi.mock('./handoff', () => ({ copyNow: vi.fn() }));
 type ReviewState = typeof import('./state.svelte').reviewState;
 type Draft = typeof import('./draft.svelte').draft;
 type CommentQueue = typeof import('./comment-queue.svelte').commentQueue;
-type Api = { [K in keyof typeof import('./api')]: ReturnType<typeof vi.fn> };
+type Commands = { [K in keyof typeof import('./ipc').commands]: ReturnType<typeof vi.fn> };
 
 let reviewState: ReviewState;
 let draft: Draft;
 let commentQueue: CommentQueue;
-let api: Api;
+let commands: Commands;
 let copyNow: ReturnType<typeof vi.fn>;
 
 beforeEach(async () => {
   vi.resetModules();
   vi.clearAllMocks();
-  api = (await import('./api')) as unknown as Api;
+  commands = (await import('./ipc')).commands as unknown as Commands;
   ({ reviewState } = await import('./state.svelte'));
   ({ draft } = await import('./draft.svelte'));
   ({ commentQueue } = await import('./comment-queue.svelte'));
@@ -81,9 +82,9 @@ const twoHunks: FileDiff = {
 };
 
 async function openRepo(fileDiff: FileDiff = diff('a')) {
-  api.listBranches.mockResolvedValue(branchList);
-  api.getFileTree.mockResolvedValue(tree);
-  api.getFileDiff.mockResolvedValue(fileDiff);
+  commands.listBranches.mockResolvedValue(branchList);
+  commands.getFileTree.mockResolvedValue(tree);
+  commands.getFileDiff.mockResolvedValue(fileDiff);
   await reviewState.selectRepo('repo');
   expect(reviewState.selectedFile).toBe('a.ts');
 }
@@ -104,7 +105,7 @@ async function openDraft() {
 describe('closing when the lines on screen change', () => {
   it('closes when another file is opened', async () => {
     await openDraft();
-    api.getFileDiff.mockResolvedValue(diff('b'));
+    commands.getFileDiff.mockResolvedValue(diff('b'));
     await reviewState.selectFile('b.ts');
     expect(draft.open).toBeNull();
     expect(draft.includes(0)).toBe(false);
@@ -112,7 +113,7 @@ describe('closing when the lines on screen change', () => {
 
   it('closes when a Fetch reloads the tree', async () => {
     await openDraft();
-    api.fetchRemote.mockResolvedValue({ success: true, message: 'ok' });
+    commands.fetchRemote.mockResolvedValue({ success: true, message: 'ok' });
     await reviewState.fetchRemoteBranch();
     expect(draft.open).toBeNull();
   });
@@ -126,14 +127,14 @@ describe('closing when the lines on screen change', () => {
 
   it('closes when a Refresh brings back different lines', async () => {
     await openDraft();
-    api.getFileDiff.mockResolvedValue(diff('edited by an agent'));
+    commands.getFileDiff.mockResolvedValue(diff('edited by an agent'));
     await reviewState.refresh();
     expect(draft.open).toBeNull();
   });
 
   it('does not come back when the reviewer returns to the file it was on', async () => {
     await openDraft();
-    api.getFileDiff.mockResolvedValueOnce(diff('b'));
+    commands.getFileDiff.mockResolvedValueOnce(diff('b'));
     await reviewState.selectFile('b.ts');
     await reviewState.selectFile('a.ts');
     expect(draft.open).toBeNull();
@@ -143,7 +144,7 @@ describe('closing when the lines on screen change', () => {
     await openDraft();
     draft.close();
     draft.startDrag(0);
-    api.getFileDiff.mockResolvedValue(diff('b'));
+    commands.getFileDiff.mockResolvedValue(diff('b'));
     await reviewState.selectFile('b.ts');
     draft.commitDrag();
     expect(draft.open).toBeNull();
@@ -151,7 +152,7 @@ describe('closing when the lines on screen change', () => {
 
   it('does not bring back a closed-by-replacement range when a new drag starts', async () => {
     await openDraft();
-    api.getFileDiff.mockResolvedValue(diff('b'));
+    commands.getFileDiff.mockResolvedValue(diff('b'));
     await reviewState.selectFile('b.ts');
     draft.startDrag(0);
     expect(draft.open).toBeNull();
@@ -258,7 +259,7 @@ describe('closeForHandOff', () => {
     await openRepo(twoHunks);
     pick(3);
     const reopen = draft.closeForHandOff();
-    api.getFileDiff.mockResolvedValue(diff('b'));
+    commands.getFileDiff.mockResolvedValue(diff('b'));
     await reviewState.selectFile('b.ts');
     reopen();
     expect(draft.open).toBeNull();

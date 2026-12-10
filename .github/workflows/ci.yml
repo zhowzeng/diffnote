@@ -48,7 +48,7 @@ jobs:
       # release can turn an unrelated PR red on a day nobody touched Rust.
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: 1.92
+          toolchain: 1.97
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
@@ -66,6 +66,12 @@ jobs:
       # The git CLI builds the fixtures these tests run against; it is already on the
       # runner image.
       - run: cargo test
+
+      # `cargo test` also rewrites the frontend's commands and IPC types (tauri-specta);
+      # a diff here means a Rust change landed without the TypeScript it implies.
+      - name: Check src/routes/review/ipc.ts is up to date
+        if: matrix.platform == 'ubuntu-latest'
+        run: git diff --exit-code -- ../src/routes/review/ipc.ts
 
   frontend:
     name: Frontend
