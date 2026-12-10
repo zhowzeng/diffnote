@@ -1,5 +1,6 @@
 <script lang="ts">
   import DiffHunk from "./DiffHunk.svelte";
+  import HiddenLines from "./HiddenLines.svelte";
   import FileHeader from "./FileHeader.svelte";
   import LineCell from "./LineCell.svelte";
   import InlineText from "./InlineText.svelte";
@@ -11,7 +12,7 @@
   import { commentQueue } from "../comment-queue.svelte";
   import { draft, type Open } from "../draft.svelte";
   import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut } from "../shortcuts";
-  import { diffLines, type DiffLines, type SplitCell, type SplitRow } from "../lines";
+  import { diffLines, type DiffLines, type GapRow, type SplitCell, type SplitRow, type UnifiedRow } from "../lines";
   import type { SyntaxToken } from "../highlight";
   import type { Shown, ViewMode } from "../state.svelte";
   import type { DiffLine } from "../ipc";
@@ -36,6 +37,8 @@
     lineWrap: boolean;
     detachedHead: string | null;
     onAddRepo: () => void;
+    /** Reveals or hides the diff's unchanged lines (reviewState.expand). */
+    onExpand: (how: (lines: DiffLines) => DiffLines) => void;
   }
   let {
     repoId,
@@ -50,6 +53,7 @@
     lineWrap,
     detachedHead,
     onAddRepo,
+    onExpand,
   }: Props = $props();
 
   const NO_DIFF = diffLines([]);
@@ -76,9 +80,10 @@
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  // n / p scroll the next or previous hunk header up to just under the sticky file
-  // header. Handled here rather than at page level because this panel owns the scroll
-  // position; File View has no hunk headers, so there it finds nothing to jump to.
+  // n / p scroll to where the next or previous git hunk starts, just under the sticky
+  // file header: its block's header, or its first line once revealed lines sit above it
+  // (lines.ts marks which). Handled here rather than at page level because this panel
+  // owns the scroll position; File View has no hunks, so there it finds nothing to jump to.
   let panel = $state<HTMLElement | null>(null);
   // Without wrapping the lines scroll sideways, and the comment box is held to this
   // width so it stays in view instead of stretching to the widest line.
@@ -95,9 +100,9 @@
   function jumpToHunk(el: HTMLElement, step: 1 | -1) {
     const stickyHeight = el.querySelector<HTMLElement>(".diff-panel-header")?.offsetHeight ?? 0;
     const top = el.getBoundingClientRect().top + stickyHeight;
-    // Each header's distance below the top of the visible diff. A header already sitting
+    // Each hunk start's distance below the top of the visible diff. One already sitting
     // there (within a pixel of rounding) is the current one, not the next or previous.
-    const offsets = [...el.querySelectorAll<HTMLElement>("[data-hunk-header]")].map(
+    const offsets = [...el.querySelectorAll<HTMLElement>("[data-hunk-start]")].map(
       (h) => h.getBoundingClientRect().top - top,
     );
     const target = step > 0 ? offsets.find((d) => d > 1) : offsets.filter((d) => d < -1).pop();
@@ -111,14 +116,15 @@
     draft.extendDrag(i);
   }
 
-  // Which hunks are collapsed, kept against the diff they were collapsed in: loading
-  // another diff replaces `diff`, and everything is expanded again with no effect
-  // syncing the two. Raw state on purpose — the record is replaced whole on every
-  // change, and a reactive proxy would hand back a copy that fails the identity check.
+  // Which blocks are collapsed, kept against the diff they were collapsed in: loading
+  // another diff, or revealing lines (which can merge blocks), replaces `diff`, and
+  // everything is expanded again with no effect syncing the two. Raw state on purpose —
+  // the record is replaced whole on every change, and a reactive proxy would hand back a
+  // copy that fails the identity check.
   const NONE_COLLAPSED: ReadonlySet<number> = new Set();
   let collapsedIn = $state.raw<{ of: DiffLines | null; hunks: Set<number> }>({ of: null, hunks: new Set() });
   let collapsedHunks = $derived(collapsedIn.of === diff ? collapsedIn.hunks : NONE_COLLAPSED);
-  let allCollapsed = $derived(diff.hunkCount > 0 && collapsedHunks.size === diff.hunkCount);
+  let allCollapsed = $derived(diff.blockCount > 0 && collapsedHunks.size === diff.blockCount);
 
   function setCollapsed(hunks: Set<number>) {
     collapsedIn = { of: diff, hunks };
@@ -130,7 +136,15 @@
     setCollapsed(hunks);
   }
   function toggleAllHunks() {
-    setCollapsed(allCollapsed ? new Set() : new Set(Array.from({ length: diff.hunkCount }, (_, i) => i)));
+    setCollapsed(allCollapsed ? new Set() : new Set(Array.from({ length: diff.blockCount }, (_, i) => i)));
+  }
+
+  function expand(how: (lines: DiffLines) => DiffLines) {
+    onExpand(how);
+    draft.hide(NONE_COLLAPSED);
+  }
+  function revealIn(row: GapRow, edge: "down" | "up") {
+    return row[edge] ? () => expand((lines) => lines.reveal(row.gap, edge)) : null;
   }
 
 
@@ -187,6 +201,14 @@
     splitScroller.scrollLeft += dx;
   }
 
+  // Keyed by what each row shows, not its position: revealing lines above an open box
+  // would otherwise remount it and lose a Comment edit in progress.
+  function rowKey(row: UnifiedRow | SplitRow) {
+    if (row.kind === "header") return `h${row.block}`;
+    if (row.kind === "gap") return `g${row.gap}`;
+    return `l${row.kind === "line" ? row.idx : (row.left ?? row.right)!.idx}`;
+  }
+
   // A del line paired with an add sits on the left of its row, so matching only the
   // right side would drop the box when the reviewer switches to Split view.
   function splitRowHasIdx(row: SplitRow & { kind: "row" }, idx: number) {
@@ -215,9 +237,10 @@
   </div>
 {/snippet}
 
-{#snippet splitCell(cell: SplitCell, tokens: SyntaxToken[] | undefined, newSide: boolean)}
+{#snippet splitCell(cell: SplitCell, tokens: SyntaxToken[] | undefined, newSide: boolean, hunkStart: boolean)}
   {#if cell}
     <LineCell
+      {hunkStart}
       kind={cell.kind}
       numbers={[cell.no]}
       clip
@@ -231,7 +254,7 @@
       <InlineText text={cell.text} segments={cell.segments} {tokens} kind={cell.kind} />
     </LineCell>
   {:else}
-    <LineCell numbers={[null]} empty clip />
+    <LineCell numbers={[null]} empty clip {hunkStart} />
   {/if}
 {/snippet}
 
@@ -273,6 +296,8 @@
           renamedFrom={selectedRenamedFrom}
           {allCollapsed}
           onToggleHunks={isFileView ? null : toggleAllHunks}
+          wholeFile={diff.wholeFile}
+          onToggleWholeFile={!isFileView && diff.expandable ? () => expand((lines) => lines.showWholeFile(!lines.wholeFile)) : null}
         />
       </div>
       {#if !isFileView}
@@ -321,14 +346,17 @@
           <EmptyState size="md" icon="file-check" title="這個檔案沒有變更" hint="選擇左側標示變更行數的檔案，才會顯示 diff。" />
         </div>
       {:else if view === "unified"}
-        {#each rows as row, i (i)}
+        {#each rows as row (rowKey(row))}
           {#if row.kind === "header"}
-            <DiffHunk label={row.label} collapsed={collapsedHunks.has(row.hunk)} onToggle={() => toggleHunk(row.hunk)} />
+            <DiffHunk label={row.label} hunkStart={row.hunkStart} collapsed={collapsedHunks.has(row.block)} onToggle={() => toggleHunk(row.block)} />
+          {:else if row.kind === "gap"}
+            <HiddenLines hidden={row.hidden} onDown={revealIn(row, "down")} onUp={revealIn(row, "up")} />
           {:else}
             <LineCell
               kind={row.line.kind}
               numbers={[row.line.oldNo ?? null, row.line.newNo ?? null]}
               index={row.idx}
+              hunkStart={row.hunkStart}
               commentable={diff.canStart(row.idx)}
               selected={draft.includes(row.idx)}
               commented={diff.isCommented(row.idx, commentedKeys)}
@@ -344,18 +372,22 @@
         {/each}
       {:else}
         <div class="split-grid" bind:this={splitGrid} onwheel={onSplitWheel}>
-        {#each splitRows as row, i (i)}
+        {#each splitRows as row (rowKey(row))}
           {#if row.kind === "header"}
             <div class="split-span">
-              <DiffHunk label={row.label} collapsed={collapsedHunks.has(row.hunk)} onToggle={() => toggleHunk(row.hunk)} />
+              <DiffHunk label={row.label} hunkStart={row.hunkStart} collapsed={collapsedHunks.has(row.block)} onToggle={() => toggleHunk(row.block)} />
+            </div>
+          {:else if row.kind === "gap"}
+            <div class="split-span">
+              <HiddenLines hidden={row.hidden} onDown={revealIn(row, "down")} onUp={revealIn(row, "up")} />
             </div>
           {:else}
             <!-- The old side takes no part in picking lines: a drag started there would
                  anchor to a line the worktree no longer has (docs/adr/0010). It still
                  highlights when a drag down the new side sweeps past it. -->
-            {@render splitCell(row.left, oldTokensAt(row.left?.no), false)}
+            {@render splitCell(row.left, oldTokensAt(row.left?.no), false, row.hunkStart)}
             <div class="split-divider"></div>
-            {@render splitCell(row.right, newTokensAt(row.right?.no), true)}
+            {@render splitCell(row.right, newTokensAt(row.right?.no), true, false)}
             {#if draft.open && draft.end !== null && splitRowHasIdx(row, draft.end)}
               <div class="split-span">{@render commentBox(draft.open)}</div>
             {/if}

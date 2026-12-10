@@ -170,6 +170,7 @@
       lineWrap={settings.lineWrap}
       detachedHead={reviewState.detachedHead}
       onAddRepo={addRepo}
+      onExpand={(how) => reviewState.expand(how)}
     />
 
     {#if commentQueue.open}

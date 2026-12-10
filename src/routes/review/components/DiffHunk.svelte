@@ -6,11 +6,12 @@
    * @typedef {Object} Props
    * @property {string} label
    * @property {boolean} [collapsed]
+   * @property {boolean} [hunkStart] Where n / p land for a git hunk (lines.ts: HeaderRow).
    * @property {() => void} onToggle
    */
 
   /** @type {Props} */
-  let { label, collapsed = false, onToggle } = $props();
+  let { label, collapsed = false, hunkStart = false, onToggle } = $props();
 
   // `@@ -10,9 +10,14 @@ function name` → the range pill and the enclosing symbol, set apart.
   let parts = $derived.by(() => {
@@ -22,8 +23,8 @@
 <button
   class="hunk"
   onclick={onToggle}
-  data-hunk-header
-  title={`${collapsed ? 'Expand hunk' : 'Collapse hunk'}（${nextHunkShortcut.label} / ${prevHunkShortcut.label} 跳到下一個／上一個 hunk）`}
+  data-hunk-start={hunkStart || undefined}
+  title={`${collapsed ? 'Show these lines' : 'Hide these lines'}（${nextHunkShortcut.label} / ${prevHunkShortcut.label} 跳到下一個／上一個 hunk）`}
 >
   <span class="chev" class:open={!collapsed}><Icon name="chevron-right" size={12} /></span>
   {#if parts.range}<span class="range">{parts.range}</span>{/if}
