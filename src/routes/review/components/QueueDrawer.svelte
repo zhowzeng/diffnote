@@ -27,6 +27,15 @@
 
   /** @type {Props} */
   let { items, repoName, onRemove, onCopyOne, onCopyAll, onClose } = $props();
+
+  // Opening from the FAB unmounts it (+page.svelte), dropping keyboard focus on <body>;
+  // hand it to the close button instead. Deferred so the FAB is gone first.
+  /** @param {HTMLElement} el */
+  function takeDroppedFocus(el) {
+    queueMicrotask(() => {
+      if (document.activeElement === document.body) el.querySelector('button')?.focus();
+    });
+  }
 </script>
 
 <div style="width:340px;min-width:340px;border:1px solid var(--border-default);border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-md);background:var(--bg-subtle);display:flex;flex-direction:column;animation:drawer-in var(--dur-slow) var(--ease-out)">
@@ -42,7 +51,7 @@
       >{repoName}</span>
     {/if}
     <Badge variant="neutral">{items.length}</Badge>
-    <div style="margin-left:auto">
+    <div style="margin-left:auto" {@attach takeDroppedFocus}>
       <IconButton icon="x" title="Close" size={24} onclick={onClose} />
     </div>
   </div>

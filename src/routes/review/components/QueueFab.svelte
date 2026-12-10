@@ -1,10 +1,19 @@
 <script>
   import Icon from '$lib/components/Icon.svelte';
 
-  let { count = 0, onclick } = $props();
+  let { count = 0, onclick, refocus = false } = $props();
+
+  // Closing the drawer unmounts its focused close button (+page.svelte), dropping keyboard
+  // focus on <body>; take it back here. Deferred so the drawer is gone first.
+  /** @param {HTMLElement} el */
+  function takeDroppedFocus(el) {
+    queueMicrotask(() => {
+      if (document.activeElement === document.body) el.focus();
+    });
+  }
 </script>
 
-<button class="fab" {onclick} title="Comment Queue" aria-label="Comment Queue">
+<button class="fab" {onclick} {@attach refocus && takeDroppedFocus} title="Comment Queue" aria-label="Comment Queue">
   <Icon name="message-square" size={20} color="var(--text-secondary)" />
   {#if count > 0}
     {#key count}<span class="badge">{count}</span>{/key}
