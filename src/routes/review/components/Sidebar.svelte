@@ -139,9 +139,11 @@
       />
     {:else if emptyState === "no-diff"}
       <EmptyState size="sm" icon="git-compare" title="此分支沒有變更" hint="切換到有變更的分支，或勾選「顯示所有檔案」瀏覽整個專案。" />
-    {:else if emptyState === "no-match"}
-      <EmptyState size="sm" icon="search-x" title="找不到符合的檔案" hint={`沒有檔案名稱包含「${fileFilter.trim()}」`} />
     {:else}
+      <!-- FileTree stays mounted through no-match so the reviewer's expanded folders survive it. -->
+      {#if emptyState === "no-match"}
+        <EmptyState size="sm" icon="search-x" title="找不到符合的檔案" hint={`沒有檔案名稱包含「${fileFilter.trim()}」`} />
+      {/if}
       {#key tree}
         <FileTree tree={shownTree} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={allDirPaths(changedTree)} filtering={!!fileFilter.trim()} />
       {/key}
