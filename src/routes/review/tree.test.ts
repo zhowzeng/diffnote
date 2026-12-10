@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { adjacentChangedFile, fileAfterReload, pruneByName, pruneToChanged } from './tree';
-import type { TreeNode } from './types';
+import type { TreeNode_Serialize } from './bindings';
 
-const file = (name: string, changes: { add: number; del: number } | null = null): TreeNode => ({
+const file = (name: string, changes: { add: number; del: number } | null = null): TreeNode_Serialize => ({
   type: 'file',
   name,
   path: name,
   changes,
   renamedFrom: null,
 });
-const dir = (name: string, children: TreeNode[]): TreeNode => ({
+const dir = (name: string, children: TreeNode_Serialize[]): TreeNode_Serialize => ({
   type: 'dir',
   name,
   path: name,

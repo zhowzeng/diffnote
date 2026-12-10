@@ -5,7 +5,7 @@
 // read and the clipboard stood in for.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FileContent } from './types';
+import type { FileContent } from './bindings';
 
 vi.mock('./api', () => ({ getFileContent: vi.fn() }));
 vi.mock('$lib/toast/state.svelte', () => ({ toast: vi.fn() }));

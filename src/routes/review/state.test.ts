@@ -10,7 +10,7 @@
 // also takes the spinner down or raises a toast about a Repo nobody is looking at.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BranchList, FileContent, FileDiff, TreeNode } from './types';
+import type { BranchList_Serialize, FileContent, FileDiff_Serialize, TreeNode_Serialize } from './bindings';
 
 vi.mock('./api', () => ({
   listRepos: vi.fn(),
@@ -58,12 +58,12 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-const branchList = (name: string, detachedHead: string | null = null): BranchList => ({
+const branchList = (name: string, detachedHead: string | null = null): BranchList_Serialize => ({
   branches: [{ name, isCurrent: true, ahead: null, behind: null }],
   detachedHead,
 });
 
-const fileNode = (path: string, changed = true): TreeNode => ({
+const fileNode = (path: string, changed = true): TreeNode_Serialize => ({
   type: 'file',
   name: path,
   path,
@@ -71,7 +71,7 @@ const fileNode = (path: string, changed = true): TreeNode => ({
   renamedFrom: null,
 });
 
-const diff = (header: string): FileDiff => ({ hunks: [{ header, lines: [] }], binary: false, oldText: '', newText: '' });
+const diff = (header: string): FileDiff_Serialize => ({ hunks: [{ header, lines: [] }], binary: false, oldText: '', newText: '' });
 
 const content = (line: string): FileContent => ({ lines: [line], binary: false });
 
@@ -95,7 +95,7 @@ function diffTokens() {
 }
 
 /** Gets to the state the guards matter in: a Repo open on its checked-out branch. */
-async function openRepo(id: string, tree: TreeNode[] = []) {
+async function openRepo(id: string, tree: TreeNode_Serialize[] = []) {
   api.listBranches.mockResolvedValueOnce(branchList('main'));
   api.getFileTree.mockResolvedValueOnce(tree);
   api.getFileDiff.mockResolvedValue(diff('@@ initial @@'));
@@ -106,8 +106,8 @@ async function openRepo(id: string, tree: TreeNode[] = []) {
 
 describe('branch load', () => {
   it('drops the branches of a Repo the reviewer has already left', async () => {
-    const stale = deferred<BranchList>();
-    const current = deferred<BranchList>();
+    const stale = deferred<BranchList_Serialize>();
+    const current = deferred<BranchList_Serialize>();
     api.listBranches.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
     api.getFileTree.mockResolvedValue([]);
 
@@ -130,8 +130,8 @@ describe('branch load', () => {
   });
 
   it('says nothing about a Repo the reviewer has already left failing to load', async () => {
-    const stale = deferred<BranchList>();
-    const current = deferred<BranchList>();
+    const stale = deferred<BranchList_Serialize>();
+    const current = deferred<BranchList_Serialize>();
     api.listBranches.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
     api.getFileTree.mockResolvedValue([]);
 
@@ -154,8 +154,8 @@ describe('branch load', () => {
 describe('tree load', () => {
   it('drops the tree of a Diff Mode the reviewer has already left', async () => {
     await openRepo('a');
-    const stale = deferred<TreeNode[]>();
-    const current = deferred<TreeNode[]>();
+    const stale = deferred<TreeNode_Serialize[]>();
+    const current = deferred<TreeNode_Serialize[]>();
     api.getFileTree.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
 
     const left = reviewState.reloadTree();
@@ -177,7 +177,7 @@ describe('tree load', () => {
 
   it('drops the tree of a Repo that was removed while it was loading', async () => {
     await openRepo('a');
-    const stale = deferred<TreeNode[]>();
+    const stale = deferred<TreeNode_Serialize[]>();
     api.getFileTree.mockReturnValueOnce(stale.promise);
     api.removeRepo.mockResolvedValue(undefined);
 
@@ -193,8 +193,8 @@ describe('tree load', () => {
 
   it('says nothing about a tree the reviewer has already left failing to load', async () => {
     await openRepo('a');
-    const stale = deferred<TreeNode[]>();
-    const current = deferred<TreeNode[]>();
+    const stale = deferred<TreeNode_Serialize[]>();
+    const current = deferred<TreeNode_Serialize[]>();
     api.getFileTree.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
 
     const left = reviewState.reloadTree();
@@ -212,7 +212,7 @@ describe('tree load', () => {
 
   it('drops a tree still loading when the reviewer switches Repo', async () => {
     await openRepo('a');
-    const stale = deferred<TreeNode[]>();
+    const stale = deferred<TreeNode_Serialize[]>();
     api.getFileTree.mockReturnValueOnce(stale.promise);
     const left = reviewState.reloadTree();
 
@@ -232,8 +232,8 @@ describe('tree load', () => {
 describe('file load', () => {
   it('drops the diff of a file the reviewer has already left', async () => {
     await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
-    const stale = deferred<FileDiff>();
-    const current = deferred<FileDiff>();
+    const stale = deferred<FileDiff_Serialize>();
+    const current = deferred<FileDiff_Serialize>();
     api.getFileDiff.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
 
     const left = reviewState.selectFile('one.ts');
@@ -278,8 +278,8 @@ describe('file load', () => {
 
   it('says nothing about a diff the reviewer has already left failing to load', async () => {
     await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
-    const stale = deferred<FileDiff>();
-    const current = deferred<FileDiff>();
+    const stale = deferred<FileDiff_Serialize>();
+    const current = deferred<FileDiff_Serialize>();
     api.getFileDiff.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
 
     const left = reviewState.selectFile('one.ts');
@@ -316,7 +316,7 @@ describe('file load', () => {
 
   it('drops a diff still loading when the file leaves the tree', async () => {
     await openRepo('a', [fileNode('one.ts')]);
-    const stale = deferred<FileDiff>();
+    const stale = deferred<FileDiff_Serialize>();
     api.getFileDiff.mockReturnValueOnce(stale.promise);
     const left = reviewState.selectFile('one.ts');
 
@@ -338,12 +338,12 @@ describe('file load', () => {
 
 describe('recent files', () => {
   const tokens = [[{ text: 'x', color: 'var(--syntax-token-keyword)' }]];
-  const sides = (oldText: string, newText: string): FileDiff => ({ ...diff('@@ one @@'), oldText, newText });
+  const sides = (oldText: string, newText: string): FileDiff_Serialize => ({ ...diff('@@ one @@'), oldText, newText });
 
   it('shows a file opened before at once, then what the reload finds', async () => {
     await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
     await reviewState.selectFile('two.ts');
-    const reload = deferred<FileDiff>();
+    const reload = deferred<FileDiff_Serialize>();
     api.getFileDiff.mockReturnValueOnce(reload.promise);
 
     const back = reviewState.selectFile('one.ts');
@@ -367,7 +367,7 @@ describe('recent files', () => {
     await reviewState.selectFile('two.ts');
     highlightLines.mockClear();
 
-    const reload = deferred<FileDiff>();
+    const reload = deferred<FileDiff_Serialize>();
     api.getFileDiff.mockReturnValueOnce(reload.promise);
     const back = reviewState.selectFile('one.ts');
 
@@ -443,7 +443,7 @@ describe('recent files', () => {
   it('never shows a file kept from another Diff Mode', async () => {
     await openRepo('a', [fileNode('one.ts')]);
     api.getFileTree.mockResolvedValueOnce([fileNode('one.ts')]);
-    const reload = deferred<FileDiff>();
+    const reload = deferred<FileDiff_Serialize>();
     api.getFileDiff.mockReturnValueOnce(reload.promise);
 
     const switched = reviewState.setDiffMode('staged');
@@ -461,7 +461,7 @@ describe('recent files', () => {
     await openRepo('a', paths.map((p) => fileNode(p)));
     for (const p of paths.slice(1)) await reviewState.selectFile(p);
 
-    const reload = deferred<FileDiff>();
+    const reload = deferred<FileDiff_Serialize>();
     api.getFileDiff.mockReturnValueOnce(reload.promise);
     const back = reviewState.selectFile('f0.ts');
 

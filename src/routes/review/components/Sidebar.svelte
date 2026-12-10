@@ -6,7 +6,7 @@
   import Segmented from "$lib/components/Segmented.svelte";
   import Checkbox from "$lib/components/Checkbox.svelte";
   import { allDirPaths, files, pruneByName } from "../tree";
-  import type { DiffMode, TreeNode } from "../types";
+  import type { DiffMode, TreeNode_Serialize } from "../bindings";
 
   const DIFF_MODES = [
     { value: "unstaged", label: "Unstaged" },
@@ -15,10 +15,10 @@
   ];
 
   interface Props {
-    tree: TreeNode[];
+    tree: TreeNode_Serialize[];
     /** The changed-file subtree, so the "no diff" state and the default expansion agree
      *  with what the diff panel is showing. */
-    changedTree: TreeNode[];
+    changedTree: TreeNode_Serialize[];
     diffMode: DiffMode;
     repoId: string | null;
     detachedHead: string | null;

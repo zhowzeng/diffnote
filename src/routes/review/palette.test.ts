@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { filterFiles, flattenFiles } from './palette';
-import type { TreeNode } from './types';
+import type { TreeNode_Serialize } from './bindings';
 
-const file = (path: string, add = 1, del = 0): TreeNode => ({
+const file = (path: string, add = 1, del = 0): TreeNode_Serialize => ({
   type: 'file',
   name: path.slice(path.lastIndexOf('/') + 1),
   path,
@@ -10,7 +10,7 @@ const file = (path: string, add = 1, del = 0): TreeNode => ({
   renamedFrom: null,
 });
 
-const tree: TreeNode[] = [
+const tree: TreeNode_Serialize[] = [
   {
     type: 'dir',
     name: 'src',

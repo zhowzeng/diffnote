@@ -12,7 +12,7 @@
 
 import { lineKey, type CommentAnchor } from './anchor';
 import { inlineDiff, type InlineSegment } from './inline-diff';
-import type { DiffHunk, DiffLine } from './types';
+import type { DiffHunk_Serialize, DiffLine_Serialize } from './bindings';
 
 /** What every kind of line space answers, whichever view it is shown in. */
 export interface Lines {
@@ -29,12 +29,12 @@ export interface Lines {
 export type HeaderRow = { kind: 'header'; label: string; hunk: number };
 
 /** One line of Unified view. `segments` marks what changed within a paired del/add. */
-export type UnifiedRow = HeaderRow | { kind: 'line'; idx: number; line: DiffLine; segments?: InlineSegment[] };
+export type UnifiedRow = HeaderRow | { kind: 'line'; idx: number; line: DiffLine_Serialize; segments?: InlineSegment[] };
 
 /** One side of a Split view row, or null where that side has no line. Only the right
  *  (new) side is commentable. */
 export type SplitCell = {
-  kind: DiffLine['kind'];
+  kind: DiffLine_Serialize['kind'];
   no: number | null;
   text: string;
   idx: number;
@@ -52,9 +52,9 @@ export interface DiffLines extends Lines {
   splitRows(collapsed: ReadonlySet<number>): SplitRow[];
 }
 
-type FlatLine = { line: DiffLine; idx: number; hunk: number };
+type FlatLine = { line: DiffLine_Serialize; idx: number; hunk: number };
 
-export function diffLines(hunks: DiffHunk[]): DiffLines {
+export function diffLines(hunks: DiffHunk_Serialize[]): DiffLines {
   const flat: FlatLine[] = [];
   const groups = hunks.map((h, hunk) => {
     const lines = h.lines.map((line, i) => ({ line, idx: flat.length + i, hunk }));

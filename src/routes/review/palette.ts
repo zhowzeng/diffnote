@@ -1,7 +1,7 @@
 // What the Command Palette lists: the changed files, narrowed by what the reviewer typed.
 
 import { files } from './tree';
-import type { TreeNode } from './types';
+import type { TreeNode_Serialize } from './bindings';
 
 export interface PaletteEntry {
   path: string;
@@ -12,7 +12,7 @@ export interface PaletteEntry {
   del?: number;
 }
 
-export function flattenFiles(nodes: TreeNode[]): PaletteEntry[] {
+export function flattenFiles(nodes: TreeNode_Serialize[]): PaletteEntry[] {
   return files(nodes).map((n) => {
     const slash = n.path.lastIndexOf('/');
     return {

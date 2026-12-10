@@ -4,9 +4,9 @@
   import Dropdown from "$lib/components/Dropdown.svelte";
   import FetchButton from "$lib/components/FetchButton.svelte";
   import { paletteShortcut, refreshShortcut } from "../shortcuts";
-  import type { Branch, DiffMode, Repo } from "../types";
+  import type { Branch_Serialize, DiffMode, Repo } from "../bindings";
 
-  function branchMeta(b: Branch): string | undefined {
+  function branchMeta(b: Branch_Serialize): string | undefined {
     if (b.isCurrent) return `目前分支${b.ahead ? ` · 領先 ${b.ahead} 個 commit` : ''}`;
     if (b.behind) return `落後 ${b.behind} 個 commit`;
     return undefined;
@@ -17,7 +17,7 @@
     repoId: string | null;
     branch: string | null;
     detachedHead: string | null;
-    branches: Branch[];
+    branches: Branch_Serialize[];
     baseBranch: string | null;
     diffMode: DiffMode;
     fetching: boolean;
