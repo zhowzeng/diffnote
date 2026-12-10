@@ -62,9 +62,10 @@
       <span class="no">{no ?? ""}</span>
     {/each}
   </span>
-  <!-- The button takes the mark's column so it never covers the line numbers. -->
+  <!-- The button takes the mark's column so it never covers the line numbers. Only hover
+       hides the icon: on a selected line it stays, so an overlap with a comment shows. -->
   <span class="mark" title={commented ? "這一行已留言" : undefined}>
-    {#if (hover || selected) && commentable && index !== undefined && onGutterDown}
+    {#if (hover || (selected && !commented)) && commentable && index !== undefined && onGutterDown}
       <button
         class="add-btn"
         onmousedown={(e) => {
@@ -89,7 +90,6 @@
 <style>
   .line {
     display: flex;
-    position: relative;
     min-width: 0;
     font-family: var(--font-mono);
     font-size: var(--diff-font-size);
@@ -143,6 +143,8 @@
   }
   .mark {
     width: 18px;
+    /* One line box tall, so a wrapped line keeps its button and icon by its first row. */
+    height: calc(var(--diff-line-height) * 1em);
     flex-shrink: 0;
     display: flex;
     align-items: center;
