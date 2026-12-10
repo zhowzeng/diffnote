@@ -84,8 +84,10 @@
   </button>
 
   {#if open}
+    <!-- Scrolls inside itself: body is overflow:hidden (global.css), so options past the
+         window bottom could not be reached otherwise. -->
     <div
-      style={`position:absolute;top:100%;left:0;margin-top:4px;width:${width}px;z-index:30;
+      style={`position:absolute;top:100%;left:0;margin-top:4px;width:${width}px;z-index:30;max-height:calc(100vh - 64px);overflow-y:auto;
         background:var(--bg-raised);border:1px solid var(--border-default);border-radius:var(--radius-lg);
         box-shadow:var(--shadow-lg);padding:4px;animation:z-pop var(--dur-base) var(--ease-out);transform-origin:top left`}
     >
