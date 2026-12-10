@@ -57,24 +57,24 @@
   }}
   onmouseleave={() => (hover = false)}
 >
-  {#if (hover || selected) && commentable && index !== undefined && onGutterDown}
-    <button
-      class="add-btn"
-      onmousedown={(e) => {
-        e.preventDefault();
-        onGutterDown(index);
-      }}
-      title="Add comment (drag to select multiple lines)"
-      aria-label="Add comment"
-    >+</button>
-  {/if}
   <span class="gutter">
     {#each numbers as no, i (i)}
       <span class="no">{no ?? ""}</span>
     {/each}
   </span>
+  <!-- The button takes the mark's column so it never covers the line numbers. -->
   <span class="mark" title={commented ? "這一行已留言" : undefined}>
-    {#if commented}
+    {#if (hover || selected) && commentable && index !== undefined && onGutterDown}
+      <button
+        class="add-btn"
+        onmousedown={(e) => {
+          e.preventDefault();
+          onGutterDown(index);
+        }}
+        title="Add comment (drag to select multiple lines)"
+        aria-label="Add comment"
+      >+</button>
+    {:else if commented}
       <Icon name="message-square" size={12} color="var(--accent-emphasis)" />
     {/if}
   </span>
@@ -172,10 +172,6 @@
   }
 
   .add-btn {
-    position: absolute;
-    left: 6px;
-    top: 1px;
-    z-index: 1;
     width: 18px;
     height: 18px;
     padding: 0;
