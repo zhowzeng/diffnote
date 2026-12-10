@@ -57,24 +57,25 @@
   }}
   onmouseleave={() => (hover = false)}
 >
-  {#if (hover || selected) && commentable && index !== undefined && onGutterDown}
-    <button
-      class="add-btn"
-      onmousedown={(e) => {
-        e.preventDefault();
-        onGutterDown(index);
-      }}
-      title="Add comment (drag to select multiple lines)"
-      aria-label="Add comment"
-    >+</button>
-  {/if}
   <span class="gutter">
     {#each numbers as no, i (i)}
       <span class="no">{no ?? ""}</span>
     {/each}
   </span>
+  <!-- The button takes the mark's column so it never covers the line numbers. Only hover
+       hides the icon: on a selected line it stays, so an overlap with a comment shows. -->
   <span class="mark" title={commented ? "這一行已留言" : undefined}>
-    {#if commented}
+    {#if (hover || (selected && !commented)) && commentable && index !== undefined && onGutterDown}
+      <button
+        class="add-btn"
+        onmousedown={(e) => {
+          e.preventDefault();
+          onGutterDown(index);
+        }}
+        title="Add comment (drag to select multiple lines)"
+        aria-label="Add comment"
+      >+</button>
+    {:else if commented}
       <Icon name="message-square" size={12} color="var(--accent-emphasis)" />
     {/if}
   </span>
@@ -89,7 +90,6 @@
 <style>
   .line {
     display: flex;
-    position: relative;
     min-width: 0;
     font-family: var(--font-mono);
     font-size: var(--diff-font-size);
@@ -143,6 +143,8 @@
   }
   .mark {
     width: 18px;
+    /* One line box tall, so a wrapped line keeps its button and icon by its first row. */
+    height: calc(var(--diff-line-height) * 1em);
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -172,10 +174,6 @@
   }
 
   .add-btn {
-    position: absolute;
-    left: 6px;
-    top: 1px;
-    z-index: 1;
     width: 18px;
     height: 18px;
     padding: 0;

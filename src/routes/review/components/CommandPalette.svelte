@@ -6,11 +6,12 @@
   interface Props {
     open: boolean;
     tree: TreeNode[];
+    loading: boolean;
     selectedFile: string | null;
     onSelect: (path: string) => void;
     onClose: () => void;
   }
-  let { open, tree, selectedFile, onSelect, onClose }: Props = $props();
+  let { open, tree, loading, selectedFile, onSelect, onClose }: Props = $props();
 
   let query = $state("");
   let active = $state(0);
@@ -75,7 +76,7 @@
             {/if}
           </button>
         {:else}
-          <div class="none">No file matches “{query}”</div>
+          <div class="none">{entries.length ? `No file matches “${query}”` : loading ? "載入中…" : "沒有變更的檔案"}</div>
         {/each}
       </div>
       <div class="foot">
