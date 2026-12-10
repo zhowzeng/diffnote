@@ -67,11 +67,11 @@ jobs:
       # runner image.
       - run: cargo test
 
-      # `cargo test` also rewrites the frontend's IPC types from src/types.rs (ts-rs);
+      # `cargo test` also rewrites the frontend's commands and IPC types (tauri-specta);
       # a diff here means a Rust change landed without the TypeScript it implies.
-      - name: Check src/routes/review/types.ts is up to date
+      - name: Check src/routes/review/bindings.ts is up to date
         if: matrix.platform == 'ubuntu-latest'
-        run: git diff --exit-code -- ../src/routes/review/types.ts
+        run: git diff --exit-code -- ../src/routes/review/bindings.ts
 
   frontend:
     name: Frontend

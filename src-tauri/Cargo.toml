@@ -35,7 +35,9 @@ gix = { version = "0.87", default-features = false, features = [
     "revision",
     "blocking-network-client",
 ] }
-ts-rs = "12"
+tauri-specta = { version = "=2.0.0-rc.30", features = ["typescript"] }
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
+specta-typescript = "=0.0.16"
 
 [dev-dependencies]
 tempfile = "3"
