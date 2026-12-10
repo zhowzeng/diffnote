@@ -59,6 +59,13 @@ fn default_branch(git: &gix::Repository) -> String {
             }
         }
     }
+    // Prefer main/master over HEAD: whatever is checked out when the Repo is
+    // added may be a feature branch, and this becomes its lasting Base Branch.
+    for branch in ["main", "master"] {
+        if git.find_reference(&format!("refs/heads/{branch}")).is_ok() {
+            return branch.to_string();
+        }
+    }
     git.head_name()
         .ok()
         .flatten()
@@ -89,6 +96,14 @@ mod tests {
         }
     }
 
+    fn add_local_branch(dir: &std::path::Path, branch: &str) {
+        std::fs::write(
+            dir.join(".git/refs/heads").join(branch),
+            "0123456789abcdef0123456789abcdef01234567\n",
+        )
+        .expect("write branch ref");
+    }
+
     #[test]
     fn rejects_a_directory_that_is_not_a_git_repo() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -117,6 +132,37 @@ mod tests {
     fn falls_back_to_the_checked_out_branch_without_a_remote() {
         let dir = tempfile::tempdir().expect("tempdir");
         make_repo(dir.path(), "develop", None);
+
+        let repo = read_repo(&dir.path().to_string_lossy()).expect("should read");
+        assert_eq!(repo.default_branch, "develop");
+    }
+
+    #[test]
+    fn falls_back_to_local_main_over_master_and_the_checked_out_branch() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        make_repo(dir.path(), "develop", None);
+        add_local_branch(dir.path(), "master");
+        add_local_branch(dir.path(), "main");
+
+        let repo = read_repo(&dir.path().to_string_lossy()).expect("should read");
+        assert_eq!(repo.default_branch, "main");
+    }
+
+    #[test]
+    fn falls_back_to_local_master_over_the_checked_out_branch() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        make_repo(dir.path(), "develop", None);
+        add_local_branch(dir.path(), "master");
+
+        let repo = read_repo(&dir.path().to_string_lossy()).expect("should read");
+        assert_eq!(repo.default_branch, "master");
+    }
+
+    #[test]
+    fn origin_head_wins_over_local_main() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        make_repo(dir.path(), "feature", Some("develop"));
+        add_local_branch(dir.path(), "main");
 
         let repo = read_repo(&dir.path().to_string_lossy()).expect("should read");
         assert_eq!(repo.default_branch, "develop");

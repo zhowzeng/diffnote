@@ -13,8 +13,7 @@ printf 'export function greet(name) {\n  return "Hello, " + name;\n}\n' > src/gr
 printf '# fixture\n' > README.md
 git add -A && git commit -qm "initial"
 git branch other-base
-# With no origin/HEAD, Diffnote takes the checked-out branch as the Repo's default branch,
-# and Branch mode would diff feature against itself.
+# origin/HEAD makes main the Repo's default branch, as in a cloned repo.
 git update-ref refs/remotes/origin/main main
 git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
 
