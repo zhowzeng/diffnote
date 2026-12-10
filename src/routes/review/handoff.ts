@@ -8,7 +8,7 @@
 import { settings } from '$lib/settings/state.svelte';
 import { toast } from '$lib/toast/state.svelte';
 import { resolveAnchor, type AnchorResolution } from './anchor';
-import { commands } from './bindings';
+import { commands } from './ipc';
 import { commentQueue, type QueueItem } from './comment-queue.svelte';
 import type { CommentAnchor } from './anchor';
 

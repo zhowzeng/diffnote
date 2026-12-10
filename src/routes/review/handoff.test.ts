@@ -5,9 +5,9 @@
 // read and the clipboard stood in for.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FileContent } from './bindings';
+import type { FileContent } from './ipc';
 
-vi.mock('./bindings', () => ({ commands: { getFileContent: vi.fn() } }));
+vi.mock('./ipc', () => ({ commands: { getFileContent: vi.fn() } }));
 vi.mock('$lib/toast/state.svelte', () => ({ toast: vi.fn() }));
 
 type Handoff = typeof import('./handoff');
@@ -26,7 +26,7 @@ beforeEach(async () => {
   localStorage.clear();
   writeText = vi.fn(async () => {});
   vi.stubGlobal('navigator', { clipboard: { writeText } });
-  getFileContent = (await import('./bindings')).commands.getFileContent as unknown as ReturnType<typeof vi.fn>;
+  getFileContent = (await import('./ipc')).commands.getFileContent as unknown as ReturnType<typeof vi.fn>;
   ({ toast } = (await import('$lib/toast/state.svelte')) as unknown as { toast: ReturnType<typeof vi.fn> });
   ({ updateSettings } = await import('$lib/settings/state.svelte'));
   ({ commentQueue } = await import('./comment-queue.svelte'));

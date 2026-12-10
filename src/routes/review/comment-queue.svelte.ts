@@ -6,7 +6,7 @@
 // handed to the CLI agent can't drift apart.
 
 import { lineKey, sameAnchor, type AnchorResolution, type CommentAnchor } from './anchor';
-import type { DiffMode } from './bindings';
+import type { DiffMode } from './ipc';
 
 export interface QueueItem extends CommentAnchor {
   id: string;

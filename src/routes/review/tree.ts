@@ -1,7 +1,7 @@
 // The file tree the sidebar lists, and the changed files under review within it: the
 // order j / k step through, what a reload lands on, and what a filter keeps.
 
-import type { TreeNode } from './bindings';
+import type { TreeNode } from './ipc';
 
 export type FileNode = Extract<TreeNode, { type: 'file' }>;
 

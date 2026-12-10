@@ -14,7 +14,7 @@
   import { diffLines, type DiffLines, type SplitCell, type SplitRow } from "../lines";
   import type { SyntaxToken } from "../highlight";
   import type { Shown, ViewMode } from "../state.svelte";
-  import type { DiffLine } from "../bindings";
+  import type { DiffLine } from "../ipc";
 
   const VIEW_MODES = [
     { value: "unified", label: "Unified" },

@@ -5,9 +5,9 @@
 // to add it here.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BranchList, DiffLine, FileDiff, TreeNode } from './bindings';
+import type { BranchList, DiffLine, FileDiff, TreeNode } from './ipc';
 
-vi.mock('./bindings', () => ({
+vi.mock('./ipc', () => ({
   commands: {
     listRepos: vi.fn(),
     addRepo: vi.fn(),
@@ -29,7 +29,7 @@ vi.mock('./handoff', () => ({ copyNow: vi.fn() }));
 type ReviewState = typeof import('./state.svelte').reviewState;
 type Draft = typeof import('./draft.svelte').draft;
 type CommentQueue = typeof import('./comment-queue.svelte').commentQueue;
-type Commands = { [K in keyof typeof import('./bindings').commands]: ReturnType<typeof vi.fn> };
+type Commands = { [K in keyof typeof import('./ipc').commands]: ReturnType<typeof vi.fn> };
 
 let reviewState: ReviewState;
 let draft: Draft;
@@ -40,7 +40,7 @@ let copyNow: ReturnType<typeof vi.fn>;
 beforeEach(async () => {
   vi.resetModules();
   vi.clearAllMocks();
-  commands = (await import('./bindings')).commands as unknown as Commands;
+  commands = (await import('./ipc')).commands as unknown as Commands;
   ({ reviewState } = await import('./state.svelte'));
   ({ draft } = await import('./draft.svelte'));
   ({ commentQueue } = await import('./comment-queue.svelte'));

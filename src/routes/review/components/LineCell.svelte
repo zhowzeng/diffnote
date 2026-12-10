@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import Icon from "$lib/components/Icon.svelte";
-  import type { DiffLine } from "../bindings";
+  import type { DiffLine } from "../ipc";
 
   const PREFIX = { add: "+", del: "−", context: "" };
 

@@ -6,8 +6,8 @@ mod test_repo;
 mod types;
 
 // Every command the frontend can call. The same list types them: the
-// `export_bindings` test writes their TypeScript, and every type they take or return,
-// to src/routes/review/bindings.ts (docs/adr/0019).
+// `export_ipc` test writes their TypeScript, and every type they take or return,
+// to src/routes/review/ipc.ts (docs/adr/0019).
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
         // One name and one shape per type (docs/adr/0019), at the cost of every `Option`
@@ -38,17 +38,14 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    // Run by `cargo test`, so CI notices when bindings.ts is out of date.
+    // Run by `cargo test`, so CI notices when ipc.ts is out of date.
     #[test]
-    fn export_bindings() {
+    fn export_ipc() {
         super::specta_builder()
             .export(
                 specta_typescript::Typescript::default(),
-                concat!(
-                    env!("CARGO_MANIFEST_DIR"),
-                    "/../src/routes/review/bindings.ts"
-                ),
+                concat!(env!("CARGO_MANIFEST_DIR"), "/../src/routes/review/ipc.ts"),
             )
-            .expect("failed to export TypeScript bindings");
+            .expect("failed to export ipc.ts");
     }
 }

@@ -1,7 +1,7 @@
 // What the Command Palette lists: the changed files, narrowed by what the reviewer typed.
 
 import { files } from './tree';
-import type { TreeNode } from './bindings';
+import type { TreeNode } from './ipc';
 
 export interface PaletteEntry {
   path: string;

@@ -10,9 +10,9 @@
 // also takes the spinner down or raises a toast about a Repo nobody is looking at.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BranchList, FileContent, FileDiff, TreeNode } from './bindings';
+import type { BranchList, FileContent, FileDiff, TreeNode } from './ipc';
 
-vi.mock('./bindings', () => ({
+vi.mock('./ipc', () => ({
   commands: {
     listRepos: vi.fn(),
     addRepo: vi.fn(),
@@ -30,7 +30,7 @@ vi.mock('$lib/toast/state.svelte', () => ({ toast: vi.fn() }));
 vi.mock('./highlight', () => ({ highlightLines: vi.fn(async () => null) }));
 
 type State = typeof import('./state.svelte').reviewState;
-type Commands = { [K in keyof typeof import('./bindings').commands]: ReturnType<typeof vi.fn> };
+type Commands = { [K in keyof typeof import('./ipc').commands]: ReturnType<typeof vi.fn> };
 
 let reviewState: State;
 let commands: Commands;
@@ -40,7 +40,7 @@ let highlightLines: ReturnType<typeof vi.fn>;
 beforeEach(async () => {
   vi.resetModules();
   vi.clearAllMocks();
-  commands = (await import('./bindings')).commands as unknown as Commands;
+  commands = (await import('./ipc')).commands as unknown as Commands;
   ({ toast } = (await import('$lib/toast/state.svelte')) as unknown as {
     toast: ReturnType<typeof vi.fn>;
   });

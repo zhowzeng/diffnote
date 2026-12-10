@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "$lib/components/Icon.svelte";
   import { filterFiles, flattenFiles, type PaletteEntry } from "../palette";
-  import type { TreeNode } from "../bindings";
+  import type { TreeNode } from "../ipc";
 
   interface Props {
     open: boolean;

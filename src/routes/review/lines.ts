@@ -12,7 +12,7 @@
 
 import { lineKey, type CommentAnchor } from './anchor';
 import { inlineDiff, type InlineSegment } from './inline-diff';
-import type { DiffHunk, DiffLine } from './bindings';
+import type { DiffHunk, DiffLine } from './ipc';
 
 /** What every kind of line space answers, whichever view it is shown in. */
 export interface Lines {

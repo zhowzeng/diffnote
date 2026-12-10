@@ -2,11 +2,11 @@ import { settings } from '$lib/settings/state.svelte';
 import { toast } from '$lib/toast/state.svelte';
 import { commentQueue } from './comment-queue.svelte';
 import { open } from '@tauri-apps/plugin-dialog';
-import { commands } from './bindings';
+import { commands } from './ipc';
 import { fileAfterReload, findFileNode } from './tree';
 import { highlightLines, type SyntaxToken } from './highlight';
 import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
-import type { Branch, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './bindings';
+import type { Branch, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './ipc';
 
 export type ViewMode = 'unified' | 'split';
 

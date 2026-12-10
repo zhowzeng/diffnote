@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filterFiles, flattenFiles } from './palette';
-import type { TreeNode } from './bindings';
+import type { TreeNode } from './ipc';
 
 const file = (path: string, add = 1, del = 0): TreeNode => ({
   type: 'file',
