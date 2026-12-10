@@ -5,7 +5,7 @@
 // to add it here.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BranchList_Serialize, DiffLine_Serialize, FileDiff_Serialize, TreeNode_Serialize } from './bindings';
+import type { BranchList, DiffLine, FileDiff, TreeNode } from './bindings';
 
 vi.mock('./api', () => ({
   listRepos: vi.fn(),
@@ -46,12 +46,12 @@ beforeEach(async () => {
   ({ copyNow } = (await import('./handoff')) as unknown as { copyNow: ReturnType<typeof vi.fn> });
 });
 
-const branchList: BranchList_Serialize = {
+const branchList: BranchList = {
   branches: [{ name: 'main', isCurrent: true, ahead: null, behind: null }],
   detachedHead: null,
 };
 
-const tree: TreeNode_Serialize[] = ['a.ts', 'b.ts'].map((path) => ({
+const tree: TreeNode[] = ['a.ts', 'b.ts'].map((path) => ({
   type: 'file',
   name: path,
   path,
@@ -59,18 +59,18 @@ const tree: TreeNode_Serialize[] = ['a.ts', 'b.ts'].map((path) => ({
   renamedFrom: null,
 }));
 
-const diff = (text: string): FileDiff_Serialize => ({
+const diff = (text: string): FileDiff => ({
   hunks: [{ header: '@@ -0,0 +1 @@', lines: [{ kind: 'add', oldNo: null, newNo: 1, content: text }] }],
   binary: false,
   oldText: '',
   newText: text,
 });
 
-const ctx = (no: number, content = 'ctx'): DiffLine_Serialize => ({ kind: 'context', oldNo: no, newNo: no, content });
-const del = (oldNo: number): DiffLine_Serialize => ({ kind: 'del', oldNo, newNo: null, content: 'gone' });
+const ctx = (no: number, content = 'ctx'): DiffLine => ({ kind: 'context', oldNo: no, newNo: no, content });
+const del = (oldNo: number): DiffLine => ({ kind: 'del', oldNo, newNo: null, content: 'gone' });
 
 // Two hunks: idx 0..2 are ctx 1 / del / ctx 2, idx 3 is ctx 40.
-const twoHunks: FileDiff_Serialize = {
+const twoHunks: FileDiff = {
   hunks: [
     { header: '@@ one @@', lines: [ctx(1, 'one'), del(2), ctx(2, 'two')] },
     { header: '@@ two @@', lines: [ctx(40, 'forty')] },
@@ -80,7 +80,7 @@ const twoHunks: FileDiff_Serialize = {
   newText: '',
 };
 
-async function openRepo(fileDiff: FileDiff_Serialize = diff('a')) {
+async function openRepo(fileDiff: FileDiff = diff('a')) {
   api.listBranches.mockResolvedValue(branchList);
   api.getFileTree.mockResolvedValue(tree);
   api.getFileDiff.mockResolvedValue(fileDiff);

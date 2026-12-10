@@ -1,19 +1,19 @@
 // The file tree the sidebar lists, and the changed files under review within it: the
 // order j / k step through, what a reload lands on, and what a filter keeps.
 
-import type { TreeNode_Serialize } from './bindings';
+import type { TreeNode } from './bindings';
 
-export type FileNode = Extract<TreeNode_Serialize, { type: 'file' }>;
+export type FileNode = Extract<TreeNode, { type: 'file' }>;
 
 /** Every file under `nodes`, in the order the sidebar lists them. */
-export function files(nodes: TreeNode_Serialize[]): FileNode[] {
+export function files(nodes: TreeNode[]): FileNode[] {
   return nodes.flatMap((n) => (n.type === 'file' ? [n] : files(n.children)));
 }
 
 // The part of the tree whose files pass `keep`, with folders left holding none of them
 // dropped.
-function prune(nodes: TreeNode_Serialize[], keep: (f: FileNode) => boolean): TreeNode_Serialize[] {
-  return nodes.reduce<TreeNode_Serialize[]>((acc, n) => {
+function prune(nodes: TreeNode[], keep: (f: FileNode) => boolean): TreeNode[] {
+  return nodes.reduce<TreeNode[]>((acc, n) => {
     if (n.type === 'file') {
       if (keep(n)) acc.push(n);
       return acc;
@@ -24,11 +24,11 @@ function prune(nodes: TreeNode_Serialize[], keep: (f: FileNode) => boolean): Tre
   }, []);
 }
 
-export function pruneToChanged(nodes: TreeNode_Serialize[]): TreeNode_Serialize[] {
+export function pruneToChanged(nodes: TreeNode[]): TreeNode[] {
   return prune(nodes, (f) => !!f.changes);
 }
 
-export function pruneByName(nodes: TreeNode_Serialize[], query: string): TreeNode_Serialize[] {
+export function pruneByName(nodes: TreeNode[], query: string): TreeNode[] {
   return prune(nodes, (f) => f.name.toLowerCase().includes(query));
 }
 
@@ -39,16 +39,16 @@ export function pruneByName(nodes: TreeNode_Serialize[], query: string): TreeNod
 // whichever end it's heading away from. Stops at the ends rather than wrapping, so
 // holding the key down doesn't quietly start the review over. Null when there is
 // nowhere to go.
-export function adjacentChangedFile(nodes: TreeNode_Serialize[], current: string | null, step: 1 | -1): string | null {
+export function adjacentChangedFile(nodes: TreeNode[], current: string | null, step: 1 | -1): string | null {
   const paths = files(pruneToChanged(nodes)).map((f) => f.path);
   const i = current === null ? -1 : paths.indexOf(current);
   if (i === -1) return (step > 0 ? paths[0] : paths[paths.length - 1]) ?? null;
   return paths[i + step] ?? null;
 }
 
-export function allDirPaths(nodes: TreeNode_Serialize[]): string[] {
+export function allDirPaths(nodes: TreeNode[]): string[] {
   const paths: string[] = [];
-  const walk = (ns: TreeNode_Serialize[]) =>
+  const walk = (ns: TreeNode[]) =>
     ns.forEach((n) => {
       if (n.type === 'dir') {
         paths.push(n.path);
@@ -59,7 +59,7 @@ export function allDirPaths(nodes: TreeNode_Serialize[]): string[] {
   return paths;
 }
 
-export function findFileNode(nodes: TreeNode_Serialize[], path: string): FileNode | null {
+export function findFileNode(nodes: TreeNode[], path: string): FileNode | null {
   return files(nodes).find((f) => f.path === path) ?? null;
 }
 
@@ -69,7 +69,7 @@ export function findFileNode(nodes: TreeNode_Serialize[], path: string): FileNod
 // (a Repo, Diff Mode or Base Branch switch) hands in null and lands on the first
 // changed file: the reviewer came here for the diff, even when the sidebar is also
 // listing unchanged files.
-export function fileAfterReload(nodes: TreeNode_Serialize[], previous: string | null): string | null {
+export function fileAfterReload(nodes: TreeNode[], previous: string | null): string | null {
   if (previous && findFileNode(nodes, previous)) return previous;
   return files(pruneToChanged(nodes))[0]?.path ?? null;
 }

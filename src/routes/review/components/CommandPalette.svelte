@@ -1,11 +1,11 @@
 <script lang="ts">
   import Icon from "$lib/components/Icon.svelte";
   import { filterFiles, flattenFiles, type PaletteEntry } from "../palette";
-  import type { TreeNode_Serialize } from "../bindings";
+  import type { TreeNode } from "../bindings";
 
   interface Props {
     open: boolean;
-    tree: TreeNode_Serialize[];
+    tree: TreeNode[];
     selectedFile: string | null;
     onSelect: (path: string) => void;
     onClose: () => void;

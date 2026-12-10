@@ -5,7 +5,7 @@
 
   /**
    * @typedef {Object} Props
-   * @property {import('../bindings').TreeNode_Serialize[]} tree
+   * @property {import('../bindings').TreeNode[]} tree
    * @property {string} [selected]
    * @property {(path: string) => void} onSelect
    * @property {string[]} [defaultExpanded]

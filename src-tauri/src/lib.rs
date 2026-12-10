@@ -37,14 +37,22 @@ mod tests {
     // Run by `cargo test`, so CI notices when bindings.ts is out of date.
     #[test]
     fn export_bindings() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../src/routes/review/bindings.ts"
+        );
         super::specta_builder()
-            .export(
-                specta_typescript::Typescript::default(),
-                concat!(
-                    env!("CARGO_MANIFEST_DIR"),
-                    "/../src/routes/review/bindings.ts"
-                ),
-            )
+            .export(specta_typescript::Typescript::default(), path)
             .expect("failed to export TypeScript bindings");
+
+        // One name and one shape per type (docs/adr/0019): a split means an `Option` field
+        // that should be `types::Nullable`.
+        let bindings = std::fs::read_to_string(path).unwrap();
+        for split in ["_Serialize", "_Deserialize"] {
+            assert!(
+                !bindings.contains(split),
+                "bindings.ts has a {split} type: declare Option fields as types::Nullable"
+            );
+        }
     }
 }

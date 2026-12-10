@@ -15,7 +15,7 @@ import {
 import { fileAfterReload, findFileNode } from './tree';
 import { highlightLines, type SyntaxToken } from './highlight';
 import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
-import type { Branch_Serialize, DiffMode, DiffSpec_Deserialize, FileContent, FileDiff_Serialize, Repo, TreeNode_Serialize } from './bindings';
+import type { Branch, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './bindings';
 
 export type ViewMode = 'unified' | 'split';
 
@@ -33,7 +33,7 @@ export type Shown =
 // A file the reviewer opened recently, kept so going back to it paints at once and skips
 // re-highlighting when it hasn't changed. `tokens` stays unset until highlighting lands.
 type RecentFile =
-  | { view: 'diff'; diff: FileDiff_Serialize; lines: DiffLines; tokens?: [Tokens, Tokens] }
+  | { view: 'diff'; diff: FileDiff; lines: DiffLines; tokens?: [Tokens, Tokens] }
   | { view: 'file'; content: FileContent; lines: Lines; tokens?: Tokens };
 
 // Each one holds both sides of a file and their tokens, so only the last few stay.
@@ -42,7 +42,7 @@ const RECENT_FILES = 5;
 class ReviewState {
   repos = $state<Repo[]>([]);
   repoId = $state<string | null>(null);
-  branches = $state<Branch_Serialize[]>([]);
+  branches = $state<Branch[]>([]);
   branch = $state<string | null>(null);
   detachedHead = $state<string | null>(null);
   baseBranch = $state<string | null>(null);
@@ -51,7 +51,7 @@ class ReviewState {
   diffMode = $state<DiffMode>(settings.defaultDiffMode);
   view = $state<ViewMode>('unified');
 
-  tree = $state<TreeNode_Serialize[]>([]);
+  tree = $state<TreeNode[]>([]);
   selectedFile = $state<string | null>(null);
   // Null with no file selected. Raw: replaced whole, and large enough that proxying costs.
   shown = $state.raw<Shown | null>(null);
@@ -91,11 +91,10 @@ class ReviewState {
     return node?.type === 'file' ? (node.renamedFrom ?? null) : null;
   });
 
-  spec = $derived.by<DiffSpec_Deserialize | null>(() => {
+  spec = $derived.by<DiffSpec | null>(() => {
     if (!this.repoId || !this.branch) return null;
-    const spec: DiffSpec_Deserialize = { repoId: this.repoId, branch: this.branch, diffMode: this.diffMode };
-    if (this.diffMode === 'branch' && this.baseBranch) spec.baseBranch = this.baseBranch;
-    return spec;
+    const baseBranch = (this.diffMode === 'branch' && this.baseBranch) || null;
+    return { repoId: this.repoId, branch: this.branch, diffMode: this.diffMode, baseBranch };
   });
 
   async loadRepos() {
@@ -364,7 +363,7 @@ class ReviewState {
 
 export const reviewState = new ReviewState();
 
-async function readFile(spec: DiffSpec_Deserialize, path: string, view: 'diff' | 'file'): Promise<RecentFile> {
+async function readFile(spec: DiffSpec, path: string, view: 'diff' | 'file'): Promise<RecentFile> {
   if (view === 'diff') {
     const diff = await getFileDiff(spec, path);
     return { view, diff, lines: diffLines(diff.hunks) };

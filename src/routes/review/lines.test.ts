@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { diffLines, fileViewLines, type SplitRow } from './lines';
-import type { DiffHunk_Serialize, DiffLine_Serialize } from './bindings';
+import type { DiffHunk, DiffLine } from './bindings';
 
-const ctx = (oldNo: number, newNo: number, content = 'ctx'): DiffLine_Serialize => ({ kind: 'context', oldNo, newNo, content });
-const del = (oldNo: number, content = 'del'): DiffLine_Serialize => ({ kind: 'del', oldNo, newNo: null, content });
-const add = (newNo: number, content = 'add'): DiffLine_Serialize => ({ kind: 'add', oldNo: null, newNo, content });
+const ctx = (oldNo: number, newNo: number, content = 'ctx'): DiffLine => ({ kind: 'context', oldNo, newNo, content });
+const del = (oldNo: number, content = 'del'): DiffLine => ({ kind: 'del', oldNo, newNo: null, content });
+const add = (newNo: number, content = 'add'): DiffLine => ({ kind: 'add', oldNo: null, newNo, content });
 
-const hunk = (lines: DiffLine_Serialize[], header = '@@'): DiffHunk_Serialize => ({ header, lines });
+const hunk = (lines: DiffLine[], header = '@@'): DiffHunk => ({ header, lines });
 
 const NONE = new Set<number>();
 
 /** The line rows of Split view, without the hunk headers. */
-const pairs = (hunks: DiffHunk_Serialize[]) =>
+const pairs = (hunks: DiffHunk[]) =>
   diffLines(hunks)
     .splitRows(NONE)
     .filter((r): r is SplitRow & { kind: 'row' } => r.kind === 'row');

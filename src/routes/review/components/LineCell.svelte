@@ -1,12 +1,12 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import Icon from "$lib/components/Icon.svelte";
-  import type { DiffLine_Serialize } from "../bindings";
+  import type { DiffLine } from "../bindings";
 
   const PREFIX = { add: "+", del: "−", context: "" };
 
   interface Props {
-    kind?: DiffLine_Serialize["kind"];
+    kind?: DiffLine["kind"];
     /** The gutter's line-number columns: old and new in Unified view and File View (which
      *  leaves old empty so its code lines up with a diff's), one per side in Split view. */
     numbers: (number | null)[];

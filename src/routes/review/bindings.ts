@@ -17,9 +17,9 @@ export const commands = {
 	 * folder on disk is left alone.
 	 */
 	removeRepo: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_repo", { id }, options),
-	listBranches: (repoId: string, options?: InvokeOptions) => __TAURI_INVOKE<BranchList_Serialize>("list_branches", { repoId }, options),
-	getFileTree: (spec: DiffSpec_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<TreeNode_Serialize[]>("get_file_tree", { spec }, options),
-	getFileDiff: (spec: DiffSpec_Deserialize, path: string, options?: InvokeOptions) => __TAURI_INVOKE<FileDiff_Serialize>("get_file_diff", { spec, path }, options),
+	listBranches: (repoId: string, options?: InvokeOptions) => __TAURI_INVOKE<BranchList>("list_branches", { repoId }, options),
+	getFileTree: (spec: DiffSpec, options?: InvokeOptions) => __TAURI_INVOKE<TreeNode[]>("get_file_tree", { spec }, options),
+	getFileDiff: (spec: DiffSpec, path: string, options?: InvokeOptions) => __TAURI_INVOKE<FileDiff>("get_file_diff", { spec, path }, options),
 	/**
 	 * Reads a file the way File View shows it: the worktree copy, never the index or
 	 * HEAD, because the `path:L12` handed to a CLI agent is resolved against the
@@ -66,49 +66,7 @@ export const tauriEvents = {
 };
 
 /* Types */
-export type Branch = Branch_Serialize | Branch_Deserialize;
-
-/**
- *  What `list_branches` hands back: the branches, plus what HEAD is doing when it is
- *  not on any of them. ADR 0010 makes the topbar a read-only indicator of what is
- *  checked out, so it has to be able to say "no branch" rather than name one.
- */
-export type BranchList = BranchList_Serialize | BranchList_Deserialize;
-
-/**
- *  What `list_branches` hands back: the branches, plus what HEAD is doing when it is
- *  not on any of them. ADR 0010 makes the topbar a read-only indicator of what is
- *  checked out, so it has to be able to say "no branch" rather than name one.
- */
-export type BranchList_Deserialize = {
-	branches: Branch_Deserialize[],
-	/**  Short commit id when HEAD is detached, `None` when it is on a branch. */
-	detachedHead?: string | null,
-};
-
-/**
- *  What `list_branches` hands back: the branches, plus what HEAD is doing when it is
- *  not on any of them. ADR 0010 makes the topbar a read-only indicator of what is
- *  checked out, so it has to be able to say "no branch" rather than name one.
- */
-export type BranchList_Serialize = {
-	branches: Branch_Serialize[],
-	/**  Short commit id when HEAD is detached, `None` when it is on a branch. */
-	detachedHead: string | null,
-};
-
-export type Branch_Deserialize = {
-	name: string,
-	isCurrent: boolean,
-	/**
-	 *  Commits this branch has that its upstream does not, or `None` when there is no
-	 *  upstream to count against -- which is not the same as being in sync.
-	 */
-	ahead?: number | null,
-	behind?: number | null,
-};
-
-export type Branch_Serialize = {
+export type Branch = {
 	name: string,
 	isCurrent: boolean,
 	/**
@@ -119,33 +77,28 @@ export type Branch_Serialize = {
 	behind: number | null,
 };
 
+/**
+ *  What `list_branches` hands back: the branches, plus what HEAD is doing when it is
+ *  not on any of them. ADR 0010 makes the topbar a read-only indicator of what is
+ *  checked out, so it has to be able to say "no branch" rather than name one.
+ */
+export type BranchList = {
+	branches: Branch[],
+	/**  Short commit id when HEAD is detached, `None` when it is on a branch. */
+	detachedHead: string | null,
+};
+
 export type Changes = {
 	add: number,
 	del: number,
 };
 
-export type DiffHunk = DiffHunk_Serialize | DiffHunk_Deserialize;
-
-export type DiffHunk_Deserialize = {
+export type DiffHunk = {
 	header: string,
-	lines: DiffLine_Deserialize[],
+	lines: DiffLine[],
 };
 
-export type DiffHunk_Serialize = {
-	header: string,
-	lines: DiffLine_Serialize[],
-};
-
-export type DiffLine = DiffLine_Serialize | DiffLine_Deserialize;
-
-export type DiffLine_Deserialize = {
-	kind: LineKind,
-	oldNo?: number | null,
-	newNo?: number | null,
-	content: string,
-};
-
-export type DiffLine_Serialize = {
+export type DiffLine = {
 	kind: LineKind,
 	oldNo: number | null,
 	newNo: number | null,
@@ -154,16 +107,7 @@ export type DiffLine_Serialize = {
 
 export type DiffMode = "unstaged" | "staged" | "branch";
 
-export type DiffSpec = DiffSpec_Serialize | DiffSpec_Deserialize;
-
-export type DiffSpec_Deserialize = {
-	repoId: string,
-	branch: string,
-	diffMode: DiffMode,
-	baseBranch?: string | null,
-};
-
-export type DiffSpec_Serialize = {
+export type DiffSpec = {
 	repoId: string,
 	branch: string,
 	diffMode: DiffMode,
@@ -184,26 +128,8 @@ export type FileContent = {
 	binary: boolean,
 };
 
-export type FileDiff = FileDiff_Serialize | FileDiff_Deserialize;
-
-export type FileDiff_Deserialize = {
-	hunks: DiffHunk_Deserialize[],
-	/**
-	 *  A file neither side can decode as UTF-8, so there are no lines to diff and the
-	 *  diff view says so rather than showing an empty diff for a file that did change.
-	 */
-	binary: boolean,
-	/**
-	 *  Both sides in full, which the frontend highlights whole: a hunk that starts
-	 *  inside a block comment or string can't be highlighted from its own lines alone.
-	 *  Empty when `binary`.
-	 */
-	oldText: string,
-	newText: string,
-};
-
-export type FileDiff_Serialize = {
-	hunks: DiffHunk_Serialize[],
+export type FileDiff = {
+	hunks: DiffHunk[],
 	/**
 	 *  A file neither side can decode as UTF-8, so there are no lines to diff and the
 	 *  diff view says so rather than showing an empty diff for a file that did change.
@@ -228,16 +154,7 @@ export type Repo = {
 	defaultBranch: string,
 };
 
-export type TreeNode = TreeNode_Serialize | TreeNode_Deserialize;
-
-export type TreeNode_Deserialize = { type: "dir"; name: string; path: string; children: TreeNode_Deserialize[] } | { type: "file"; name: string; path: string; changes?: Changes | null; 
-/**
- *  Where this file used to be, when it was renamed into `path`. The old path is
- *  not a node of its own -- the file moved, it wasn't deleted and recreated.
- */
-renamedFrom?: string | null };
-
-export type TreeNode_Serialize = { type: "dir"; name: string; path: string; children: TreeNode_Serialize[] } | { type: "file"; name: string; path: string; changes: Changes | null; 
+export type TreeNode = { type: "dir"; name: string; path: string; children: TreeNode[] } | { type: "file"; name: string; path: string; changes: Changes | null; 
 /**
  *  Where this file used to be, when it was renamed into `path`. The old path is
  *  not a node of its own -- the file moved, it wasn't deleted and recreated.
