@@ -93,8 +93,9 @@ class ReviewState {
 
   spec = $derived.by<DiffSpec | null>(() => {
     if (!this.repoId || !this.branch) return null;
-    const baseBranch = (this.diffMode === 'branch' && this.baseBranch) || null;
-    return { repoId: this.repoId, branch: this.branch, diffMode: this.diffMode, baseBranch };
+    const spec: DiffSpec = { repoId: this.repoId, branch: this.branch, diffMode: this.diffMode };
+    if (this.diffMode === 'branch' && this.baseBranch) spec.baseBranch = this.baseBranch;
+    return spec;
   });
 
   async loadRepos() {
@@ -170,7 +171,7 @@ class ReviewState {
       const { branches, detachedHead } = await listBranches(id);
       if (seq !== this.#branchSeq) return;
       this.branches = branches;
-      this.detachedHead = detachedHead;
+      this.detachedHead = detachedHead ?? null;
       // The branch under review is whichever one is checked out (docs/adr/0010).
       // A detached HEAD has none, and falling back to some other branch would label the
       // topbar with a branch the reviewer isn't on — exactly what that ADR rules out.
@@ -347,7 +348,7 @@ class ReviewState {
       const { branches, detachedHead } = await listBranches(id);
       if (seq !== this.#branchSeq) return;
       this.branches = branches;
-      this.detachedHead = detachedHead;
+      this.detachedHead = detachedHead ?? null;
       this.branch = branches.find((b) => b.isCurrent)?.name ?? null;
       // Checking out the Base Branch itself leaves nothing branch-specific to compare,
       // so fall back to the Repo's default branch when that is a different one.

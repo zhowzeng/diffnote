@@ -1,14 +1,6 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-/// `Option<T>` as the frontend sees it: always present, `null` when `None`.
-///
-/// Spelled through this alias because specta spots a declared `Option` by its syntax, and
-/// then splits the type into `_Serialize` and `_Deserialize` shapes because serde also
-/// accepts the key missing on the way in. Through the alias every IPC type keeps one
-/// exact shape and one name (docs/adr/0019); what the frontend sends includes the key.
-pub type Nullable<T> = Option<T>;
-
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Repo {
@@ -26,8 +18,8 @@ pub struct Branch {
     pub is_current: bool,
     /// Commits this branch has that its upstream does not, or `None` when there is no
     /// upstream to count against -- which is not the same as being in sync.
-    pub ahead: Nullable<u32>,
-    pub behind: Nullable<u32>,
+    pub ahead: Option<u32>,
+    pub behind: Option<u32>,
 }
 
 /// What `list_branches` hands back: the branches, plus what HEAD is doing when it is
@@ -38,7 +30,7 @@ pub struct Branch {
 pub struct BranchList {
     pub branches: Vec<Branch>,
     /// Short commit id when HEAD is detached, `None` when it is on a branch.
-    pub detached_head: Nullable<String>,
+    pub detached_head: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Type)]
@@ -55,7 +47,7 @@ pub struct DiffSpec {
     pub repo_id: String,
     pub branch: String,
     pub diff_mode: DiffMode,
-    pub base_branch: Nullable<String>,
+    pub base_branch: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Type)]
@@ -78,10 +70,10 @@ pub enum TreeNode {
     File {
         name: String,
         path: String,
-        changes: Nullable<Changes>,
+        changes: Option<Changes>,
         /// Where this file used to be, when it was renamed into `path`. The old path is
         /// not a node of its own -- the file moved, it wasn't deleted and recreated.
-        renamed_from: Nullable<String>,
+        renamed_from: Option<String>,
     },
 }
 
@@ -97,8 +89,8 @@ pub enum LineKind {
 #[serde(rename_all = "camelCase")]
 pub struct DiffLine {
     pub kind: LineKind,
-    pub old_no: Nullable<u32>,
-    pub new_no: Nullable<u32>,
+    pub old_no: Option<u32>,
+    pub new_no: Option<u32>,
     pub content: String,
 }
 

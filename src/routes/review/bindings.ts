@@ -73,8 +73,8 @@ export type Branch = {
 	 *  Commits this branch has that its upstream does not, or `None` when there is no
 	 *  upstream to count against -- which is not the same as being in sync.
 	 */
-	ahead: number | null,
-	behind: number | null,
+	ahead?: number | null,
+	behind?: number | null,
 };
 
 /**
@@ -85,7 +85,7 @@ export type Branch = {
 export type BranchList = {
 	branches: Branch[],
 	/**  Short commit id when HEAD is detached, `None` when it is on a branch. */
-	detachedHead: string | null,
+	detachedHead?: string | null,
 };
 
 export type Changes = {
@@ -100,8 +100,8 @@ export type DiffHunk = {
 
 export type DiffLine = {
 	kind: LineKind,
-	oldNo: number | null,
-	newNo: number | null,
+	oldNo?: number | null,
+	newNo?: number | null,
 	content: string,
 };
 
@@ -111,7 +111,7 @@ export type DiffSpec = {
 	repoId: string,
 	branch: string,
 	diffMode: DiffMode,
-	baseBranch: string | null,
+	baseBranch?: string | null,
 };
 
 export type FetchResult = {
@@ -154,12 +154,12 @@ export type Repo = {
 	defaultBranch: string,
 };
 
-export type TreeNode = { type: "dir"; name: string; path: string; children: TreeNode[] } | { type: "file"; name: string; path: string; changes: Changes | null; 
+export type TreeNode = { type: "dir"; name: string; path: string; children: TreeNode[] } | { type: "file"; name: string; path: string; changes?: Changes | null; 
 /**
  *  Where this file used to be, when it was renamed into `path`. The old path is
  *  not a node of its own -- the file moved, it wasn't deleted and recreated.
  */
-renamedFrom: string | null };
+renamedFrom?: string | null };
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

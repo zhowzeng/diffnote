@@ -327,7 +327,7 @@
           {:else}
             <LineCell
               kind={row.line.kind}
-              numbers={[row.line.oldNo, row.line.newNo]}
+              numbers={[row.line.oldNo ?? null, row.line.newNo ?? null]}
               index={row.idx}
               commentable={diff.canStart(row.idx)}
               selected={draft.includes(row.idx)}

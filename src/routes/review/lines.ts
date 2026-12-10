@@ -95,7 +95,7 @@ export function diffLines(hunks: DiffHunk[]): DiffLines {
     // A Draft can sweep over del lines, but it can't start on one (canStart), so
     // there is always a new-side number and the range can't come out reversed.
     anchorFor(lo, hi) {
-      const covered = flat.slice(lo, hi + 1).filter((f) => f.line.newNo !== null);
+      const covered = flat.slice(lo, hi + 1).filter((f) => typeof f.line.newNo === 'number');
       const lineStart = covered[0]?.line.newNo ?? 0;
       const last = covered[covered.length - 1]?.line.newNo ?? lineStart;
       return {
@@ -156,8 +156,8 @@ function pairLines(lines: FlatLine[]): { left: SplitCell; right: SplitCell }[] {
     const { line, idx } = lines[i];
     if (line.kind === 'context') {
       result.push({
-        left: { kind: 'context', no: line.oldNo, text: line.content, idx },
-        right: { kind: 'context', no: line.newNo, text: line.content, idx, commentable: true },
+        left: { kind: 'context', no: line.oldNo ?? null, text: line.content, idx },
+        right: { kind: 'context', no: line.newNo ?? null, text: line.content, idx, commentable: true },
       });
       i++;
       continue;
@@ -170,8 +170,8 @@ function pairLines(lines: FlatLine[]): { left: SplitCell; right: SplitCell }[] {
       const d = dels[j];
       const a = adds[j];
       result.push({
-        left: d ? { kind: 'del', no: d.line.oldNo, text: d.line.content, idx: d.idx } : null,
-        right: a ? { kind: 'add', no: a.line.newNo, text: a.line.content, idx: a.idx, commentable: true } : null,
+        left: d ? { kind: 'del', no: d.line.oldNo ?? null, text: d.line.content, idx: d.idx } : null,
+        right: a ? { kind: 'add', no: a.line.newNo ?? null, text: a.line.content, idx: a.idx, commentable: true } : null,
       });
     }
   }
