@@ -33,11 +33,11 @@ A single note the reviewer leaves anchored to a line or line range — either a 
 _Avoid_: Comment thread, thread, reply
 
 **Draft**:
-A range of lines the reviewer has picked out, with the text they're writing for it, not yet submitted. It exists only against the lines on screen, so it's gone once they change. Submitting it either turns it into a Comment (Add to Queue) or sends it straight to the clipboard (Copy Now). Picking lines that already carry a Comment opens that Comment for editing in place, not a Draft.
+A range of lines the reviewer has picked out, with the text they're writing for it, not yet submitted. It exists only against the lines on screen, so it's gone once they change. Revealing hidden lines around the hunks doesn't change the lines on screen, only adds to them, so the Draft stays on its lines. Submitting it either turns it into a Comment (Add to Queue) or sends it straight to the clipboard (Copy Now). Picking lines that already carry a Comment opens that Comment for editing in place, not a Draft.
 _Avoid_: Thread, selection, reply
 
 **Context line**:
-A git diff term (unchanged line shown for surrounding context) — general to diffs, not a Diffnote-specific concept. Not `Comment Queue`.
+A git diff term (unchanged line shown for surrounding context) — general to diffs, not a Diffnote-specific concept. Not `Comment Queue`. The unchanged lines the reviewer reveals outside the hunks are context lines too, commented on the same way.
 
 **File View**:
 Viewing a file's complete current (worktree) content, with no diff highlighting — separate from the diff view shown for changed files. A file with no changes opens here instead of the diff view. Comments can be left here too, anchored to the file's own (worktree) line numbers.
