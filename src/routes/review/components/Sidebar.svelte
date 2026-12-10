@@ -143,7 +143,7 @@
       <EmptyState size="sm" icon="search-x" title="找不到符合的檔案" hint={`沒有檔案名稱包含「${fileFilter.trim()}」`} />
     {:else}
       {#key tree}
-        <FileTree tree={shownTree} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={allDirPaths(changedTree)} />
+        <FileTree tree={shownTree} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={allDirPaths(changedTree)} filtering={!!fileFilter.trim()} />
       {/key}
     {/if}
   </div>

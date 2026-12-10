@@ -1,6 +1,7 @@
 <script>
   import { untrack } from 'svelte';
   import FileTreeRow from './FileTreeRow.svelte';
+  import { allDirPaths } from '../tree';
 
 
   /**
@@ -9,25 +10,31 @@
    * @property {string} [selected]
    * @property {(path: string) => void} onSelect
    * @property {string[]} [defaultExpanded]
+   * @property {boolean} [filtering]
    */
 
   /** @type {Props} */
-  let { tree, selected, onSelect, defaultExpanded } = $props();
+  let { tree, selected, onSelect, defaultExpanded, filtering = false } = $props();
 
   let expanded = $state(
     untrack(() => new Set(defaultExpanded || tree.filter((n) => n.type === 'dir').map((n) => n.path)))
   );
+  // A filter opens every folder left holding a match, afresh on each keystroke, and keeps
+  // its own set so clearing it returns the reviewer's `expanded` untouched.
+  let filterExpanded = $derived(new Set(allDirPaths(tree)));
+  let shownExpanded = $derived(filtering ? filterExpanded : expanded);
 
   /** @param {string} path */
   function onToggle(path) {
-    const next = new Set(expanded);
+    const next = new Set(shownExpanded);
     next.has(path) ? next.delete(path) : next.add(path);
-    expanded = next;
+    if (filtering) filterExpanded = next;
+    else expanded = next;
   }
 </script>
 
 <div style="font-family:var(--font-sans)">
   {#each tree as node (node.path)}
-    <FileTreeRow {node} depth={0} {expanded} {onToggle} {selected} {onSelect} />
+    <FileTreeRow {node} depth={0} expanded={shownExpanded} {onToggle} {selected} {onSelect} />
   {/each}
 </div>
