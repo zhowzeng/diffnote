@@ -15,12 +15,18 @@
   import { diffLines, type DiffLines, type GapRow, type SplitCell, type SplitRow, type UnifiedRow } from "../lines";
   import type { SyntaxToken } from "../highlight";
   import type { Shown, ViewMode } from "../state.svelte";
-  import type { DiffLine } from "../ipc";
+  import type { DiffLine, DiffMode } from "../ipc";
 
   const VIEW_MODES = [
     { value: "unified", label: "Unified" },
     { value: "split", label: "Split" },
   ];
+
+  const NO_CHANGES: Record<DiffMode, { title: string; hint: string }> = {
+    unstaged: { title: "目前沒有 unstaged 變更", hint: "Working tree 和 index 一致。修改檔案後再回來，或切換到 Staged、Branch 模式。" },
+    staged: { title: "目前沒有 staged 變更", hint: "Index 和 HEAD 一致。用 git add stage 要 review 的變更後再回來。" },
+    branch: { title: "這個分支目前沒有變更", hint: "Working tree 和 Base Branch 沒有差異。建立新的變更，或切換到其他分支後再回來。" },
+  };
 
   interface Props {
     repoId: string | null;
@@ -34,6 +40,7 @@
     loading: boolean;
     noRepos: boolean;
     hasChanges: boolean;
+    diffMode: DiffMode;
     lineWrap: boolean;
     detachedHead: string | null;
     /** Branch mode with the Base Branch itself checked out: nothing branch-specific to
@@ -53,6 +60,7 @@
     loading,
     noRepos,
     hasChanges,
+    diffMode,
     lineWrap,
     detachedHead,
     branchIsBase,
@@ -289,7 +297,7 @@
   </main>
 {:else if !selectedFile && !hasChanges}
   <main class="diff-panel diff-panel-empty">
-    <EmptyState size="md" icon="git-compare" title="這個分支目前沒有變更" hint="切換到有 commit 差異的分支，或建立新的變更後再回來查看。" />
+    <EmptyState size="md" icon="git-compare" title={NO_CHANGES[diffMode].title} hint={NO_CHANGES[diffMode].hint} />
   </main>
 {:else if !selectedFile || !shown}
   <main class="diff-panel diff-panel-empty">

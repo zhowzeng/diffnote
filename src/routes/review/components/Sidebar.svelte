@@ -14,6 +14,12 @@
     { value: "staged", label: "Staged" },
   ];
 
+  const NO_DIFF: Record<DiffMode, { title: string; hint: string }> = {
+    unstaged: { title: "沒有 unstaged 變更", hint: "Working tree 和 index 一致。切換到 Staged 或 Branch 模式，或勾選「顯示所有檔案」瀏覽整個專案。" },
+    staged: { title: "沒有 staged 變更", hint: "Index 和 HEAD 一致。先 git add 要 review 的變更，或勾選「顯示所有檔案」瀏覽整個專案。" },
+    branch: { title: "此分支沒有變更", hint: "Working tree 和 Base Branch 沒有差異。切換到有變更的分支，或勾選「顯示所有檔案」瀏覽整個專案。" },
+  };
+
   interface Props {
     tree: TreeNode[];
     /** The changed-file subtree, so the "no diff" state and the default expansion agree
@@ -138,7 +144,7 @@
         hint={`目前停在 ${detachedHead}。Diffnote review 的是已 checkout 的分支，先 checkout 一個分支再回來。`}
       />
     {:else if emptyState === "no-diff"}
-      <EmptyState size="sm" icon="git-compare" title="此分支沒有變更" hint="切換到有變更的分支，或勾選「顯示所有檔案」瀏覽整個專案。" />
+      <EmptyState size="sm" icon="git-compare" title={NO_DIFF[diffMode].title} hint={NO_DIFF[diffMode].hint} />
     {:else if emptyState === "no-match"}
       <EmptyState size="sm" icon="search-x" title="找不到符合的檔案" hint={`沒有檔案名稱包含「${fileFilter.trim()}」`} />
     {:else}

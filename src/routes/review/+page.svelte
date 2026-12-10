@@ -167,6 +167,7 @@
       loading={loadingFiles}
       {noRepos}
       hasChanges={changedTree.length > 0}
+      diffMode={reviewState.diffMode}
       lineWrap={settings.lineWrap}
       detachedHead={reviewState.detachedHead}
       branchIsBase={reviewState.diffMode === "branch" && reviewState.branch === reviewState.baseBranch}
