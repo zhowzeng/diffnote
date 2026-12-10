@@ -238,10 +238,13 @@ class ReviewState {
       else this.#clearSelection();
     } catch (e) {
       if (seq !== this.#treeSeq) return;
-      // Whatever tree was showing belongs to another Diff Mode, Base Branch or an older read.
-      this.tree = [];
-      this.treeError = String(e);
-      this.#clearSelection();
+      // A failed Refresh keeps the file being read and its Draft. Otherwise whatever tree
+      // was showing belongs to another Diff Mode or Base Branch, and the selection is
+      // already gone.
+      if (!keepSelection || this.tree.length === 0) {
+        this.tree = [];
+        this.treeError = String(e);
+      }
       toast(`載入變更檔案清單失敗：${e}`, { variant: 'danger' });
     } finally {
       if (seq === this.#treeSeq) this.loadingTree = false;
