@@ -432,9 +432,10 @@
     animation: z-fade-in var(--dur-base) ease-out;
   }
 
-  /* Room for the last lines to scroll clear of QueueFab, which floats over the panel's
-     bottom-right corner. Split view pads its grid instead, so its scrollbar strip still
-     reaches the panel's bottom edge. */
+  /* Room for the last lines to scroll clear of QueueFab, which is fixed to the window's
+     bottom-right corner, over this panel: 76px is its `bottom` (24px) plus its height
+     (52px), so change them together. Split view pads its grid instead, so its scrollbar
+     strip still reaches the panel's bottom edge. */
   .diff-body:not(.split),
   .split-grid {
     padding-bottom: 76px;
