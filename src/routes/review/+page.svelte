@@ -192,7 +192,11 @@
     onSelect={selectFile}
     onClose={() => (paletteOpen = false)}
   />
-  <QueueFab count={queueItems.length} open={commentQueue.open} onclick={() => (commentQueue.open = !commentQueue.open)} />
+  <!-- Hidden while the drawer is open: there it would float over the diff, and the
+       drawer's own close button does its job. -->
+  {#if !commentQueue.open}
+    <QueueFab count={queueItems.length} onclick={() => (commentQueue.open = true)} />
+  {/if}
   <SettingsModal open={settingsOpen} onClose={() => (settingsOpen = false)} {settings} onChange={updateSettings} />
 
   <Modal open={removeTarget !== null} onClose={() => (removeTarget = null)} title="移除 repo？" width={400}>
