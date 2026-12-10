@@ -145,11 +145,13 @@
       />
     {:else if emptyState === "no-diff"}
       <EmptyState size="sm" icon="git-compare" title={NO_DIFF[diffMode].title} hint={NO_DIFF[diffMode].hint} />
-    {:else if emptyState === "no-match"}
-      <EmptyState size="sm" icon="search-x" title="找不到符合的檔案" hint={`沒有檔案名稱包含「${fileFilter.trim()}」`} />
     {:else}
+      <!-- FileTree stays mounted through no-match so the reviewer's expanded folders survive it. -->
+      {#if emptyState === "no-match"}
+        <EmptyState size="sm" icon="search-x" title="找不到符合的檔案" hint={`沒有檔案名稱包含「${fileFilter.trim()}」`} />
+      {/if}
       {#key tree}
-        <FileTree tree={shownTree} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={allDirPaths(changedTree)} />
+        <FileTree tree={shownTree} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={allDirPaths(changedTree)} filtering={!!fileFilter.trim()} />
       {/key}
     {/if}
   </div>
