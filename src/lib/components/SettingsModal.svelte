@@ -70,7 +70,7 @@
   </div>
 
   <div class="section last">
-    <div class="section-title">Copy to Agent</div>
+    <div class="section-title">複製給 Agent</div>
     <div class="row">
       <span class="row-label">加上 prefix prompt</span>
       <Switch checked={settings.usePrefixPrompt} onchange={(v) => onChange({ usePrefixPrompt: v })} />
