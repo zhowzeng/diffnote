@@ -16,9 +16,9 @@ TypeScript shape can only cover both by widening: every `Option` field reads as 
 Rust always sends the key. The frontend treats a missing value and `null` alike (`?? null`, a
 `typeof` check), never `=== null` alone.
 
-`api.ts` re-exports the generated commands: it stays the module the state tests mock (ADR 0016). A
-failed command still rejects its promise, as a plain `invoke` did (tauri-specta's default error
-handling).
+The frontend reaches Rust only through `bindings.ts`, for the commands and the types alike; there is
+no hand-written wrapper in between. The state tests mock its `commands` (ADR 0016). A failed command
+still rejects its promise, as a plain `invoke` did (tauri-specta's default error handling).
 
 tauri-specta and specta are release candidates, pinned with `=`; tauri-specta needs Tauri 2.13 or
 newer, which is why that upgrade came with it.
@@ -28,12 +28,14 @@ newer, which is why that upgrade came with it.
 - **Keep hand-writing `types.ts` and the `invoke` calls**: rejected. Each IPC change had to be made
   twice, and nothing noticed when the two disagreed.
 - **ts-rs, types only**: rejected. It fixes the types but leaves each command's name, arguments and
-  return type as unchecked strings and generics in `api.ts`.
+  return type as unchecked strings and generics in a hand-written `api.ts`.
 - **specta's default phased mode**: rejected. It is exact, but splits every type with an `Option` field
   into `TreeNode_Serialize` and `TreeNode_Deserialize`, so only some types carry a suffix, and the plain
   name that remains is the union of both, as loose as the unified shape.
 - **Alias the split types back to plain names in a frontend `types.ts`**: rejected. A second mapping
   to keep, and a name in the frontend stops matching the one in `bindings.ts`.
+- **Keep `api.ts` re-exporting the commands**: rejected. It added nothing the generated `commands`
+  lacked, and split the imports: functions from `api.ts`, types from `bindings.ts`.
 - **Hide `Option` from specta behind a type alias**, to get one exact shape: rejected. It works only
   because specta recognises `Option` by its syntax, which is an implementation detail of a release
   candidate.

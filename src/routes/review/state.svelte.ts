@@ -1,17 +1,8 @@
 import { settings } from '$lib/settings/state.svelte';
 import { toast } from '$lib/toast/state.svelte';
 import { commentQueue } from './comment-queue.svelte';
-import {
-  addRepo as addRepoCommand,
-  fetchRemote,
-  getFileContent,
-  getFileDiff,
-  getFileTree,
-  listBranches,
-  listRepos,
-  pickRepoFolder,
-  removeRepo as removeRepoCommand,
-} from './api';
+import { open } from '@tauri-apps/plugin-dialog';
+import { commands } from './bindings';
 import { fileAfterReload, findFileNode } from './tree';
 import { highlightLines, type SyntaxToken } from './highlight';
 import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
@@ -101,7 +92,7 @@ class ReviewState {
   async loadRepos() {
     this.loadingRepos = true;
     try {
-      this.repos = await listRepos();
+      this.repos = await commands.listRepos();
       if (this.repos.length) await this.selectRepo(this.repos[0].id);
     } catch (e) {
       toast(`載入 repo 清單失敗：${e}`, { variant: 'danger' });
@@ -120,7 +111,7 @@ class ReviewState {
     }
     if (!path) return;
     try {
-      const repo = await addRepoCommand(path);
+      const repo = await commands.addRepo(path);
       if (!this.repos.some((r) => r.id === repo.id)) this.repos = [...this.repos, repo];
       await this.selectRepo(repo.id);
     } catch (e) {
@@ -132,7 +123,7 @@ class ReviewState {
   // it (docs/adr/0009); the caller is the one that warns about unsent comments.
   async removeRepo(id: string) {
     try {
-      await removeRepoCommand(id);
+      await commands.removeRepo(id);
     } catch (e) {
       toast(`移除 repo 失敗：${e}`, { variant: 'danger' });
       return;
@@ -168,7 +159,7 @@ class ReviewState {
     const seq = ++this.#branchSeq;
     this.loadingBranches = true;
     try {
-      const { branches, detachedHead } = await listBranches(id);
+      const { branches, detachedHead } = await commands.listBranches(id);
       if (seq !== this.#branchSeq) return;
       this.branches = branches;
       this.detachedHead = detachedHead ?? null;
@@ -229,7 +220,7 @@ class ReviewState {
     if (!keepSelection) this.#clearSelection();
     this.loadingTree = true;
     try {
-      const tree = await getFileTree(spec);
+      const tree = await commands.getFileTree(spec);
       if (seq !== this.#treeSeq) return;
       this.tree = tree;
       const path = fileAfterReload(tree, previous);
@@ -324,7 +315,7 @@ class ReviewState {
     if (!this.repoId || this.fetching) return;
     this.fetching = true;
     try {
-      const result = await fetchRemote(this.repoId);
+      const result = await commands.fetchRemote(this.repoId);
       if (!result.success) {
         toast(result.message, { variant: 'danger' });
         return;
@@ -345,7 +336,7 @@ class ReviewState {
     if (!id) return;
     const seq = ++this.#branchSeq;
     try {
-      const { branches, detachedHead } = await listBranches(id);
+      const { branches, detachedHead } = await commands.listBranches(id);
       if (seq !== this.#branchSeq) return;
       this.branches = branches;
       this.detachedHead = detachedHead ?? null;
@@ -364,12 +355,18 @@ class ReviewState {
 
 export const reviewState = new ReviewState();
 
+/** Native folder picker. Resolves to null when the reviewer cancels. */
+async function pickRepoFolder() {
+  const picked = await open({ directory: true, multiple: false, title: 'Add repo' });
+  return typeof picked === 'string' ? picked : null;
+}
+
 async function readFile(spec: DiffSpec, path: string, view: 'diff' | 'file'): Promise<RecentFile> {
   if (view === 'diff') {
-    const diff = await getFileDiff(spec, path);
+    const diff = await commands.getFileDiff(spec, path);
     return { view, diff, lines: diffLines(diff.hunks) };
   }
-  const content = await getFileContent(spec.repoId, path);
+  const content = await commands.getFileContent(spec.repoId, path);
   return { view, content, lines: fileViewLines(content.lines) };
 }
 

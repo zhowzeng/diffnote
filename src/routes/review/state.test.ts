@@ -12,16 +12,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BranchList, FileContent, FileDiff, TreeNode } from './bindings';
 
-vi.mock('./api', () => ({
-  listRepos: vi.fn(),
-  addRepo: vi.fn(),
-  removeRepo: vi.fn(),
-  pickRepoFolder: vi.fn(),
-  listBranches: vi.fn(),
-  getFileTree: vi.fn(),
-  getFileDiff: vi.fn(),
-  getFileContent: vi.fn(),
-  fetchRemote: vi.fn(),
+vi.mock('./bindings', () => ({
+  commands: {
+    listRepos: vi.fn(),
+    addRepo: vi.fn(),
+    removeRepo: vi.fn(),
+    listBranches: vi.fn(),
+    getFileTree: vi.fn(),
+    getFileDiff: vi.fn(),
+    getFileContent: vi.fn(),
+    fetchRemote: vi.fn(),
+  },
 }));
 
 vi.mock('$lib/toast/state.svelte', () => ({ toast: vi.fn() }));
@@ -29,17 +30,17 @@ vi.mock('$lib/toast/state.svelte', () => ({ toast: vi.fn() }));
 vi.mock('./highlight', () => ({ highlightLines: vi.fn(async () => null) }));
 
 type State = typeof import('./state.svelte').reviewState;
-type Api = { [K in keyof typeof import('./api')]: ReturnType<typeof vi.fn> };
+type Commands = { [K in keyof typeof import('./bindings').commands]: ReturnType<typeof vi.fn> };
 
 let reviewState: State;
-let api: Api;
+let commands: Commands;
 let toast: ReturnType<typeof vi.fn>;
 let highlightLines: ReturnType<typeof vi.fn>;
 
 beforeEach(async () => {
   vi.resetModules();
   vi.clearAllMocks();
-  api = (await import('./api')) as unknown as Api;
+  commands = (await import('./bindings')).commands as unknown as Commands;
   ({ toast } = (await import('$lib/toast/state.svelte')) as unknown as {
     toast: ReturnType<typeof vi.fn>;
   });
@@ -96,10 +97,10 @@ function diffTokens() {
 
 /** Gets to the state the guards matter in: a Repo open on its checked-out branch. */
 async function openRepo(id: string, tree: TreeNode[] = []) {
-  api.listBranches.mockResolvedValueOnce(branchList('main'));
-  api.getFileTree.mockResolvedValueOnce(tree);
-  api.getFileDiff.mockResolvedValue(diff('@@ initial @@'));
-  api.getFileContent.mockResolvedValue(content('initial'));
+  commands.listBranches.mockResolvedValueOnce(branchList('main'));
+  commands.getFileTree.mockResolvedValueOnce(tree);
+  commands.getFileDiff.mockResolvedValue(diff('@@ initial @@'));
+  commands.getFileContent.mockResolvedValue(content('initial'));
   await reviewState.selectRepo(id);
   vi.clearAllMocks();
 }
@@ -108,8 +109,8 @@ describe('branch load', () => {
   it('drops the branches of a Repo the reviewer has already left', async () => {
     const stale = deferred<BranchList>();
     const current = deferred<BranchList>();
-    api.listBranches.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
-    api.getFileTree.mockResolvedValue([]);
+    commands.listBranches.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
+    commands.getFileTree.mockResolvedValue([]);
 
     const left = reviewState.selectRepo('a');
     const stayed = reviewState.selectRepo('b');
@@ -132,8 +133,8 @@ describe('branch load', () => {
   it('says nothing about a Repo the reviewer has already left failing to load', async () => {
     const stale = deferred<BranchList>();
     const current = deferred<BranchList>();
-    api.listBranches.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
-    api.getFileTree.mockResolvedValue([]);
+    commands.listBranches.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
+    commands.getFileTree.mockResolvedValue([]);
 
     const left = reviewState.selectRepo('a');
     const stayed = reviewState.selectRepo('b');
@@ -156,7 +157,7 @@ describe('tree load', () => {
     await openRepo('a');
     const stale = deferred<TreeNode[]>();
     const current = deferred<TreeNode[]>();
-    api.getFileTree.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
+    commands.getFileTree.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
 
     const left = reviewState.reloadTree();
     const stayed = reviewState.setDiffMode('staged');
@@ -178,8 +179,8 @@ describe('tree load', () => {
   it('drops the tree of a Repo that was removed while it was loading', async () => {
     await openRepo('a');
     const stale = deferred<TreeNode[]>();
-    api.getFileTree.mockReturnValueOnce(stale.promise);
-    api.removeRepo.mockResolvedValue(undefined);
+    commands.getFileTree.mockReturnValueOnce(stale.promise);
+    commands.removeRepo.mockResolvedValue(undefined);
 
     const left = reviewState.reloadTree();
     await reviewState.removeRepo('a');
@@ -195,7 +196,7 @@ describe('tree load', () => {
     await openRepo('a');
     const stale = deferred<TreeNode[]>();
     const current = deferred<TreeNode[]>();
-    api.getFileTree.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
+    commands.getFileTree.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
 
     const left = reviewState.reloadTree();
     const stayed = reviewState.setDiffMode('staged');
@@ -213,13 +214,13 @@ describe('tree load', () => {
   it('drops a tree still loading when the reviewer switches Repo', async () => {
     await openRepo('a');
     const stale = deferred<TreeNode[]>();
-    api.getFileTree.mockReturnValueOnce(stale.promise);
+    commands.getFileTree.mockReturnValueOnce(stale.promise);
     const left = reviewState.reloadTree();
 
     // The Repo switched to is on a detached HEAD, so it has no branch under review and
     // loads no tree of its own (docs/adr/0010) — selectRepo moving the sequence
     // on the way in is the only thing keeping the old Repo's tree out.
-    api.listBranches.mockResolvedValueOnce({ branches: [], detachedHead: 'c0ffee' });
+    commands.listBranches.mockResolvedValueOnce({ branches: [], detachedHead: 'c0ffee' });
     await reviewState.selectRepo('b');
 
     stale.resolve([fileNode('stale.ts')]);
@@ -234,7 +235,7 @@ describe('file load', () => {
     await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
     const stale = deferred<FileDiff>();
     const current = deferred<FileDiff>();
-    api.getFileDiff.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
+    commands.getFileDiff.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
 
     const left = reviewState.selectFile('one.ts');
     const stayed = reviewState.selectFile('two.ts');
@@ -257,7 +258,7 @@ describe('file load', () => {
     await openRepo('a', [fileNode('one.ts', false), fileNode('two.ts', false)]);
     const stale = deferred<FileContent>();
     const current = deferred<FileContent>();
-    api.getFileContent.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
+    commands.getFileContent.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
 
     const left = reviewState.selectFile('one.ts');
     const stayed = reviewState.selectFile('two.ts');
@@ -280,7 +281,7 @@ describe('file load', () => {
     await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
     const stale = deferred<FileDiff>();
     const current = deferred<FileDiff>();
-    api.getFileDiff.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
+    commands.getFileDiff.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
 
     const left = reviewState.selectFile('one.ts');
     const stayed = reviewState.selectFile('two.ts');
@@ -299,7 +300,7 @@ describe('file load', () => {
     await openRepo('a', [fileNode('one.ts', false), fileNode('two.ts', false)]);
     const stale = deferred<FileContent>();
     const current = deferred<FileContent>();
-    api.getFileContent.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
+    commands.getFileContent.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
 
     const left = reviewState.selectFile('one.ts');
     const stayed = reviewState.selectFile('two.ts');
@@ -317,15 +318,15 @@ describe('file load', () => {
   it('drops a diff still loading when the file leaves the tree', async () => {
     await openRepo('a', [fileNode('one.ts')]);
     const stale = deferred<FileDiff>();
-    api.getFileDiff.mockReturnValueOnce(stale.promise);
+    commands.getFileDiff.mockReturnValueOnce(stale.promise);
     const left = reviewState.selectFile('one.ts');
 
     // The agent finished and one.ts no longer differs, so Refresh has nothing to keep
     // the reviewer on. Nothing selects a file on the way out, so the reload moving the
     // sequence itself is the only thing keeping the diff of a file that is gone from
     // landing on an empty selection.
-    api.listBranches.mockResolvedValueOnce(branchList('main'));
-    api.getFileTree.mockResolvedValueOnce([]);
+    commands.listBranches.mockResolvedValueOnce(branchList('main'));
+    commands.getFileTree.mockResolvedValueOnce([]);
     await reviewState.refresh();
 
     stale.resolve(diff('@@ stale @@'));
@@ -344,7 +345,7 @@ describe('recent files', () => {
     await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
     await reviewState.selectFile('two.ts');
     const reload = deferred<FileDiff>();
-    api.getFileDiff.mockReturnValueOnce(reload.promise);
+    commands.getFileDiff.mockReturnValueOnce(reload.promise);
 
     const back = reviewState.selectFile('one.ts');
 
@@ -360,7 +361,7 @@ describe('recent files', () => {
 
   it('keeps the colours of a diff that has not changed, instead of highlighting it again', async () => {
     await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
-    api.getFileDiff.mockResolvedValue(sides('old', 'new'));
+    commands.getFileDiff.mockResolvedValue(sides('old', 'new'));
     highlightLines.mockResolvedValue(tokens);
     await reviewState.selectFile('one.ts');
     await vi.waitFor(() => expect(diffTokens()[1]).toEqual(tokens));
@@ -368,7 +369,7 @@ describe('recent files', () => {
     highlightLines.mockClear();
 
     const reload = deferred<FileDiff>();
-    api.getFileDiff.mockReturnValueOnce(reload.promise);
+    commands.getFileDiff.mockReturnValueOnce(reload.promise);
     const back = reviewState.selectFile('one.ts');
 
     expect(diffTokens()).toEqual([tokens, tokens]);
@@ -385,7 +386,7 @@ describe('recent files', () => {
     await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
     const colours = deferred<typeof tokens>();
     highlightLines.mockReturnValueOnce(colours.promise);
-    api.getFileDiff.mockResolvedValueOnce(diff('@@ two @@'));
+    commands.getFileDiff.mockResolvedValueOnce(diff('@@ two @@'));
     await reviewState.selectFile('two.ts');
     await reviewState.selectFile('one.ts');
 
@@ -398,14 +399,14 @@ describe('recent files', () => {
 
   it('highlights a diff again once it has changed', async () => {
     await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
-    api.getFileDiff.mockResolvedValue(sides('old', 'new'));
+    commands.getFileDiff.mockResolvedValue(sides('old', 'new'));
     highlightLines.mockResolvedValue(tokens);
     await reviewState.selectFile('one.ts');
     await vi.waitFor(() => expect(diffTokens()[1]).toEqual(tokens));
     await reviewState.selectFile('two.ts');
     highlightLines.mockClear();
 
-    api.getFileDiff.mockResolvedValueOnce(sides('old', 'newer'));
+    commands.getFileDiff.mockResolvedValueOnce(sides('old', 'newer'));
     await reviewState.selectFile('one.ts');
 
     expect(highlightLines).toHaveBeenCalledWith('one.ts', 'newer');
@@ -416,7 +417,7 @@ describe('recent files', () => {
     await reviewState.selectFile('one.ts');
     await reviewState.selectFile('two.ts');
     const reload = deferred<FileContent>();
-    api.getFileContent.mockReturnValueOnce(reload.promise);
+    commands.getFileContent.mockReturnValueOnce(reload.promise);
 
     const back = reviewState.selectFile('one.ts');
 
@@ -432,7 +433,7 @@ describe('recent files', () => {
   it('drops what it kept for a file that fails to reload', async () => {
     await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
     await reviewState.selectFile('two.ts');
-    api.getFileDiff.mockRejectedValueOnce(new Error('one.ts is gone'));
+    commands.getFileDiff.mockRejectedValueOnce(new Error('one.ts is gone'));
 
     await reviewState.selectFile('one.ts');
 
@@ -442,12 +443,12 @@ describe('recent files', () => {
 
   it('never shows a file kept from another Diff Mode', async () => {
     await openRepo('a', [fileNode('one.ts')]);
-    api.getFileTree.mockResolvedValueOnce([fileNode('one.ts')]);
+    commands.getFileTree.mockResolvedValueOnce([fileNode('one.ts')]);
     const reload = deferred<FileDiff>();
-    api.getFileDiff.mockReturnValueOnce(reload.promise);
+    commands.getFileDiff.mockReturnValueOnce(reload.promise);
 
     const switched = reviewState.setDiffMode('staged');
-    await vi.waitFor(() => expect(api.getFileDiff).toHaveBeenCalled());
+    await vi.waitFor(() => expect(commands.getFileDiff).toHaveBeenCalled());
 
     expect(hunks()).toEqual([]);
     expect(reviewState.shown?.loading).toBe(true);
@@ -462,7 +463,7 @@ describe('recent files', () => {
     for (const p of paths.slice(1)) await reviewState.selectFile(p);
 
     const reload = deferred<FileDiff>();
-    api.getFileDiff.mockReturnValueOnce(reload.promise);
+    commands.getFileDiff.mockReturnValueOnce(reload.promise);
     const back = reviewState.selectFile('f0.ts');
 
     expect(hunks()).toEqual([]);
@@ -475,19 +476,19 @@ describe('recent files', () => {
 describe('refresh', () => {
   it('follows a branch checked out in the terminal since the last load', async () => {
     await openRepo('a', [fileNode('one.ts')]);
-    api.listBranches.mockResolvedValueOnce(branchList('feature'));
-    api.getFileTree.mockResolvedValueOnce([fileNode('two.ts')]);
+    commands.listBranches.mockResolvedValueOnce(branchList('feature'));
+    commands.getFileTree.mockResolvedValueOnce([fileNode('two.ts')]);
 
     await reviewState.refresh();
 
     expect(reviewState.branch).toBe('feature');
-    expect(api.getFileTree).toHaveBeenCalledWith(expect.objectContaining({ branch: 'feature' }));
+    expect(commands.getFileTree).toHaveBeenCalledWith(expect.objectContaining({ branch: 'feature' }));
     expect(reviewState.tree.map((n) => n.path)).toEqual(['two.ts']);
   });
 
   it('drops the tree once the Repo is on a detached HEAD', async () => {
     await openRepo('a', [fileNode('one.ts')]);
-    api.listBranches.mockResolvedValueOnce({ branches: [], detachedHead: 'c0ffee' });
+    commands.listBranches.mockResolvedValueOnce({ branches: [], detachedHead: 'c0ffee' });
 
     await reviewState.refresh();
 
@@ -495,17 +496,17 @@ describe('refresh', () => {
     expect(reviewState.detachedHead).toBe('c0ffee');
     expect(reviewState.tree).toEqual([]);
     expect(reviewState.selectedFile).toBeNull();
-    expect(api.getFileTree).not.toHaveBeenCalled();
+    expect(commands.getFileTree).not.toHaveBeenCalled();
   });
 
   it('moves the Base Branch back to the default once it is the one checked out', async () => {
     reviewState.repos = [{ id: 'a', name: 'a', path: '/a', defaultBranch: 'main' }];
     await openRepo('a');
     await reviewState.setDiffMode('branch');
-    api.getFileTree.mockResolvedValueOnce([]);
+    commands.getFileTree.mockResolvedValueOnce([]);
     await reviewState.setBaseBranch('develop');
-    api.listBranches.mockResolvedValueOnce(branchList('develop'));
-    api.getFileTree.mockResolvedValueOnce([]);
+    commands.listBranches.mockResolvedValueOnce(branchList('develop'));
+    commands.getFileTree.mockResolvedValueOnce([]);
 
     await reviewState.refresh();
 
@@ -515,11 +516,11 @@ describe('refresh', () => {
 
   it('keeps the default Base Branch when the default branch itself is checked out', async () => {
     reviewState.repos = [{ id: 'a', name: 'a', path: '/a', defaultBranch: 'main' }];
-    api.listBranches.mockResolvedValueOnce(branchList('feature'));
-    api.getFileTree.mockResolvedValueOnce([]);
+    commands.listBranches.mockResolvedValueOnce(branchList('feature'));
+    commands.getFileTree.mockResolvedValueOnce([]);
     await reviewState.selectRepo('a');
-    api.listBranches.mockResolvedValueOnce(branchList('main'));
-    api.getFileTree.mockResolvedValueOnce([]);
+    commands.listBranches.mockResolvedValueOnce(branchList('main'));
+    commands.getFileTree.mockResolvedValueOnce([]);
 
     await reviewState.refresh();
 

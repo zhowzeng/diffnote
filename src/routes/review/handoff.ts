@@ -8,7 +8,7 @@
 import { settings } from '$lib/settings/state.svelte';
 import { toast } from '$lib/toast/state.svelte';
 import { resolveAnchor, type AnchorResolution } from './anchor';
-import { getFileContent } from './api';
+import { commands } from './bindings';
 import { commentQueue, type QueueItem } from './comment-queue.svelte';
 import type { CommentAnchor } from './anchor';
 
@@ -93,7 +93,7 @@ interface AgentComment {
 // deleted or unreadable file rejects, and a binary one has no lines to compare.
 async function readWorktree(repoId: string, file: string): Promise<string[] | null> {
   try {
-    const content = await getFileContent(repoId, file);
+    const content = await commands.getFileContent(repoId, file);
     return content.binary ? null : content.lines;
   } catch {
     return null;
