@@ -17,7 +17,7 @@
   const NO_DIFF: Record<DiffMode, { title: string; hint: string }> = {
     unstaged: { title: "沒有 unstaged 變更", hint: "Working tree 和 index 一致。切換到 Staged 或 Branch 模式，或勾選「顯示所有檔案」瀏覽整個專案。" },
     staged: { title: "沒有 staged 變更", hint: "Index 和 HEAD 一致。先 git add 要 review 的變更，或勾選「顯示所有檔案」瀏覽整個專案。" },
-    branch: { title: "此分支沒有變更", hint: "Working tree 和 Base Branch 沒有差異。切換到有變更的分支，或勾選「顯示所有檔案」瀏覽整個專案。" },
+    branch: { title: "此分支沒有變更", hint: "從 Base Branch 分出後，這個分支還沒有任何變更（含未 commit 的修改）。checkout 要 review 的分支，或勾選「顯示所有檔案」瀏覽整個專案。" },
   };
 
   interface Props {

@@ -11,7 +11,7 @@
   import Segmented from "$lib/components/Segmented.svelte";
   import { commentQueue } from "../comment-queue.svelte";
   import { draft, type Open } from "../draft.svelte";
-  import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut } from "../shortcuts";
+  import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut, refreshShortcut } from "../shortcuts";
   import { diffLines, type DiffLines, type GapRow, type SplitCell, type SplitRow, type UnifiedRow } from "../lines";
   import type { SyntaxToken } from "../highlight";
   import type { Shown, ViewMode } from "../state.svelte";
@@ -23,9 +23,9 @@
   ];
 
   const NO_CHANGES: Record<DiffMode, { title: string; hint: string }> = {
-    unstaged: { title: "目前沒有 unstaged 變更", hint: "Working tree 和 index 一致。修改檔案後再回來，或切換到 Staged、Branch 模式。" },
-    staged: { title: "目前沒有 staged 變更", hint: "Index 和 HEAD 一致。用 git add stage 要 review 的變更後再回來。" },
-    branch: { title: "這個分支目前沒有變更", hint: "Working tree 和 Base Branch 沒有差異。建立新的變更，或切換到其他分支後再回來。" },
+    unstaged: { title: "目前沒有 unstaged 變更", hint: `Working tree 和 index 一致。修改檔案後按 ${refreshShortcut.label} 重新讀取，或切換到 Staged、Branch 模式。` },
+    staged: { title: "目前沒有 staged 變更", hint: `Index 和 HEAD 一致。用 git add stage 要 review 的變更後按 ${refreshShortcut.label} 重新讀取。` },
+    branch: { title: "這個分支目前沒有變更", hint: `從 Base Branch 分出後，這個分支還沒有任何變更（含未 commit 的修改）。建立新的變更或 checkout 其他分支後，按 ${refreshShortcut.label} 重新讀取。` },
   };
 
   interface Props {
