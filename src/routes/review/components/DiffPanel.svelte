@@ -36,6 +36,9 @@
     hasChanges: boolean;
     lineWrap: boolean;
     detachedHead: string | null;
+    /** Branch mode with the Base Branch itself checked out: nothing branch-specific to
+     *  compare, so the "no changes" state says so. */
+    branchIsBase: boolean;
     onAddRepo: () => void;
     /** Reveals or hides the diff's unchanged lines (reviewState.expand). */
     onExpand: (how: (lines: DiffLines) => DiffLines) => void;
@@ -52,6 +55,7 @@
     hasChanges,
     lineWrap,
     detachedHead,
+    branchIsBase,
     onAddRepo,
     onExpand,
   }: Props = $props();
@@ -278,6 +282,10 @@
 {:else if detachedHead}
   <main class="diff-panel diff-panel-empty">
     <EmptyState size="md" icon="git-commit-horizontal" title="HEAD 沒有指向分支" hint={`目前停在 ${detachedHead}。先 checkout 一個分支再回來 review。`} />
+  </main>
+{:else if !selectedFile && !hasChanges && branchIsBase}
+  <main class="diff-panel diff-panel-empty">
+    <EmptyState size="md" icon="git-compare" title="目前就在 Base Branch 上" hint="Branch 模式比較的是目前分支和 Base Branch 的差異。先 checkout 要 review 的分支再回來。" />
   </main>
 {:else if !selectedFile && !hasChanges}
   <main class="diff-panel diff-panel-empty">
