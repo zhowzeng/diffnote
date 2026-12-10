@@ -195,6 +195,7 @@
   <CommandPalette
     open={paletteOpen}
     tree={changedTree}
+    loading={loadingFiles}
     selectedFile={reviewState.selectedFile}
     onSelect={selectFile}
     onClose={() => (paletteOpen = false)}
