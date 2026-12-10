@@ -169,6 +169,7 @@
       hasChanges={changedTree.length > 0}
       lineWrap={settings.lineWrap}
       detachedHead={reviewState.detachedHead}
+      branchIsBase={reviewState.diffMode === "branch" && reviewState.branch === reviewState.baseBranch}
       onAddRepo={addRepo}
       onExpand={(how) => reviewState.expand(how)}
     />

@@ -55,9 +55,10 @@
 
   let repoOptions = $derived(repos.map((r) => ({ value: r.id, label: r.name, meta: r.path })));
   // Only the Base Branch is pickable now, so the branch under review is left out of
-  // its options — a branch diffed against itself is always empty.
+  // its options — a branch diffed against itself is always empty. It stays in when it is
+  // the Base Branch already (the default branch checked out), so the picker shows it.
   let baseBranchOptions = $derived(
-    branches.filter((b) => b.name !== branch).map((b) => ({ value: b.name, label: b.name, meta: branchMeta(b) })),
+    branches.filter((b) => b.name !== branch || b.name === baseBranch).map((b) => ({ value: b.name, label: b.name, meta: branchMeta(b) })),
   );
 </script>
 
