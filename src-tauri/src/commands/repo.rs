@@ -157,4 +157,14 @@ mod tests {
         let repo = read_repo(&dir.path().to_string_lossy()).expect("should read");
         assert_eq!(repo.default_branch, "master");
     }
+
+    #[test]
+    fn origin_head_wins_over_local_main() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        make_repo(dir.path(), "feature", Some("develop"));
+        add_local_branch(dir.path(), "main");
+
+        let repo = read_repo(&dir.path().to_string_lossy()).expect("should read");
+        assert_eq!(repo.default_branch, "develop");
+    }
 }
