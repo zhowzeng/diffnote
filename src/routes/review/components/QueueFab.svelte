@@ -1,11 +1,20 @@
 <script>
   import Icon from '$lib/components/Icon.svelte';
 
-  let { count = 0, open = false, onclick } = $props();
+  let { count = 0, onclick, refocus = false } = $props();
+
+  // Closing the drawer unmounts its focused close button (+page.svelte), dropping keyboard
+  // focus on <body>; take it back here. Deferred so the drawer is gone first.
+  /** @param {HTMLElement} el */
+  function takeDroppedFocus(el) {
+    queueMicrotask(() => {
+      if (document.activeElement === document.body) el.focus();
+    });
+  }
 </script>
 
-<button class="fab" class:open {onclick} title="Comment Queue" aria-label="Comment Queue">
-  <Icon name="message-square" size={20} color={open ? 'var(--on-emphasis)' : 'var(--text-secondary)'} />
+<button class="fab" {onclick} {@attach refocus && takeDroppedFocus} title="Comment Queue" aria-label="Comment Queue">
+  <Icon name="message-square" size={20} color="var(--text-secondary)" />
   {#if count > 0}
     {#key count}<span class="badge">{count}</span>{/key}
   {/if}
@@ -28,16 +37,11 @@
     justify-content: center;
     cursor: pointer;
     z-index: 20;
-    transition: right var(--dur-slow) var(--ease-out), transform var(--dur-base) var(--ease-spring), background var(--dur-base) ease, box-shadow var(--dur-base) ease;
+    transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-base) ease;
   }
   .fab:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-lg);
-  }
-  .fab.open {
-    right: 374px;
-    background: var(--accent-emphasis);
-    border-color: transparent;
   }
   .badge {
     position: absolute;

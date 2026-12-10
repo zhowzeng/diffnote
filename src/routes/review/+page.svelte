@@ -25,6 +25,8 @@
   let settingsOpen = $state(false);
   let paletteOpen = $state(false);
   let removeTarget = $state<Repo | null>(null);
+  // Lets the FAB take focus back after the drawer closes, but not on first render.
+  let queueWasOpen = $state(false);
 
   let changedTree = $derived(pruneToChanged(reviewState.tree));
   let noRepos = $derived(reviewState.repos.length === 0);
@@ -181,7 +183,10 @@
         onRemove={(id) => commentQueue.remove(id)}
         onCopyOne={copyOneForAgent}
         onCopyAll={copyAllForAgent}
-        onClose={() => (commentQueue.open = false)}
+        onClose={() => {
+          queueWasOpen = true;
+          commentQueue.open = false;
+        }}
       />
     {/if}
   </div>
@@ -193,7 +198,11 @@
     onSelect={selectFile}
     onClose={() => (paletteOpen = false)}
   />
-  <QueueFab count={queueItems.length} open={commentQueue.open} onclick={() => (commentQueue.open = !commentQueue.open)} />
+  <!-- Hidden while the drawer is open: there it would float over the diff, and the
+       drawer's own close button does its job. -->
+  {#if !commentQueue.open}
+    <QueueFab count={queueItems.length} refocus={queueWasOpen} onclick={() => (commentQueue.open = true)} />
+  {/if}
   <SettingsModal open={settingsOpen} onClose={() => (settingsOpen = false)} {settings} onChange={updateSettings} />
 
   <Modal open={removeTarget !== null} onClose={() => (removeTarget = null)} title="移除 repo？" width={400}>
