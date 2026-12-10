@@ -72,7 +72,12 @@ const fileNode = (path: string, changed = true): TreeNode => ({
   renamedFrom: null,
 });
 
-const diff = (header: string): FileDiff => ({ hunks: [{ header, lines: [] }], binary: false, oldText: '', newText: '' });
+const diff = (header: string): FileDiff => ({
+  hunks: [{ header, lines: [{ kind: 'add', oldNo: null, newNo: 1, content: header }] }],
+  binary: false,
+  oldText: '',
+  newText: '',
+});
 
 const content = (line: string): FileContent => ({ lines: [line], binary: false });
 
@@ -526,5 +531,48 @@ describe('refresh', () => {
 
     expect(reviewState.branch).toBe('main');
     expect(reviewState.baseBranch).toBe('main');
+  });
+});
+
+describe('revealed lines', () => {
+  // Line 3 of a five-line file, with lines 1-2 above it and 4-5 below left out.
+  const fiveLines: FileDiff = {
+    hunks: [{ header: '@@ -3 +3 @@', lines: [{ kind: 'context', oldNo: 3, newNo: 3, content: 'c' }] }],
+    binary: false,
+    oldText: 'a\nb\nc\nd\ne\n',
+    newText: 'a\nb\nc\nd\ne\n',
+  };
+  const wholeFile = () => reviewState.shown?.view === 'diff' && reviewState.shown.lines.wholeFile;
+
+  it('reveals lines without counting as other lines on screen', async () => {
+    await openRepo('a', [fileNode('one.ts')]);
+    commands.getFileDiff.mockResolvedValue(fiveLines);
+    await reviewState.selectFile('one.ts');
+    const version = reviewState.shownVersion;
+    reviewState.expand((lines) => lines.showWholeFile(true));
+    expect(wholeFile()).toBe(true);
+    expect(reviewState.shownVersion).toBe(version);
+  });
+
+  it('keeps them revealed when the colours land', async () => {
+    await openRepo('a', [fileNode('one.ts')]);
+    const colours = deferred<null>();
+    highlightLines.mockReturnValue(colours.promise);
+    commands.getFileDiff.mockResolvedValue(fiveLines);
+    await reviewState.selectFile('one.ts');
+    reviewState.expand((lines) => lines.showWholeFile(true));
+    colours.resolve(null);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(wholeFile()).toBe(true);
+  });
+
+  it('goes back to the hunks alone once another file has been opened', async () => {
+    await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
+    commands.getFileDiff.mockResolvedValue(fiveLines);
+    await reviewState.selectFile('one.ts');
+    reviewState.expand((lines) => lines.showWholeFile(true));
+    await reviewState.selectFile('two.ts');
+    await reviewState.selectFile('one.ts');
+    expect(wholeFile()).toBe(false);
   });
 });

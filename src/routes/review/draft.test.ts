@@ -189,6 +189,43 @@ describe('picking lines', () => {
   });
 });
 
+describe('revealing hidden lines', () => {
+  // Hunk idx 2..3 on new lines 3-4 of a six-line file; idx 0..1 and 4..5 start hidden.
+  const sixLines: FileDiff = {
+    hunks: [{ header: '@@ -3,2 +3,2 @@', lines: [ctx(3, 'c'), ctx(4, 'd')] }],
+    binary: false,
+    oldText: 'a\nb\nc\nd\ne\nf\n',
+    newText: 'a\nb\nc\nd\ne\nf\n',
+  };
+
+  it('leaves the Draft on its lines, text and all', async () => {
+    await openRepo(sixLines);
+    pick(2, 3);
+    draft.text = 'half-written';
+    reviewState.expand((lines) => lines.reveal(0, 'up'));
+    draft.hide(new Set());
+    expect(draft.open?.anchor).toEqual({ lineStart: 3, lineEnd: 4, side: 'new' });
+    expect(draft.text).toBe('half-written');
+    expect(draft.end).toBe(3);
+  });
+
+  it('lets a Draft take in the revealed lines', async () => {
+    await openRepo(sixLines);
+    reviewState.expand((lines) => lines.reveal(0, 'up'));
+    pick(3, 0);
+    expect(draft.open?.anchor).toEqual({ lineStart: 1, lineEnd: 4, side: 'new' });
+  });
+
+  it('closes when the lines it sits on are hidden again', async () => {
+    await openRepo(sixLines);
+    reviewState.expand((lines) => lines.showWholeFile(true));
+    pick(4);
+    reviewState.expand((lines) => lines.showWholeFile(false));
+    draft.hide(new Set());
+    expect(draft.open).toBeNull();
+  });
+});
+
 describe('submitting', () => {
   it('adds a Comment carrying its anchor, Anchor Text and Diff Mode, then opens onto it', async () => {
     await openRepo(twoHunks);

@@ -23,6 +23,8 @@
     /** Split view: the code is clipped to its column and shifted by DiffPanel's shared
      *  scrollbar (--split-scroll), so the divider stays put. */
     clip?: boolean;
+    /** The first line of a git hunk, where n / p land when no header marks it. */
+    hunkStart?: boolean;
     children?: Snippet;
   }
   let {
@@ -36,6 +38,7 @@
     onGutterDown,
     onGutterEnter,
     clip = false,
+    hunkStart = false,
     children,
   }: Props = $props();
 
@@ -46,6 +49,7 @@
   class="line {kind}"
   class:empty
   class:selected
+  data-hunk-start={hunkStart || undefined}
   role="presentation"
   onmouseenter={() => {
     hover = true;

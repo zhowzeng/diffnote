@@ -1,7 +1,7 @@
 // The lines on screen, as the diff panel lays them out and as a Comment anchors to them.
 //
-// Each line has an idx: its position among all the lines on screen, counted across
-// hunks. A Draft's lines are a range of idxs, and this module is what turns that
+// Each line has an idx: its position among all the lines the diff can show, counted
+// across hunks and the hidden lines around them (docs/adr/0020). A Draft's lines are a range of idxs, and this module is what turns that
 // range into a Comment's line numbers and Anchor Text (docs/adr/0013) — both from
 // the same lines, by the same rule, so the two can't disagree.
 //
@@ -26,10 +26,19 @@ export interface Lines {
   isCommented(idx: number, keys: ReadonlySet<string>): boolean;
 }
 
-export type HeaderRow = { kind: 'header'; label: string; hunk: number };
+/** A block's header. `hunkStart` marks where n / p land for a git hunk: here when the
+ *  block opens on one, or when the block is collapsed and its lines are not drawn. */
+export type HeaderRow = { kind: 'header'; label: string; block: number; hunkStart: boolean };
+
+/** Unchanged lines left out between blocks, and which edges they can be revealed from:
+ *  `down` under the block above, `up` over the block below. */
+export type GapRow = { kind: 'gap'; gap: number; hidden: number; down: boolean; up: boolean };
 
 /** One line of Unified view. `segments` marks what changed within a paired del/add. */
-export type UnifiedRow = HeaderRow | { kind: 'line'; idx: number; line: DiffLine; segments?: InlineSegment[] };
+export type UnifiedRow =
+  | HeaderRow
+  | GapRow
+  | { kind: 'line'; idx: number; line: DiffLine; segments?: InlineSegment[]; hunkStart: boolean };
 
 /** One side of a Split view row, or null where that side has no line. Only the right
  *  (new) side is commentable. */
@@ -42,38 +51,148 @@ export type SplitCell = {
   segments?: InlineSegment[];
 } | null;
 
-export type SplitRow = HeaderRow | { kind: 'row'; left: SplitCell; right: SplitCell };
+export type SplitRow = HeaderRow | GapRow | { kind: 'row'; left: SplitCell; right: SplitCell; hunkStart: boolean };
 
+/** How many lines one press of a gap button reveals. */
+export const REVEAL_STEP = 20;
+
+/**
+ * The diff's lines laid out over the whole file (docs/adr/0020): every hunk line, and
+ * between and around the hunks every unchanged line of the new side. Only the hunks are
+ * shown at first; revealing a gap's lines gives back a DiffLines over the same idxs, so a
+ * Draft stays on its lines. On screen the lines run in blocks, each under one header: a
+ * hunk, grown by whatever was revealed next to it, or several hunks once the gaps between
+ * them are revealed in full.
+ */
 export interface DiffLines extends Lines {
+  /** The hunks git found, however many blocks they are shown in. */
   hunkCount: number;
-  hunkOf(idx: number): number | undefined;
-  /** Every hunk header, and the lines of every hunk not in `collapsed`. */
+  blockCount: number;
+  /** The block the line at `idx` is shown in, or undefined while it is hidden. */
+  blockOf(idx: number): number | undefined;
+  /** Whether the file has unchanged lines outside its hunks to reveal at all. */
+  expandable: boolean;
+  wholeFile: boolean;
+  /** Up to REVEAL_STEP more of a gap's lines, from its `down` or `up` edge. */
+  reveal(gap: number, edge: 'down' | 'up'): DiffLines;
+  /** Every line of the file, or the hunks alone again with nothing revealed. */
+  showWholeFile(on: boolean): DiffLines;
+  /** Every block's header, gaps, and the lines of every block not in `collapsed`. */
   unifiedRows(collapsed: ReadonlySet<number>): UnifiedRow[];
   splitRows(collapsed: ReadonlySet<number>): SplitRow[];
 }
 
-type FlatLine = { line: DiffLine; idx: number; hunk: number };
+// `hunk` is the git hunk the line belongs to, or for an unchanged line outside every
+// hunk, `gap` and its place in that gap.
+type FlatLine = { line: DiffLine; idx: number; hunk?: number; gap?: number; at?: number };
 
-export function diffLines(hunks: DiffHunk[]): DiffLines {
+// Lines revealed in each gap, counted from its top (`down`) and bottom (`up`) edges.
+type Expansion = { all: boolean; down: number[]; up: number[] };
+
+export function diffLines(hunks: DiffHunk[], newText = ''): DiffLines {
+  const newLines = splitLines(newText);
   const flat: FlatLine[] = [];
-  const groups = hunks.map((h, hunk) => {
-    const lines = h.lines.map((line, i) => ({ line, idx: flat.length + i, hunk }));
-    flat.push(...lines);
-    return { header: h.header, lines, pairs: pairLines(lines) };
+  const gapSizes: number[] = [];
+  const hunkStarts = new Set<number>();
+  const push = (line: DiffLine, at: Omit<FlatLine, 'line' | 'idx'>) => flat.push({ line, idx: flat.length, ...at });
+
+  // Gap g holds the new side's lines above hunk g; the last one, those below every hunk.
+  // Unchanged lines run in step on both sides, so one offset numbers a gap's old side:
+  // the one the hunk above ends on, or above the first hunk, the one it starts on.
+  const addGap = (gap: number, from: number, to: number, offset: number) => {
+    to = Math.min(to, newLines.length);
+    for (let no = from; no <= to; no++) {
+      push({ kind: 'context', oldNo: no + offset, newNo: no, content: newLines[no - 1] }, { gap, at: no - from });
+    }
+    gapSizes.push(Math.max(0, to - from + 1));
+  };
+  const after = (h: DiffHunk) => [last(h, 'newNo') + 1, last(h, 'oldNo') - last(h, 'newNo')] as const;
+  hunks.forEach((h, hunk) => {
+    const [from, offset] = hunk > 0 ? after(hunks[hunk - 1]) : [1, first(h, 'oldNo') - first(h, 'newNo')];
+    addGap(hunk, from, first(h, 'newNo') - 1, offset);
+    hunkStarts.add(flat.length);
+    for (const line of h.lines) push(line, { hunk });
   });
+  const [from, offset] = hunks.length > 0 ? after(hunks[hunks.length - 1]) : [1, 0];
+  addGap(hunks.length, from, newLines.length, offset);
 
   // What changed within each del line and the add it sits beside in Split view: the n-th
   // del of a run with the n-th add after it. Unified view marks the same pairs.
   const segments = new Map<number, InlineSegment[]>();
-  for (const g of groups) {
-    for (const { left, right } of g.pairs) {
+  hunks.forEach((_, hunk) => {
+    for (const { left, right } of pairLines(flat.filter((f) => f.hunk === hunk))) {
       if (left?.kind !== 'del' || right?.kind !== 'add') continue;
       const diff = inlineDiff(left.text, right.text);
       if (!diff) continue;
       segments.set(left.idx, diff.old);
       segments.set(right.idx, diff.new);
     }
+  });
+
+  const layout: Layout = { hunks, flat, gapSizes, hunkStarts, segments };
+  return view(layout, { all: false, down: gapSizes.map(() => 0), up: gapSizes.map(() => 0) });
+}
+
+type Layout = {
+  hunks: DiffHunk[];
+  flat: FlatLine[];
+  gapSizes: number[];
+  hunkStarts: ReadonlySet<number>;
+  segments: ReadonlyMap<number, InlineSegment[]>;
+};
+
+type Block = { lines: FlatLine[]; label: string };
+
+// The lines of `layout` as `expansion` shows them.
+function view(layout: Layout, expansion: Expansion): DiffLines {
+  const { hunks, flat, gapSizes, hunkStarts, segments } = layout;
+  const shown = (f: FlatLine) =>
+    f.gap === undefined || expansion.all || f.at! < expansion.down[f.gap] || f.at! >= gapSizes[f.gap] - expansion.up[f.gap];
+
+  // Blocks are the runs of lines on screen; each hidden run is a gap between two of them.
+  const blocks: Block[] = [];
+  const blockAt: (number | undefined)[] = [];
+  let gapFirst: number | undefined; // a gap hidden above every block
+  const gapAfter = new Map<number, number>(); // block -> the gap hidden right under it
+  let run: FlatLine[] | null = null;
+  for (const f of flat) {
+    if (shown(f)) {
+      // Two hunks with no unchanged line between them to reveal (no newText) stay apart.
+      const prev = run?.[run.length - 1];
+      if (prev?.hunk !== undefined && f.hunk !== undefined && prev.hunk !== f.hunk) run = null;
+      if (!run) blocks.push({ lines: (run = []), label: '' });
+      run.push(f);
+      blockAt[f.idx] = blocks.length - 1;
+    } else {
+      if (run) gapAfter.set(blocks.length - 1, f.gap!);
+      else if (blocks.length === 0) gapFirst = f.gap;
+      run = null;
+    }
   }
+  for (const b of blocks) b.label = labelOf(b.lines, hunks);
+
+  const gapRow = (gap: number): GapRow => ({
+    kind: 'gap',
+    gap,
+    hidden: gapSizes[gap] - expansion.down[gap] - expansion.up[gap],
+    down: gap > 0,
+    up: gap < hunks.length,
+  });
+
+  function rows<R>(collapsed: ReadonlySet<number>, linesOf: (b: Block) => R[]): (R | HeaderRow | GapRow)[] {
+    const out: (R | HeaderRow | GapRow)[] = gapFirst === undefined ? [] : [gapRow(gapFirst)];
+    blocks.forEach((b, block) => {
+      const opensOnHunk = hunkStarts.has(b.lines[0].idx);
+      out.push({ kind: 'header', label: b.label, block, hunkStart: opensOnHunk || collapsed.has(block) });
+      if (!collapsed.has(block)) out.push(...linesOf(b));
+      const gap = gapAfter.get(block);
+      if (gap !== undefined) out.push(gapRow(gap));
+    });
+    return out;
+  }
+  // Where the block opens on a hunk, its header is that hunk's mark.
+  const startsHunk = (b: Block, idx: number) => idx !== b.lines[0].idx && hunkStarts.has(idx);
+
   const withSegments = (cell: SplitCell): SplitCell => {
     const segs = cell && segments.get(cell.idx);
     return segs ? { ...cell, segments: segs } : cell;
@@ -84,13 +203,25 @@ export function diffLines(hunks: DiffHunk[]): DiffLines {
 
   return {
     hunkCount: hunks.length,
-    hunkOf: (idx) => flat[idx]?.hunk,
+    blockCount: blocks.length,
+    blockOf: (idx) => blockAt[idx],
+    expandable: gapSizes.some((n) => n > 0),
+    wholeFile: expansion.all,
+
+    reveal(gap, edge) {
+      const left = gapSizes[gap] - expansion.down[gap] - expansion.up[gap];
+      const next = { ...expansion, [edge]: [...expansion[edge]] };
+      next[edge][gap] += Math.min(REVEAL_STEP, left);
+      return view(layout, next);
+    },
+
+    showWholeFile: (on) => view(layout, { all: on, down: gapSizes.map(() => 0), up: gapSizes.map(() => 0) }),
 
     canStart: (idx) => newNo(idx) !== null,
 
-    // Line numbers only run on within a hunk, so a range across two of them would name
+    // Line numbers only run on within a block, so a range across two of them would name
     // lines the diff doesn't show.
-    canExtend: (start, i) => flat[start] !== undefined && flat[start].hunk === flat[i]?.hunk,
+    canExtend: (start, i) => blockAt[start] !== undefined && blockAt[start] === blockAt[i],
 
     // A Draft can sweep over del lines, but it can't start on one (canStart), so
     // there is always a new-side number and the range can't come out reversed.
@@ -109,28 +240,58 @@ export function diffLines(hunks: DiffHunk[]): DiffLines {
       return no !== null && keys.has(lineKey('new', no));
     },
 
-    unifiedRows(collapsed) {
-      const out: UnifiedRow[] = [];
-      groups.forEach((g, hunk) => {
-        out.push({ kind: 'header', label: g.header, hunk });
-        if (collapsed.has(hunk)) return;
-        for (const { idx, line } of g.lines) out.push({ kind: 'line', idx, line, segments: segments.get(idx) });
-      });
-      return out;
-    },
+    unifiedRows: (collapsed) =>
+      rows(collapsed, (b) =>
+        b.lines.map(({ idx, line }) => ({
+          kind: 'line' as const,
+          idx,
+          line,
+          segments: segments.get(idx),
+          hunkStart: startsHunk(b, idx),
+        })),
+      ),
 
-    splitRows(collapsed) {
-      const out: SplitRow[] = [];
-      groups.forEach((g, hunk) => {
-        out.push({ kind: 'header', label: g.header, hunk });
-        if (collapsed.has(hunk)) return;
-        for (const { left, right } of g.pairs) {
-          out.push({ kind: 'row', left: withSegments(left), right: withSegments(right) });
-        }
-      });
-      return out;
-    },
+    splitRows: (collapsed) =>
+      rows(collapsed, (b) =>
+        pairLines(b.lines).map(({ left, right }) => ({
+          kind: 'row' as const,
+          left: withSegments(left),
+          right: withSegments(right),
+          hunkStart: startsHunk(b, left?.idx ?? -1) || startsHunk(b, right?.idx ?? -1),
+        })),
+      ),
   };
+}
+
+// A block that is exactly one hunk keeps git's header; one grown by revealed lines, or
+// merged from several hunks, is labelled for the lines it now shows. Revealed lines are
+// on both sides, so neither range is ever empty there.
+function labelOf(lines: FlatLine[], hunks: DiffHunk[]): string {
+  const hunk = lines[0].hunk;
+  if (hunk !== undefined && lines.every((f) => f.hunk === hunk) && lines.length === hunks[hunk].lines.length) {
+    return hunks[hunk].header;
+  }
+  const range = (side: 'oldNo' | 'newNo') => {
+    const nos = lines.flatMap((f) => (typeof f.line[side] === 'number' ? [f.line[side]] : []));
+    return nos.length === 1 ? `${nos[0]}` : `${nos[0]},${nos.length}`;
+  };
+  return `@@ -${range('oldNo')} +${range('newNo')} @@`;
+}
+
+function first(h: DiffHunk, side: 'oldNo' | 'newNo') {
+  return h.lines.find((l) => typeof l[side] === 'number')?.[side] ?? 0;
+}
+function last(h: DiffHunk, side: 'oldNo' | 'newNo') {
+  return h.lines.findLast((l) => typeof l[side] === 'number')?.[side] ?? 0;
+}
+
+// The new side's lines as the hunks number them: a final newline ends the last line
+// rather than starting another, and a CR before it is not part of the line.
+function splitLines(text: string): string[] {
+  if (text === '') return [];
+  const lines = text.split('\n').map((l) => (l.endsWith('\r') ? l.slice(0, -1) : l));
+  if (lines[lines.length - 1] === '') lines.pop();
+  return lines;
 }
 
 // File View shows the whole worktree file, so a line's idx is its line number - 1 and

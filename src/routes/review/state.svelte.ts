@@ -15,8 +15,9 @@ export type ViewMode = 'unified' | 'split';
 type Tokens = SyntaxToken[][] | null;
 
 /** The selected file as the panel draws it: its diff, or in File View the file itself.
- *  `lines` is what a Comment anchors to, and only changes along with shownVersion.
- *  Tokens stay null until highlighting lands. */
+ *  `lines` is what a Comment anchors to. Its idxs keep naming the same lines until
+ *  shownVersion moves; revealing a diff's hidden lines swaps in a DiffLines over the same
+ *  idxs. Tokens stay null until highlighting lands. */
 export type Shown =
   | { view: 'diff'; loading: boolean; binary: boolean; lines: DiffLines; oldTokens: Tokens; newTokens: Tokens }
   | { view: 'file'; loading: boolean; binary: boolean; lines: Lines; text: string[]; tokens: Tokens };
@@ -67,6 +68,8 @@ class ReviewState {
   // Which of those files is on screen, or null for none. Lines on screen are only ever
   // replaced through #show(), so this is the one place that knows when they are.
   #shown: RecentFile | null = null;
+  // That file's diff lines with whatever the reviewer has revealed around its hunks.
+  #diffLines: DiffLines | null = null;
 
   // Changes exactly when the lines on screen are replaced by other lines. A Draft names
   // line indexes into what was on screen when it was made, so it holds on to this and
@@ -270,13 +273,23 @@ class ReviewState {
 
   // Puts `entry`'s lines on screen, or none while it loads or after it failed to.
   // Showing what is already there — a Refresh re-opening the file it was on, or its
-  // colours landing — is not a replacement, so shownVersion stays put.
+  // colours landing — is not a replacement, so shownVersion stays put, and neither is
+  // what was revealed around the hunks dropped.
   #show(view: 'diff' | 'file' | null, entry: RecentFile | null, loading = false) {
     if (entry !== this.#shown) {
       this.#shown = entry;
+      this.#diffLines = entry?.view === 'diff' ? entry.lines : null;
       this.shownVersion++;
     }
-    this.shown = view && shownOf(view, entry, loading);
+    this.shown = view && shownOf(view, entry, loading, this.#diffLines);
+  }
+
+  // Reveals or hides the unchanged lines around the diff's hunks (docs/adr/0020). Every
+  // idx keeps its line, so this is not other lines on screen and shownVersion stays.
+  expand(how: (lines: DiffLines) => DiffLines) {
+    if (this.shown?.view !== 'diff' || !this.#diffLines) return;
+    this.#diffLines = how(this.#diffLines);
+    this.shown = { ...this.shown, lines: this.#diffLines };
   }
 
   #remember(key: string, entry: RecentFile) {
@@ -364,19 +377,19 @@ async function pickRepoFolder() {
 async function readFile(spec: DiffSpec, path: string, view: 'diff' | 'file'): Promise<RecentFile> {
   if (view === 'diff') {
     const diff = await commands.getFileDiff(spec, path);
-    return { view, diff, lines: diffLines(diff.hunks) };
+    return { view, diff, lines: diffLines(diff.hunks, diff.newText) };
   }
   const content = await commands.getFileContent(spec.repoId, path);
   return { view, content, lines: fileViewLines(content.lines) };
 }
 
-function shownOf(view: 'diff' | 'file', entry: RecentFile | null, loading: boolean): Shown {
+function shownOf(view: 'diff' | 'file', entry: RecentFile | null, loading: boolean, lines: DiffLines | null): Shown {
   if (view === 'diff') {
     const diff = entry?.view === 'diff' ? entry : null;
     const [oldTokens, newTokens] = diff?.tokens ?? [null, null];
     // A changed file with no lines to diff is binary, not unchanged: the panel says so
     // rather than showing the "no changes" empty state.
-    return { view, loading, binary: diff?.diff.binary ?? false, lines: diff?.lines ?? diffLines([]), oldTokens, newTokens };
+    return { view, loading, binary: diff?.diff.binary ?? false, lines: lines ?? diffLines([]), oldTokens, newTokens };
   }
   const file = entry?.view === 'file' ? entry : null;
   return {

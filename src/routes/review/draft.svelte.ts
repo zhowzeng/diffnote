@@ -108,12 +108,14 @@ class Draft {
     this.text = '';
   }
 
-  // A collapsed hunk takes its lines off screen, and the open range sits in one of them.
-  hide(hunks: ReadonlySet<number>) {
+  // Collapsing a block, or hiding revealed lines again, takes lines off screen, and the
+  // open range may sit in them. Revealing lines leaves it be: its idxs name the same lines.
+  hide(collapsed: ReadonlySet<number>) {
     const range = this.#open;
     const shown = reviewState.shown;
-    const hunk = range && shown?.view === 'diff' ? shown.lines.hunkOf(range.hi) : undefined;
-    if (hunk !== undefined && hunks.has(hunk)) this.close();
+    if (!range || shown?.view !== 'diff') return;
+    const block = shown.lines.blockOf(range.lo);
+    if (block === undefined || block !== shown.lines.blockOf(range.hi) || collapsed.has(block)) this.close();
   }
 
   // The new Comment takes the Draft's place: the same lines now open onto it.

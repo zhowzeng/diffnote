@@ -3,7 +3,9 @@
   // up at runtime bundled every icon it has (6.4 MB), since the bundler can't tell which
   // names a string will be. A new icon goes here first; `IconName` makes svelte-check
   // reject any name that isn't.
+  import ArrowDownFromLine from 'lucide-svelte/icons/arrow-down-from-line';
   import ArrowRight from 'lucide-svelte/icons/arrow-right';
+  import ArrowUpFromLine from 'lucide-svelte/icons/arrow-up-from-line';
   import Binary from 'lucide-svelte/icons/binary';
   import Check from 'lucide-svelte/icons/check';
   import ChevronDown from 'lucide-svelte/icons/chevron-down';
@@ -22,6 +24,7 @@
   import Folder from 'lucide-svelte/icons/folder';
   import FolderGit2 from 'lucide-svelte/icons/folder-git-2';
   import FolderOpen from 'lucide-svelte/icons/folder-open';
+  import FoldVertical from 'lucide-svelte/icons/fold-vertical';
   import FolderPlus from 'lucide-svelte/icons/folder-plus';
   import GitBranch from 'lucide-svelte/icons/git-branch';
   import GitCommitHorizontal from 'lucide-svelte/icons/git-commit-horizontal';
@@ -41,10 +44,13 @@
   import Terminal from 'lucide-svelte/icons/terminal';
   import Trash2 from 'lucide-svelte/icons/trash-2';
   import TriangleAlert from 'lucide-svelte/icons/triangle-alert';
+  import UnfoldVertical from 'lucide-svelte/icons/unfold-vertical';
   import X from 'lucide-svelte/icons/x';
 
   const ICONS = {
+    'arrow-down-from-line': ArrowDownFromLine,
     'arrow-right': ArrowRight,
+    'arrow-up-from-line': ArrowUpFromLine,
     binary: Binary,
     check: Check,
     'chevron-down': ChevronDown,
@@ -63,6 +69,7 @@
     folder: Folder,
     'folder-git-2': FolderGit2,
     'folder-open': FolderOpen,
+    'fold-vertical': FoldVertical,
     'folder-plus': FolderPlus,
     'git-branch': GitBranch,
     'git-commit-horizontal': GitCommitHorizontal,
@@ -82,6 +89,7 @@
     terminal: Terminal,
     'trash-2': Trash2,
     'triangle-alert': TriangleAlert,
+    'unfold-vertical': UnfoldVertical,
     x: X,
   };
 

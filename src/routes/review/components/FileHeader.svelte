@@ -9,10 +9,12 @@
    * @property {string|null} [renamedFrom]
    * @property {boolean} [allCollapsed]
    * @property {(() => void)|null} [onToggleHunks] File View has no hunks, so it passes null and the toggle stays off screen.
+   * @property {boolean} [wholeFile]
+   * @property {(() => void)|null} [onToggleWholeFile] Null where there is nothing outside the hunks to show.
    */
 
   /** @type {Props} */
-  let { path, renamedFrom = null, allCollapsed = false, onToggleHunks = null } = $props();
+  let { path, renamedFrom = null, allCollapsed = false, onToggleHunks = null, wholeFile = false, onToggleWholeFile = null } = $props();
 
   // The path is what a comment for the CLI agent is anchored to, so it's copied
   // repo-relative, exactly as it reads in the comment.
@@ -48,6 +50,15 @@
         title={allCollapsed ? 'Expand all hunks' : 'Collapse all hunks'}
         size={26}
         onclick={onToggleHunks}
+      />
+    {/if}
+    {#if onToggleWholeFile}
+      <IconButton
+        icon={wholeFile ? 'fold-vertical' : 'unfold-vertical'}
+        title={wholeFile ? 'Show changes only' : 'Expand whole file'}
+        size={26}
+        active={wholeFile}
+        onclick={onToggleWholeFile}
       />
     {/if}
   </div>
