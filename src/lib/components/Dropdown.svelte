@@ -35,15 +35,29 @@
 
   let open = $state(false);
   let root = $state();
+  /** @type {HTMLButtonElement | undefined} */
+  let trigger = $state();
 
+  // While open: a mousedown outside closes it; Escape closes it and puts focus back on
+  // the trigger, so keyboard users are not left on an option that just disappeared.
   $effect(() => {
     if (!open) return;
     /** @param {MouseEvent} e */
     function onDown(e) {
       if (root && !root.contains(/** @type {Node} */ (e.target))) open = false;
     }
+    /** @param {KeyboardEvent} e */
+    function onKey(e) {
+      if (e.key !== 'Escape') return;
+      open = false;
+      trigger?.focus();
+    }
     window.addEventListener('mousedown', onDown);
-    return () => window.removeEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
   });
 
   let current = $derived(options.find((o) => o.value === value));
@@ -51,6 +65,7 @@
 
 <div bind:this={root} style="position:relative;min-width:0;flex-shrink:1" aria-label={label}>
   <button
+    bind:this={trigger}
     onclick={() => (open = !open)}
     aria-haspopup="listbox"
     aria-expanded={open}
