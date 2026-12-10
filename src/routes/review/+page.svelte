@@ -30,6 +30,7 @@
 
   let changedTree = $derived(pruneToChanged(reviewState.tree));
   let noRepos = $derived(reviewState.repos.length === 0);
+  let branchIsBase = $derived(reviewState.diffMode === "branch" && reviewState.branch === reviewState.baseBranch);
   let loadingFiles = $derived(reviewState.loadingRepos || reviewState.loadingBranches || reviewState.loadingTree);
 
   let queueItems = $derived(commentQueue.itemsFor(reviewState.repoId));
@@ -152,9 +153,11 @@
       diffMode={reviewState.diffMode}
       repoId={reviewState.repoId}
       detachedHead={reviewState.detachedHead}
+      treeError={reviewState.treeError}
       selectedFile={reviewState.selectedFile}
       loading={loadingFiles}
       {noRepos}
+      {branchIsBase}
       onSetDiffMode={setDiffMode}
       onSelectFile={selectFile}
     />
@@ -172,7 +175,8 @@
       diffMode={reviewState.diffMode}
       lineWrap={settings.lineWrap}
       detachedHead={reviewState.detachedHead}
-      branchIsBase={reviewState.diffMode === "branch" && reviewState.branch === reviewState.baseBranch}
+      treeError={reviewState.treeError}
+      {branchIsBase}
       onAddRepo={addRepo}
       onExpand={(how) => reviewState.expand(how)}
     />
