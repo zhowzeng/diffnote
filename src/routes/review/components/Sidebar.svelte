@@ -28,6 +28,8 @@
     diffMode: DiffMode;
     repoId: string | null;
     detachedHead: string | null;
+    /** Why the tree failed to load (reviewState.treeError); the diff panel shows it. */
+    treeError: string | null;
     selectedFile: string | null;
     loading: boolean;
     /** Nothing has been added on this machine yet, so the reviewer's next step is the
@@ -42,6 +44,7 @@
     diffMode,
     repoId,
     detachedHead,
+    treeError,
     selectedFile,
     loading,
     noRepos,
@@ -114,7 +117,7 @@
     </div>
     <Checkbox bind:checked={showAllFiles} disabled={!repoId} label="顯示所有檔案" />
   </div>
-  {#if repoId && !detachedHead && !loading}
+  {#if repoId && !detachedHead && !treeError && !loading}
     <div class="sidebar-heading">
       <span>{showAllFiles ? "All files" : "Changed files"}</span>
       <span class="count">{fileCount}</span>
@@ -143,6 +146,8 @@
         title="HEAD 沒有指向分支"
         hint={`目前停在 ${detachedHead}。Diffnote review 的是已 checkout 的分支，先 checkout 一個分支再回來。`}
       />
+    {:else if treeError}
+      <EmptyState size="sm" icon="triangle-alert" title="無法載入變更檔案" hint="原因見右側。換一個 Diff Mode 或 Base Branch，或修正後重新讀取。" />
     {:else if emptyState === "no-diff"}
       <EmptyState size="sm" icon="git-compare" title={NO_DIFF[diffMode].title} hint={NO_DIFF[diffMode].hint} />
     {:else}

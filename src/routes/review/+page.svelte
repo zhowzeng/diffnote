@@ -152,6 +152,7 @@
       diffMode={reviewState.diffMode}
       repoId={reviewState.repoId}
       detachedHead={reviewState.detachedHead}
+      treeError={reviewState.treeError}
       selectedFile={reviewState.selectedFile}
       loading={loadingFiles}
       {noRepos}
@@ -172,6 +173,7 @@
       diffMode={reviewState.diffMode}
       lineWrap={settings.lineWrap}
       detachedHead={reviewState.detachedHead}
+      treeError={reviewState.treeError}
       branchIsBase={reviewState.diffMode === "branch" && reviewState.branch === reviewState.baseBranch}
       onAddRepo={addRepo}
       onExpand={(how) => reviewState.expand(how)}

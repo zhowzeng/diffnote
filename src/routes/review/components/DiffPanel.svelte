@@ -43,6 +43,8 @@
     diffMode: DiffMode;
     lineWrap: boolean;
     detachedHead: string | null;
+    /** Why the tree failed to load (reviewState.treeError). */
+    treeError: string | null;
     /** Branch mode with the Base Branch itself checked out: nothing branch-specific to
      *  compare, so the "no changes" state says so. */
     branchIsBase: boolean;
@@ -63,6 +65,7 @@
     diffMode,
     lineWrap,
     detachedHead,
+    treeError,
     branchIsBase,
     onAddRepo,
     onExpand,
@@ -290,6 +293,10 @@
 {:else if detachedHead}
   <main class="diff-panel diff-panel-empty">
     <EmptyState size="md" icon="git-commit-horizontal" title="HEAD 沒有指向分支" hint={`目前停在 ${detachedHead}。先 checkout 一個分支再回來 review。`} />
+  </main>
+{:else if treeError}
+  <main class="diff-panel diff-panel-empty">
+    <EmptyState size="md" icon="triangle-alert" title="無法載入變更" hint={`${treeError}。修正後按 ${refreshShortcut.label} 重新讀取。`} />
   </main>
 {:else if !selectedFile && !hasChanges && branchIsBase}
   <main class="diff-panel diff-panel-empty">

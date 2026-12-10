@@ -44,6 +44,9 @@ class ReviewState {
   view = $state<ViewMode>('unified');
 
   tree = $state<TreeNode[]>([]);
+  // Why the last tree load failed, or null. Without it an empty tree after a failure
+  // looks like there are no changes once the toast is gone.
+  treeError = $state<string | null>(null);
   selectedFile = $state<string | null>(null);
   // Null with no file selected. Raw: replaced whole, and large enough that proxying costs.
   shown = $state.raw<Shown | null>(null);
@@ -145,6 +148,7 @@ class ReviewState {
     this.detachedHead = null;
     this.baseBranch = null;
     this.tree = [];
+    this.treeError = null;
     this.#clearSelection();
   }
 
@@ -154,6 +158,7 @@ class ReviewState {
     this.branches = [];
     this.detachedHead = null;
     this.tree = [];
+    this.treeError = null;
     this.baseBranch = this.repo?.defaultBranch ?? null;
     this.#clearSelection();
     this.#treeSeq++;
@@ -211,6 +216,7 @@ class ReviewState {
       this.#treeSeq++;
       this.#diffSeq++;
       this.tree = [];
+      this.treeError = null;
       this.#clearSelection();
       return;
     }
@@ -226,11 +232,16 @@ class ReviewState {
       const tree = await commands.getFileTree(spec);
       if (seq !== this.#treeSeq) return;
       this.tree = tree;
+      this.treeError = null;
       const path = fileAfterReload(tree, previous);
       if (path) await this.selectFile(path);
       else this.#clearSelection();
     } catch (e) {
       if (seq !== this.#treeSeq) return;
+      // Whatever tree was showing belongs to another Diff Mode, Base Branch or an older read.
+      this.tree = [];
+      this.treeError = String(e);
+      this.#clearSelection();
       toast(`載入變更檔案清單失敗：${e}`, { variant: 'danger' });
     } finally {
       if (seq === this.#treeSeq) this.loadingTree = false;

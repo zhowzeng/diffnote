@@ -235,6 +235,38 @@ describe('tree load', () => {
   });
 });
 
+describe('tree load failure', () => {
+  // A failed load that left an empty tree behind would read as "no changes" once the
+  // toast is gone.
+  it('says the tree failed to load until a reload succeeds', async () => {
+    await openRepo('a', [fileNode('one.ts')]);
+    commands.getFileTree.mockRejectedValueOnce('no common ancestor');
+
+    await reviewState.setDiffMode('branch');
+
+    expect(reviewState.treeError).toBe('no common ancestor');
+    expect(reviewState.tree).toEqual([]);
+    expect(reviewState.selectedFile).toBeNull();
+
+    commands.getFileTree.mockResolvedValueOnce([fileNode('two.ts')]);
+    await reviewState.setDiffMode('unstaged');
+
+    expect(reviewState.treeError).toBeNull();
+    expect(reviewState.tree.map((n) => n.path)).toEqual(['two.ts']);
+  });
+
+  it('forgets the failure once the reviewer switches Repo', async () => {
+    await openRepo('a');
+    commands.getFileTree.mockRejectedValueOnce('no common ancestor');
+    await reviewState.reloadTree();
+
+    commands.listBranches.mockResolvedValueOnce({ branches: [], detachedHead: 'c0ffee' });
+    await reviewState.selectRepo('b');
+
+    expect(reviewState.treeError).toBeNull();
+  });
+});
+
 describe('file load', () => {
   it('drops the diff of a file the reviewer has already left', async () => {
     await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
