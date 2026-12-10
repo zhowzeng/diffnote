@@ -48,7 +48,7 @@ jobs:
       # release can turn an unrelated PR red on a day nobody touched Rust.
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: 1.92
+          toolchain: 1.97
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
