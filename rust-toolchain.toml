@@ -1,0 +1,3 @@
+# Keep in step with `toolchain:` in .github/workflows/ci.yml and build.yml.
+[toolchain]
+channel = "1.100"
