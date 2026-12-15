@@ -9,10 +9,10 @@
   import Icon from './Icon.svelte';
 
   /** @type {Props} */
-  let { fetching = false, lastFetched = '尚未 fetch', onFetch } = $props();
+  let { fetching = false, lastFetched = 'never', onFetch } = $props();
 </script>
 
-<button class="fetch-btn" onclick={onFetch} title={`上次 fetch：${lastFetched}`}>
+<button class="fetch-btn" onclick={onFetch} title={`Last fetch: ${lastFetched}`}>
   <Icon name="refresh-cw" size={13} color="var(--text-tertiary)" class={fetching ? 'spin' : ''} />
   Fetch
 </button>

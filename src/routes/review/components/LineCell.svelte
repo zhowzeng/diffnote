@@ -64,7 +64,7 @@
   </span>
   <!-- The button takes the mark's column so it never covers the line numbers. Only hover
        hides the icon: on a selected line it stays, so an overlap with a comment shows. -->
-  <span class="mark" title={commented ? "這一行已留言" : undefined}>
+  <span class="mark" title={commented ? "This line has a comment" : undefined}>
     {#if (hover || (selected && !commented)) && commentable && index !== undefined && onGutterDown}
       <button
         class="add-btn"

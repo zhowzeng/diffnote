@@ -26,11 +26,11 @@ export async function handOffQueue(repoId: string, { onUndo }: { onUndo?: () => 
   const handedOff = commentQueue.takeFor(repoId);
   // The undo is only on offer while the toast is, so this one stands longer than a
   // plain report.
-  toast(`已複製 ${comments.length} 則 comment，queue 已清空`, {
+  toast(`Copied ${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}, queue cleared`, {
     variant: 'success',
     duration: 8000,
     action: {
-      label: '復原',
+      label: 'Undo',
       onclick: () => {
         commentQueue.restore(handedOff);
         onUndo?.();
@@ -46,7 +46,7 @@ export async function copyOne(repoId: string, id: string): Promise<void> {
   const item = commentQueue.itemsFor(repoId).find((i) => i.id === id);
   if (!item) return;
   const [comment] = await resolveAgainstWorktree(repoId, [item]);
-  if (await copy(formatForAgent(comment))) toast('已複製這則評論', { variant: 'success' });
+  if (await copy(formatForAgent(comment))) toast('Copied comment', { variant: 'success' });
 }
 
 // Copies a Comment the moment it is written, without it ever entering the queue
@@ -55,7 +55,7 @@ export async function copyOne(repoId: string, id: string): Promise<void> {
 export async function copyNow(comment: CommentAnchor & { file: string; text: string }): Promise<boolean> {
   const { file, lineStart, lineEnd, text } = comment;
   if (!(await copy(formatForAgent({ file, lineStart, lineEnd, text })))) return false;
-  toast('已複製這則評論', { variant: 'success' });
+  toast('Copied comment', { variant: 'success' });
   return true;
 }
 
@@ -70,7 +70,7 @@ async function copy(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text);
     return true;
   } catch (e) {
-    toast(`複製到剪貼簿失敗：${e}`, { variant: 'danger' });
+    toast(`Failed to copy to clipboard: ${e}`, { variant: 'danger' });
     return false;
   }
 }

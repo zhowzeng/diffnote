@@ -23,9 +23,9 @@
   ];
 
   const NO_CHANGES: Record<DiffMode, { title: string; hint: string }> = {
-    unstaged: { title: "目前沒有 unstaged 變更", hint: `Working tree 和 index 一致。修改檔案後按 ${refreshShortcut.label} 重新讀取，或切換到 Staged、Branch 模式。` },
-    staged: { title: "目前沒有 staged 變更", hint: `Index 和 HEAD 一致。用 git add stage 要 review 的變更後按 ${refreshShortcut.label} 重新讀取。` },
-    branch: { title: "這個分支目前沒有變更", hint: `從 Base Branch 分出後，這個分支還沒有任何變更（含未 commit 的修改）。建立新的變更或 checkout 其他分支後，按 ${refreshShortcut.label} 重新讀取。` },
+    unstaged: { title: "No unstaged changes", hint: `The working tree matches the index. Edit a file and press ${refreshShortcut.label} to refresh, or switch to Staged or Branch mode.` },
+    staged: { title: "No staged changes", hint: `The index matches HEAD. Stage the changes to review with git add, then press ${refreshShortcut.label} to refresh.` },
+    branch: { title: "No changes on this branch", hint: `This branch has no changes since it left the Base Branch, uncommitted edits included. Make a change or check out another branch, then press ${refreshShortcut.label} to refresh.` },
   };
 
   interface Props {
@@ -275,7 +275,7 @@
 
 {#if loading}
   <main class="diff-panel diff-panel-empty">
-    <EmptyState size="md" icon="loader" title="載入中…" />
+    <EmptyState size="md" icon="loader" title="Loading…" />
   </main>
 {:else if noRepos}
   <main class="diff-panel diff-panel-empty">
@@ -286,21 +286,21 @@
     <EmptyState
       size="md"
       icon="folder-git-2"
-      title="選擇一個 repo 開始"
-      hint="從左上角選擇 repo 與 branch，即可檢視變更並開始留言。"
+      title="Pick a repo to start"
+      hint="Pick a repo and branch at the top left to see changes and start commenting."
     />
   </main>
 {:else if detachedHead}
   <main class="diff-panel diff-panel-empty">
-    <EmptyState size="md" icon="git-commit-horizontal" title="HEAD 沒有指向分支" hint={`目前停在 ${detachedHead}。先 checkout 一個分支再回來 review。`} />
+    <EmptyState size="md" icon="git-commit-horizontal" title="HEAD is not on a branch" hint={`HEAD is detached at ${detachedHead}. Check out a branch to review it.`} />
   </main>
 {:else if treeError}
   <main class="diff-panel diff-panel-empty">
-    <EmptyState size="md" icon="triangle-alert" title="無法載入變更" hint={`${treeError}。修正後按 ${refreshShortcut.label} 重新讀取。`} />
+    <EmptyState size="md" icon="triangle-alert" title="Couldn't load changes" hint={`${treeError}. Fix it, then press ${refreshShortcut.label} to refresh.`} />
   </main>
 {:else if !selectedFile && !hasChanges && branchIsBase}
   <main class="diff-panel diff-panel-empty">
-    <EmptyState size="md" icon="git-compare" title="目前就在 Base Branch 上" hint="Branch 模式比較的是目前分支和 Base Branch 的差異。先 checkout 要 review 的分支再回來。" />
+    <EmptyState size="md" icon="git-compare" title="You're on the Base Branch" hint="Branch mode compares the current branch with the Base Branch. Check out the branch you want to review." />
   </main>
 {:else if !selectedFile && !hasChanges}
   <main class="diff-panel diff-panel-empty">
@@ -308,7 +308,7 @@
   </main>
 {:else if !selectedFile || !shown}
   <main class="diff-panel diff-panel-empty">
-    <EmptyState size="md" icon="file-code" title="選擇一個檔案查看 diff" hint={`從左側的檔案清單選擇一個變更的檔案，或按 ${nextFileShortcut.label} / ${prevFileShortcut.label} 逐一切換。`} />
+    <EmptyState size="md" icon="file-code" title="Pick a file to see its diff" hint={`Pick a changed file on the left, or press ${nextFileShortcut.label} / ${prevFileShortcut.label} to step through them.`} />
   </main>
 {:else}
   <main class="diff-panel" class:split={isSplit} bind:this={panel} bind:clientWidth={panelWidth}>
@@ -331,14 +331,14 @@
     <div class="diff-body" class:nowrap={!lineWrap} class:split={isSplit} style:--diff-white-space={lineWrap ? "pre-wrap" : "pre"} style:--panel-width={`${panelWidth}px`}>
       {#if shown.view === "file"}
         {#if shown.loading}
-          <div class="diff-body-empty"><EmptyState size="md" icon="loader" title="載入檔案…" /></div>
+          <div class="diff-body-empty"><EmptyState size="md" icon="loader" title="Loading file…" /></div>
         {:else if shown.binary}
           <div class="diff-body-empty">
-            <EmptyState size="md" icon="binary" title="二進位檔" hint="這個檔案不是文字檔，無法逐行顯示，也無法留言。" />
+            <EmptyState size="md" icon="binary" title="Binary file" hint="This file isn't text, so it can't be shown line by line or commented on." />
           </div>
         {:else if shown.text.length === 0}
           <div class="diff-body-empty">
-            <EmptyState size="md" icon="file" title="這個檔案是空的" hint="檔案沒有任何內容可以顯示。" />
+            <EmptyState size="md" icon="file" title="This file is empty" hint="There is nothing to show." />
           </div>
         {:else}
           {#each shown.text as content, i (i)}
@@ -359,14 +359,14 @@
           {/each}
         {/if}
       {:else if shown.loading}
-        <div class="diff-body-empty"><EmptyState size="md" icon="loader" title="載入 diff…" /></div>
+        <div class="diff-body-empty"><EmptyState size="md" icon="loader" title="Loading diff…" /></div>
       {:else if shown.binary}
         <div class="diff-body-empty">
-          <EmptyState size="md" icon="binary" title="二進位檔" hint="這個檔案有變更，但不是文字檔，無法逐行顯示 diff，也無法留言。" />
+          <EmptyState size="md" icon="binary" title="Binary file" hint="This file changed, but it isn't text, so its diff can't be shown line by line or commented on." />
         </div>
       {:else if diff.hunkCount === 0}
         <div class="diff-body-empty">
-          <EmptyState size="md" icon="file-check" title="這個檔案沒有變更" hint="選擇左側標示變更行數的檔案，才會顯示 diff。" />
+          <EmptyState size="md" icon="file-check" title="This file has no changes" hint="Pick a file on the left that shows changed lines to see a diff." />
         </div>
       {:else if view === "unified"}
         {#each rows as row (rowKey(row))}

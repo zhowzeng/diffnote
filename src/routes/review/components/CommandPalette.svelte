@@ -76,7 +76,7 @@
             {/if}
           </button>
         {:else}
-          <div class="none">{entries.length ? `No file matches “${query}”` : loading ? "載入中…" : "沒有變更的檔案"}</div>
+          <div class="none">{entries.length ? `No file matches “${query}”` : loading ? "Loading…" : "No changed files"}</div>
         {/each}
       </div>
       <div class="foot">

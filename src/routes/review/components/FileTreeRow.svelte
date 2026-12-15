@@ -62,7 +62,7 @@
     />
     <span class="name">{node.name}</span>
     {#if node.renamedFrom}
-      <span title={`從 ${node.renamedFrom} 搬過來`} class="renamed">
+      <span title={`Renamed from ${node.renamedFrom}`} class="renamed">
         <Icon name="corner-up-right" size={12} color="var(--text-tertiary)" />
       </span>
     {/if}

@@ -34,7 +34,7 @@
   // they were written rather than a relative label that would silently go stale.
   /** @param {number} ts */
   function formatTime(ts) {
-    return new Date(ts).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
+    return new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
   }
 </script>
 
