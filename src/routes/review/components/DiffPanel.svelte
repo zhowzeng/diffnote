@@ -9,7 +9,7 @@
   import EmptyState from "$lib/components/EmptyState.svelte";
   import Welcome from "./Welcome.svelte";
   import Segmented from "$lib/components/Segmented.svelte";
-  import { commentQueue } from "../comment-queue.svelte";
+  import { commentQueue, removeWithUndo } from "../comment-queue.svelte";
   import { draft, type Open } from "../draft.svelte";
   import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut, refreshShortcut } from "../shortcuts";
   import { diffLines, type DiffLines, type GapRow, type SplitCell, type SplitRow, type UnifiedRow } from "../lines";
@@ -243,6 +243,13 @@
         bind:text={draft.text}
         onEdit={(text: string) => {
           if (open.kind === "comment") commentQueue.update(open.item.id, text);
+        }}
+        onDelete={() => {
+          if (open.kind !== "comment") return;
+          // `open` reads draft.open live, so it is gone once the box closes.
+          const id = open.item.id;
+          const reopen = draft.closeForUndo();
+          removeWithUndo(id, { onUndo: reopen });
         }}
         onAddToQueue={() => draft.addToQueue()}
         onCopyNow={() => draft.copyNow()}

@@ -153,3 +153,22 @@ describe('removeRepo', () => {
     expect(queue.itemsFor('b').map((i) => i.text)).toEqual(['from b']);
   });
 });
+
+describe('remove', () => {
+  it('puts the comment back where it was, ids and all', () => {
+    queue.add(comment('a', 'x.rs', 'first', anchor(1)));
+    queue.add(comment('a', 'x.rs', 'second', anchor(2)));
+    queue.add(comment('a', 'x.rs', 'third', anchor(3)));
+    const before = queue.itemsFor('a').map((i) => i.id);
+
+    const removed = queue.remove(before[1]);
+    expect(queue.itemsFor('a').map((i) => i.text)).toEqual(['first', 'third']);
+
+    queue.putBack(removed!);
+    expect(queue.itemsFor('a').map((i) => i.id)).toEqual(before);
+  });
+
+  it('returns null for a comment that is not there', () => {
+    expect(queue.remove('missing')).toBeNull();
+  });
+});
