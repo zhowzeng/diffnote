@@ -122,7 +122,7 @@
     <Icon name="rotate-cw" size={13} color="var(--text-tertiary)" class={refreshing ? "spin" : ""} />
     Refresh
   </button>
-  <FetchButton {fetching} lastFetched={lastFetched ?? undefined} {onFetch} />
+  <FetchButton {fetching} disabled={!repoId} lastFetched={lastFetched ?? undefined} {onFetch} />
   <!-- App-wide, not about the Repo under review, so it stays enabled with no Repo and
        sits apart at the far edge as a quieter icon-only button. -->
   <button class="topbar-settings" onclick={onOpenSettings} title="Settings" aria-label="Settings">

@@ -14,6 +14,7 @@
   import ChevronsUpDown from 'lucide-svelte/icons/chevrons-up-down';
   import CircleAlert from 'lucide-svelte/icons/circle-alert';
   import CircleCheck from 'lucide-svelte/icons/circle-check';
+  import CloudDownload from 'lucide-svelte/icons/cloud-download';
   import Cog from 'lucide-svelte/icons/cog';
   import Copy from 'lucide-svelte/icons/copy';
   import CornerUpRight from 'lucide-svelte/icons/corner-up-right';
@@ -35,7 +36,6 @@
   import Loader from 'lucide-svelte/icons/loader';
   import MessageSquare from 'lucide-svelte/icons/message-square';
   import MoreVertical from 'lucide-svelte/icons/more-vertical';
-  import RefreshCw from 'lucide-svelte/icons/refresh-cw';
   import RotateCw from 'lucide-svelte/icons/rotate-cw';
   import Search from 'lucide-svelte/icons/search';
   import SearchX from 'lucide-svelte/icons/search-x';
@@ -59,6 +59,7 @@
     'chevrons-up-down': ChevronsUpDown,
     'circle-alert': CircleAlert,
     'circle-check': CircleCheck,
+    'cloud-download': CloudDownload,
     cog: Cog,
     copy: Copy,
     'corner-up-right': CornerUpRight,
@@ -80,7 +81,6 @@
     loader: Loader,
     'message-square': MessageSquare,
     'more-vertical': MoreVertical,
-    'refresh-cw': RefreshCw,
     'rotate-cw': RotateCw,
     search: Search,
     'search-x': SearchX,

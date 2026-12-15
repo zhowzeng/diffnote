@@ -1,5 +1,6 @@
 <script>
   import Icon from '$lib/components/Icon.svelte';
+  import { copyAllShortcut } from '../shortcuts';
 
   let { count = 0, onclick, refocus = false } = $props();
 
@@ -13,7 +14,7 @@
   }
 </script>
 
-<button class="fab" {onclick} {@attach refocus && takeDroppedFocus} title="Comment Queue" aria-label="Comment Queue">
+<button class="fab" {onclick} {@attach refocus && takeDroppedFocus} title={`Comment Queue (${copyAllShortcut.label} copies all)`} aria-label="Comment Queue">
   <Icon name="message-square" size={20} color="var(--text-secondary)" />
   {#if count > 0}
     {#key count}<span class="badge">{count}</span>{/key}
