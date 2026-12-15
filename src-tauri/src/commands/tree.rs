@@ -14,7 +14,7 @@ pub fn get_file_tree(app: tauri::AppHandle, spec: DiffSpec) -> Result<Vec<TreeNo
     read_file_tree(&git, &spec).map_err(|e| format!("Cannot list changed files: {e}"))
 }
 
-/// Unchanged files are in here on purpose. "顯示所有檔案" browses the whole project, and
+/// Unchanged files are in here on purpose. "Show all files" browses the whole project, and
 /// File View lets a reviewer comment on a file with no diff at all (ADR 0007) -- the
 /// frontend prunes to the changed ones when that box is unticked, so returning only
 /// changed files here would take both away.

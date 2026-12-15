@@ -7,8 +7,8 @@
   import type { Branch, DiffMode, Repo } from "../ipc";
 
   function branchMeta(b: Branch): string | undefined {
-    if (b.isCurrent) return `目前分支${b.ahead ? ` · 領先 ${b.ahead} 個 commit` : ''}`;
-    if (b.behind) return `落後 ${b.behind} 個 commit`;
+    if (b.isCurrent) return `Current branch${b.ahead ? ` · ${b.ahead} ahead` : ''}`;
+    if (b.behind) return `${b.behind} behind`;
     return undefined;
   }
 
@@ -76,7 +76,7 @@
     onChange={onSelectRepo}
     onAddNew={onAddRepo}
     addNewLabel="Add repo…"
-    optionAction={{ icon: "trash-2", title: "從 Diffnote 移除（不會刪除資料夾）", onAction: onRemoveRepo }}
+    optionAction={{ icon: "trash-2", title: "Remove from Diffnote (keeps the folder)", onAction: onRemoveRepo }}
     placeholder="Select repo…"
     width={260}
   />
@@ -84,7 +84,7 @@
   <!-- Not a picker: a comment's path:L12 is read against the worktree, so the branch
        under review is always the checked-out one (docs/adr/0010). -->
   {#if branch || detachedHead}
-  <div class="topbar-branch" title={detachedHead ? "HEAD 沒有指向任何分支" : "目前 checkout 的分支"}>
+  <div class="topbar-branch" title={detachedHead ? "HEAD is not on a branch" : "Checked-out branch"}>
     <Icon name={detachedHead ? "git-commit-horizontal" : "git-branch"} size={13} color="var(--text-tertiary)" />
     <span class="topbar-branch-name">
       {detachedHead ? `detached @ ${detachedHead}` : (branch ?? "")}
@@ -117,7 +117,7 @@
     class="topbar-refresh"
     onclick={onRefresh}
     disabled={!repoId || refreshing}
-    title={`重新讀取 diff（${refreshShortcut.label}）`}
+    title={`Refresh diff (${refreshShortcut.label})`}
   >
     <Icon name="rotate-cw" size={13} color="var(--text-tertiary)" class={refreshing ? "spin" : ""} />
     Refresh

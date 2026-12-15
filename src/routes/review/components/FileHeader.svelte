@@ -22,10 +22,10 @@
     try {
       await navigator.clipboard.writeText(path);
     } catch (e) {
-      toast(`複製到剪貼簿失敗：${e}`, { variant: 'danger' });
+      toast(`Failed to copy to clipboard: ${e}`, { variant: 'danger' });
       return;
     }
-    toast('已複製檔案路徑', { variant: 'success' });
+    toast('Copied file path', { variant: 'success' });
   }
 
   // The file name carries the weight; its folders recede, like a breadcrumb.

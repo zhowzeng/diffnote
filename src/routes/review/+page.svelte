@@ -211,18 +211,18 @@
   {/if}
   <SettingsModal open={settingsOpen} onClose={() => (settingsOpen = false)} {settings} onChange={updateSettings} />
 
-  <Modal open={removeTarget !== null} onClose={() => (removeTarget = null)} title="移除 repo？" width={400}>
+  <Modal open={removeTarget !== null} onClose={() => (removeTarget = null)} title="Remove repo?" width={400}>
     {#if removeTarget}
       <p class="modal-text">
-        <strong>{removeTarget.name}</strong> 會從 Diffnote 的清單移除，資料夾本身不會被刪除，之後可以再加回來。
+        <strong>{removeTarget.name}</strong> will be removed from Diffnote. The folder itself stays, and you can add it back later.
       </p>
       <p class="modal-text modal-warning">
-        這會一併丟掉 {commentQueue.itemsFor(removeTarget.id).length} 則還沒交出去的 comment。
+        This also drops {commentQueue.itemsFor(removeTarget.id).length} queued {commentQueue.itemsFor(removeTarget.id).length === 1 ? "comment" : "comments"} not yet handed off.
       </p>
     {/if}
     {#snippet footer()}
-      <Button size="sm" onclick={() => (removeTarget = null)}>取消</Button>
-      <Button variant="danger" size="sm" onclick={() => removeTarget && removeRepo(removeTarget.id)}>移除</Button>
+      <Button size="sm" onclick={() => (removeTarget = null)}>Cancel</Button>
+      <Button variant="danger" size="sm" onclick={() => removeTarget && removeRepo(removeTarget.id)}>Remove</Button>
     {/snippet}
   </Modal>
 </div>

@@ -15,9 +15,9 @@
   ];
 
   const NO_DIFF: Record<DiffMode, { title: string; hint: string }> = {
-    unstaged: { title: "沒有 unstaged 變更", hint: "Working tree 和 index 一致。切換到 Staged 或 Branch 模式，或勾選「顯示所有檔案」瀏覽整個專案。" },
-    staged: { title: "沒有 staged 變更", hint: "Index 和 HEAD 一致。先 git add 要 review 的變更，或勾選「顯示所有檔案」瀏覽整個專案。" },
-    branch: { title: "此分支沒有變更", hint: "從 Base Branch 分出後，這個分支還沒有任何變更（含未 commit 的修改）。checkout 要 review 的分支，或勾選「顯示所有檔案」瀏覽整個專案。" },
+    unstaged: { title: "No unstaged changes", hint: "The working tree matches the index. Switch to Staged or Branch mode, or check Show all files to browse the whole project." },
+    staged: { title: "No staged changes", hint: "The index matches HEAD. Stage the changes to review with git add, or check Show all files to browse the whole project." },
+    branch: { title: "No changes on this branch", hint: "This branch has no changes since it left the Base Branch, uncommitted edits included. Check out the branch to review, or check Show all files to browse the whole project." },
   };
 
   interface Props {
@@ -118,7 +118,7 @@
       <Icon name="search" size={13} color="var(--text-tertiary)" class="filter-icon" />
       <Input placeholder="Filter files…" size="sm" bind:value={fileFilter} disabled={!repoId} style="padding-left:26px" />
     </div>
-    <Checkbox bind:checked={showAllFiles} disabled={!repoId} label="顯示所有檔案" />
+    <Checkbox bind:checked={showAllFiles} disabled={!repoId} label="Show all files" />
   </div>
   {#if repoId && !detachedHead && !treeError && !loading}
     <div class="sidebar-heading">
@@ -128,7 +128,7 @@
   {/if}
   <div class="sidebar-tree">
     {#if loading}
-      <div class="skeleton" aria-label="載入中" role="status">
+      <div class="skeleton" aria-label="Loading" role="status">
         {#each [62, 48, 74, 56, 66, 44] as w, i (i)}
           <span style:width="{w}%" style:animation-delay="{i * 90}ms"></span>
         {/each}
@@ -137,28 +137,28 @@
       <EmptyState
         size="sm"
         icon="folder-git-2"
-        title={noRepos ? "尚未加入 repo" : "尚未選擇 repo"}
+        title={noRepos ? "No repos yet" : "No repo selected"}
         hint={noRepos
-          ? "從上方 Repo 選單的「Add repo…」加入本機 git repo。"
-          : "從上方選擇 repo 與 branch 後，這裡會顯示變更的檔案。"}
+          ? "Add a local git repo with Add repo… in the Repo menu above."
+          : "Pick a repo and branch above to see changed files here."}
       />
     {:else if detachedHead}
       <EmptyState
         size="sm"
         icon="git-commit-horizontal"
-        title="HEAD 沒有指向分支"
-        hint={`目前停在 ${detachedHead}。Diffnote review 的是已 checkout 的分支，先 checkout 一個分支再回來。`}
+        title="HEAD is not on a branch"
+        hint={`HEAD is detached at ${detachedHead}. Diffnote reviews the checked-out branch, so check out a branch first.`}
       />
     {:else if treeError}
-      <EmptyState size="sm" icon="triangle-alert" title="無法載入變更檔案" hint="原因見右側。換一個 Diff Mode 或 Base Branch，或修正後重新讀取。" />
+      <EmptyState size="sm" icon="triangle-alert" title="Couldn't load changed files" hint="See the reason on the right. Try another Diff Mode or Base Branch, or fix it and refresh." />
     {:else if emptyState === "no-diff" && branchIsBase}
-      <EmptyState size="sm" icon="git-compare" title="目前就在 Base Branch 上" hint="Branch 模式比較的是目前分支和 Base Branch 的差異。checkout 要 review 的分支，或勾選「顯示所有檔案」瀏覽整個專案。" />
+      <EmptyState size="sm" icon="git-compare" title="You're on the Base Branch" hint="Branch mode compares the current branch with the Base Branch. Check out the branch to review, or check Show all files to browse the whole project." />
     {:else if emptyState === "no-diff"}
       <EmptyState size="sm" icon="git-compare" title={NO_DIFF[diffMode].title} hint={NO_DIFF[diffMode].hint} />
     {:else}
       <!-- FileTree stays mounted through no-match so the reviewer's expanded folders survive it. -->
       {#if emptyState === "no-match"}
-        <EmptyState size="sm" icon="search-x" title="找不到符合的檔案" hint={`沒有檔案名稱包含「${fileFilter.trim()}」`} />
+        <EmptyState size="sm" icon="search-x" title="No matching files" hint={`No file name contains “${fileFilter.trim()}”`} />
       {/if}
       {#key tree}
         <FileTree tree={shownTree} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={allDirPaths(changedTree)} filtering={!!fileFilter.trim()} />
@@ -173,7 +173,7 @@
   class:active={drag !== null}
   role="separator"
   aria-orientation="vertical"
-  aria-label="調整側欄寬度"
+  aria-label="Resize sidebar"
   aria-valuenow={width}
   aria-valuemin={MIN_WIDTH}
   aria-valuemax={MAX_WIDTH}

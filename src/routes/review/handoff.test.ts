@@ -63,7 +63,7 @@ describe('handOffQueue', () => {
     expect(await handoff.handOffQueue('repo')).toBe(true);
     expect(copied()).toBe('src/a.ts:L3\nrename this\n\nsrc/b.ts:L10-L12\nextract a helper');
     expect(commentQueue.itemsFor('repo')).toEqual([]);
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining('2 則'), expect.objectContaining({ variant: 'success' }));
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('Copied 2 comments'), expect.objectContaining({ variant: 'success' }));
   });
 
   it('puts the prefix prompt in front once, not once per comment', async () => {

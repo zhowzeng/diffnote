@@ -41,38 +41,38 @@
 </script>
 
 {#snippet footer()}
-  <Button variant="primary" size="sm" onclick={onClose}>完成</Button>
+  <Button variant="primary" size="sm" onclick={onClose}>Done</Button>
 {/snippet}
 
-<Modal {open} {onClose} title="設定" width={480} {footer}>
+<Modal {open} {onClose} title="Settings" width={480} {footer}>
   <div class="section">
-    <div class="section-title">外觀</div>
+    <div class="section-title">Appearance</div>
     <div class="row">
-      <span class="row-label">主題</span>
+      <span class="row-label">Theme</span>
       <Segmented value={settings.theme} onChange={(v) => onChange({ theme: /** @type {Theme} */ (v) })} options={THEMES} />
     </div>
   </div>
 
   <div class="section">
-    <div class="section-title">檢視</div>
+    <div class="section-title">View</div>
     <div class="row">
-      <span class="row-label">Diff 字級</span>
+      <span class="row-label">Diff font size</span>
       <Segmented value={settings.diffFontSize} onChange={(v) => onChange({ diffFontSize: /** @type {DiffFontSize} */ (v) })} options={DIFF_FONT_SIZES} />
     </div>
     <div class="row">
-      <span class="row-label">預設 Diff 模式</span>
+      <span class="row-label">Default Diff Mode</span>
       <Segmented value={settings.defaultDiffMode} onChange={(v) => onChange({ defaultDiffMode: /** @type {DefaultDiffMode} */ (v) })} options={DEFAULT_DIFF_MODES} />
     </div>
     <div class="row">
-      <span class="row-label">長行自動換行</span>
+      <span class="row-label">Wrap long lines</span>
       <Switch checked={settings.lineWrap} onchange={(v) => onChange({ lineWrap: v })} />
     </div>
   </div>
 
   <div class="section last">
-    <div class="section-title">複製給 Agent</div>
+    <div class="section-title">Copy for agent</div>
     <div class="row">
-      <span class="row-label">加上 prefix prompt</span>
+      <span class="row-label">Add prefix prompt</span>
       <Switch checked={settings.usePrefixPrompt} onchange={(v) => onChange({ usePrefixPrompt: v })} />
     </div>
     {#if settings.usePrefixPrompt}
@@ -80,7 +80,7 @@
         rows={3}
         value={settings.prefixPrompt}
         oninput={(e) => onChange({ prefixPrompt: e.currentTarget.value })}
-        placeholder="例如：You are reviewing a Rust codebase. Be concise and cite file paths."
+        placeholder="e.g. You are reviewing a Rust codebase. Be concise and cite file paths."
       />
     {/if}
   </div>

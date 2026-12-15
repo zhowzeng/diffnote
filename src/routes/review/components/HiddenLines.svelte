@@ -26,7 +26,7 @@
       <Icon name="arrow-up-from-line" size={13} />
     </button>
   {/if}
-  <span class="count">{hidden} 行未顯示</span>
+  <span class="count">{hidden} {hidden === 1 ? "line" : "lines"} hidden</span>
 </div>
 
 <style>

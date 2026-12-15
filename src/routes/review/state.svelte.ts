@@ -101,7 +101,7 @@ class ReviewState {
       this.repos = await commands.listRepos();
       if (this.repos.length) await this.selectRepo(this.repos[0].id);
     } catch (e) {
-      toast(`載入 repo 清單失敗：${e}`, { variant: 'danger' });
+      toast(`Failed to load repos: ${e}`, { variant: 'danger' });
     } finally {
       this.loadingRepos = false;
     }
@@ -112,7 +112,7 @@ class ReviewState {
     try {
       path = await pickRepoFolder();
     } catch (e) {
-      toast(`開啟資料夾選擇器失敗：${e}`, { variant: 'danger' });
+      toast(`Failed to open folder picker: ${e}`, { variant: 'danger' });
       return;
     }
     if (!path) return;
@@ -121,7 +121,7 @@ class ReviewState {
       if (!this.repos.some((r) => r.id === repo.id)) this.repos = [...this.repos, repo];
       await this.selectRepo(repo.id);
     } catch (e) {
-      toast(`新增 repo 失敗：${e}`, { variant: 'danger' });
+      toast(`Failed to add repo: ${e}`, { variant: 'danger' });
     }
   }
 
@@ -131,7 +131,7 @@ class ReviewState {
     try {
       await commands.removeRepo(id);
     } catch (e) {
-      toast(`移除 repo 失敗：${e}`, { variant: 'danger' });
+      toast(`Failed to remove repo: ${e}`, { variant: 'danger' });
       return;
     }
     this.repos = this.repos.filter((r) => r.id !== id);
@@ -178,7 +178,7 @@ class ReviewState {
       if (current) await this.#selectBranch(current.name);
     } catch (e) {
       if (seq !== this.#branchSeq) return;
-      toast(`載入分支清單失敗：${e}`, { variant: 'danger' });
+      toast(`Failed to load branches: ${e}`, { variant: 'danger' });
     } finally {
       if (seq === this.#branchSeq) this.loadingBranches = false;
     }
@@ -245,7 +245,7 @@ class ReviewState {
         this.tree = [];
         this.treeError = String(e);
       }
-      toast(`載入變更檔案清單失敗：${e}`, { variant: 'danger' });
+      toast(`Failed to load changed files: ${e}`, { variant: 'danger' });
     } finally {
       if (seq === this.#treeSeq) this.loadingTree = false;
     }
@@ -281,7 +281,7 @@ class ReviewState {
       if (seq !== this.#diffSeq) return;
       // What was kept is no longer known to be what's on disk.
       this.#show(view, null);
-      toast(view === 'diff' ? `載入 diff 失敗：${e}` : `載入檔案內容失敗：${e}`, { variant: 'danger' });
+      toast(view === 'diff' ? `Failed to load diff: ${e}` : `Failed to load file: ${e}`, { variant: 'danger' });
     }
   }
 
@@ -347,12 +347,12 @@ class ReviewState {
         toast(result.message, { variant: 'danger' });
         return;
       }
-      this.lastFetched = new Date().toLocaleString('zh-TW', { hour12: false });
+      this.lastFetched = new Date().toLocaleString(undefined, { hour12: false });
       toast(result.message, { variant: 'success' });
       await this.#reloadBranches();
       await this.reloadTree();
     } catch (e) {
-      toast(`Fetch 失敗：${e}`, { variant: 'danger' });
+      toast(`Fetch failed: ${e}`, { variant: 'danger' });
     } finally {
       this.fetching = false;
     }
@@ -375,7 +375,7 @@ class ReviewState {
         this.baseBranch = defaultBranch;
       }
     } catch (e) {
-      toast(`載入分支清單失敗：${e}`, { variant: 'danger' });
+      toast(`Failed to load branches: ${e}`, { variant: 'danger' });
     }
   }
 }
