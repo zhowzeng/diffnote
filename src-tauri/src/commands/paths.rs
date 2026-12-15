@@ -18,8 +18,14 @@ fn find_repo_root(repos: &[Repo], repo_id: &str) -> Result<PathBuf, String> {
         .iter()
         .find(|r| r.id == repo_id)
         .ok_or_else(|| format!("No such repo: {repo_id}"))?;
-    std::fs::canonicalize(&repo.path)
-        .map_err(|e| format!("Repo folder is no longer readable: {} ({e})", repo.path))
+    std::fs::canonicalize(&repo.path).map_err(|e| {
+        // The id is the old path (ADR 0008), so a moved folder can't be pointed at anew.
+        format!(
+            "Cannot find the repo folder {}. If it moved, remove it from the Repo menu and \
+                 add it again from its new place. ({e})",
+            repo.path
+        )
+    })
 }
 
 /// ADR 0005 puts this check in Rust rather than in static capability config, because
@@ -65,7 +71,7 @@ mod tests {
 
         let err = find_repo_root(&repos, &repos[0].id).expect_err("should reject");
         assert!(
-            err.starts_with("Repo folder is no longer readable:"),
+            err.starts_with("Cannot find the repo folder") && err.contains("add it again"),
             "got: {err}"
         );
     }

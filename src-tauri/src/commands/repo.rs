@@ -33,7 +33,12 @@ pub fn remove_repo(app: tauri::AppHandle, id: String) -> Result<(), String> {
 }
 
 fn read_repo(path: &str) -> Result<Repo, String> {
-    let git = gix::open(path).map_err(|e| format!("Not a git repository: {path} ({e})"))?;
+    let git = gix::open(path).map_err(|e| {
+        format!(
+            "{path} is not a git repository. Pick the folder that holds .git, or run git init \
+             in it first. ({e})"
+        )
+    })?;
     let canonical = std::fs::canonicalize(path)
         .map_err(|e| format!("Cannot resolve {path}: {e}"))?
         .to_string_lossy()
@@ -108,7 +113,10 @@ mod tests {
     fn rejects_a_directory_that_is_not_a_git_repo() {
         let dir = tempfile::tempdir().expect("tempdir");
         let err = read_repo(&dir.path().to_string_lossy()).expect_err("should reject");
-        assert!(err.starts_with("Not a git repository:"), "got: {err}");
+        assert!(
+            err.contains("is not a git repository") && err.contains("git init"),
+            "got: {err}"
+        );
     }
 
     #[test]

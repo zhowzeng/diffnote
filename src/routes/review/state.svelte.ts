@@ -178,6 +178,8 @@ class ReviewState {
       if (current) await this.#selectBranch(current.name);
     } catch (e) {
       if (seq !== this.#branchSeq) return;
+      // With no branch no tree is loaded, and its empty state would read as "no changes".
+      this.treeError = String(e);
       toast(`Failed to load branches: ${e}`, { variant: 'danger' });
     } finally {
       if (seq === this.#branchSeq) this.loadingBranches = false;

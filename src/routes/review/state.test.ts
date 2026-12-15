@@ -280,6 +280,16 @@ describe('tree load failure', () => {
     expect(reviewState.treeError).toBe('index locked');
   });
 
+  // The Repo's folder moved or went away: there is no branch, so no tree is ever asked
+  // for, and the empty tree would read as "no changes".
+  it('says the tree failed to load when the branches fail to load', async () => {
+    commands.listBranches.mockRejectedValueOnce('Cannot find the repo folder /gone');
+
+    await reviewState.selectRepo('gone');
+
+    expect(reviewState.treeError).toBe('Cannot find the repo folder /gone');
+  });
+
   it('forgets the failure once the reviewer switches Repo', async () => {
     await openRepo('a');
     commands.getFileTree.mockRejectedValueOnce('no common ancestor');
