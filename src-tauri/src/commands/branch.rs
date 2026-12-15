@@ -197,14 +197,37 @@ fn fetch_from_remote(root: &Path, should_interrupt: &AtomicBool) -> Result<Strin
 
 /// A gix error together with its causes: the outermost message is usually the vaguest
 /// one ("Fetch failed"), and the reviewer needs the layer that names the real problem.
-fn explain(context: &str, error: &dyn std::error::Error) -> String {
-    let mut message = format!("{context}: {error}");
-    let mut cause = error.source();
+/// Where that layer is one the reviewer can fix, a next step goes first and the chain
+/// follows in parentheses.
+fn explain(context: &str, error: &(dyn std::error::Error + 'static)) -> String {
+    let mut message = context.to_string();
+    let mut hint = None;
+    let mut cause = Some(error);
     while let Some(error) = cause {
         message.push_str(&format!(": {error}"));
+        hint = hint.or_else(|| error.downcast_ref::<std::io::Error>().and_then(next_step));
         cause = error.source();
     }
-    message
+    match hint {
+        Some(hint) => format!("{hint} ({message})"),
+        None => message,
+    }
+}
+
+/// gix reads ssh's English stderr into these kinds (gix-transport's `line_to_err`), so
+/// they name the cause reliably even though the text around them varies by host.
+fn next_step(error: &std::io::Error) -> Option<&'static str> {
+    match error.kind() {
+        std::io::ErrorKind::PermissionDenied => Some(
+            "The remote refused your ssh key. Check that ssh -T to the host works from a \
+             terminal and that the key is added to ssh-agent.",
+        ),
+        std::io::ErrorKind::ConnectionRefused => Some(
+            "Cannot resolve the remote's host name. Check your network or VPN, and the URL \
+             in git remote -v.",
+        ),
+        _ => None,
+    }
 }
 
 fn summarize(status: &gix::remote::fetch::Status) -> String {
@@ -237,12 +260,36 @@ fn summarize(status: &gix::remote::fetch::Status) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{fetch_from_remote, read_branches};
+    use super::{explain, fetch_from_remote, read_branches};
     use crate::test_repo::{git, open, repo_with_a_commit, DATE};
     use std::sync::atomic::AtomicBool;
 
     fn fetch(root: &std::path::Path) -> Result<String, String> {
         fetch_from_remote(root, &AtomicBool::new(false))
+    }
+
+    /// gix turns ssh's "Permission denied (publickey)" into this io error kind.
+    #[test]
+    fn explain_leads_with_what_to_do_when_ssh_refuses_the_key() {
+        let error = std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "git@github.com: Permission denied (publickey).",
+        );
+        let message = explain("Cannot reach the remote", &error);
+        assert!(
+            message.starts_with("The remote refused your ssh key."),
+            "got: {message}"
+        );
+        assert!(
+            message.ends_with("Permission denied (publickey).)"),
+            "got: {message}"
+        );
+    }
+
+    #[test]
+    fn explain_keeps_the_plain_chain_for_other_errors() {
+        let error = std::io::Error::other("boom");
+        assert_eq!(explain("Fetch failed", &error), "Fetch failed: boom");
     }
 
     #[test]
