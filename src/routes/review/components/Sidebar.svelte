@@ -6,6 +6,7 @@
   import Segmented from "$lib/components/Segmented.svelte";
   import Checkbox from "$lib/components/Checkbox.svelte";
   import { allDirPaths, files, pruneByName } from "../tree";
+  import { nextFileShortcut, prevFileShortcut } from "../shortcuts";
   import type { DiffMode, TreeNode } from "../ipc";
 
   const DIFF_MODES = [
@@ -122,7 +123,10 @@
   </div>
   {#if repoId && !detachedHead && !treeError && !loading}
     <div class="sidebar-heading">
-      <span>{showAllFiles ? "All files" : "Changed files"}</span>
+      <span>
+        {showAllFiles ? "All files" : "Changed files"}
+        <kbd title="Next / previous file">{nextFileShortcut.label} / {prevFileShortcut.label}</kbd>
+      </span>
       <span class="count">{fileCount}</span>
     </div>
   {/if}
@@ -283,6 +287,13 @@
     text-transform: uppercase;
     color: var(--text-tertiary);
     flex-shrink: 0;
+  }
+  .sidebar-heading kbd {
+    margin-left: 6px;
+    font: 500 11px var(--font-mono);
+    letter-spacing: 0;
+    text-transform: none;
+    opacity: 0.75;
   }
   .count {
     min-width: 20px;

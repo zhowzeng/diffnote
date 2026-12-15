@@ -2,6 +2,7 @@
   /**
    * @typedef {Object} Props
    * @property {boolean} [fetching]
+   * @property {boolean} [disabled]
    * @property {string} [lastFetched]
    * @property {() => void} onFetch
    */
@@ -9,11 +10,11 @@
   import Icon from './Icon.svelte';
 
   /** @type {Props} */
-  let { fetching = false, lastFetched = 'never', onFetch } = $props();
+  let { fetching = false, disabled = false, lastFetched = 'never', onFetch } = $props();
 </script>
 
-<button class="fetch-btn" onclick={onFetch} title={`Last fetch: ${lastFetched}`}>
-  <Icon name="refresh-cw" size={13} color="var(--text-tertiary)" class={fetching ? 'spin' : ''} />
+<button class="fetch-btn" onclick={onFetch} {disabled} title={`Last fetch: ${lastFetched}`}>
+  <Icon name="cloud-download" size={13} color="var(--text-tertiary)" class={fetching ? 'spin' : ''} />
   Fetch
 </button>
 
@@ -35,10 +36,14 @@
     color: var(--text-secondary);
     transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
   }
-  .fetch-btn:hover {
+  .fetch-btn:hover:not(:disabled) {
     background: var(--bg-subtle);
     border-color: var(--border-strong);
     color: var(--text-primary);
+  }
+  .fetch-btn:disabled {
+    cursor: default;
+    opacity: 0.5;
   }
   .fetch-btn :global(.spin) {
     animation: z-spin 0.7s linear infinite;
