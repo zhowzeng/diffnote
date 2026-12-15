@@ -3,6 +3,7 @@
   import Button from '$lib/components/Button.svelte';
   import Textarea from '$lib/components/Textarea.svelte';
   import IconButton from '$lib/components/IconButton.svelte';
+  import { submitShortcut } from '../shortcuts';
 
   /**
    * @typedef {Object} Props
@@ -18,6 +19,11 @@
 
   let editing = $state(false);
   let draft = $state(untrack(() => text));
+
+  function save() {
+    onEdit?.(draft);
+    editing = false;
+  }
 </script>
 
 <div style="display:flex;gap:8px">
@@ -33,7 +39,16 @@
     </div>
     {#if editing}
       <div style="margin-top:4px;display:flex;flex-direction:column;gap:6px">
-        <Textarea rows={2} bind:value={draft} />
+        <Textarea
+          rows={2}
+          bind:value={draft}
+          onkeydown={(/** @type {KeyboardEvent} */ e) => {
+            if (!submitShortcut.matches(e)) return;
+            e.preventDefault();
+            save();
+          }}
+          {@attach (el) => el.focus()}
+        />
         <div style="display:flex;gap:6px">
           <Button
             variant="secondary"
@@ -46,11 +61,11 @@
           <Button
             variant="primary"
             size="sm"
-            onclick={() => {
-              onEdit?.(draft);
-              editing = false;
-            }}
-          >Save</Button>
+            onclick={save}
+          >
+            Save
+            <span style="font-family:var(--font-mono);font-size:11px;opacity:0.75">{submitShortcut.label}</span>
+          </Button>
         </div>
       </div>
     {:else}
