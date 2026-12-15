@@ -22,7 +22,10 @@
   }
 </script>
 
-<div role="status" aria-live="polite" style="position:fixed;bottom:16px;right:16px;z-index:100;display:flex;flex-direction:column;gap:8px;width:340px">
+<!-- Bottom centre, not a corner: the bottom-right holds QueueFab and, while it is open,
+     the drawer's Copy all button, and a toast there would cover them for as long as its
+     undo is on offer. -->
+<div role="status" aria-live="polite" style="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;width:340px">
   {#each toasts as t (t.id)}
     {@const v = variants[t.variant] || variants.default}
     <div style={`display:flex;align-items:flex-start;gap:8px;padding:10px 12px 10px 14px;background:var(--bg-raised);border:1px solid var(--border-default);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg),inset 3px 0 0 ${v.color};animation:z-pop var(--dur-slow) var(--ease-out)`}>

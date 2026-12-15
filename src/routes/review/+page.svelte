@@ -10,7 +10,7 @@
   import Button from "$lib/components/Button.svelte";
   import SettingsModal from "$lib/components/SettingsModal.svelte";
   import { reviewState } from "./state.svelte";
-  import { commentQueue } from "./comment-queue.svelte";
+  import { commentQueue, removeWithUndo } from "./comment-queue.svelte";
   import { draft } from "./draft.svelte";
   import { copyOne, handOffQueue, recheckQueue } from "./handoff";
   import { adjacentChangedFile, pruneToChanged } from "./tree";
@@ -75,7 +75,7 @@
     let reopen = () => {};
     const handedOff = await handOffQueue(repoId, { onUndo: () => reopen() });
     if (!handedOff) return;
-    reopen = draft.closeForHandOff();
+    reopen = draft.closeForUndo();
   }
 
   function copyOneForAgent(id: string) {
@@ -185,7 +185,7 @@
       <QueueDrawer
         items={queueItems}
         repoName={reviewState.repo?.name}
-        onRemove={(id) => commentQueue.remove(id)}
+        onRemove={(id) => removeWithUndo(id)}
         onCopyOne={copyOneForAgent}
         onCopyAll={copyAllForAgent}
         onClose={() => {

@@ -7,6 +7,7 @@
 
 import { lineKey, sameAnchor, type AnchorResolution, type CommentAnchor } from './anchor';
 import type { DiffMode } from './ipc';
+import { toast } from '$lib/toast/state.svelte';
 
 export interface QueueItem extends CommentAnchor {
   id: string;
@@ -25,6 +26,11 @@ export interface QueueItem extends CommentAnchor {
   // Set by the worktree check: the Anchor Text is nowhere in the file any more, so
   // these line numbers are only a record of where the comment was written.
   orphaned: boolean;
+}
+
+interface Removed {
+  item: QueueItem;
+  index: number;
 }
 
 class CommentQueue {
@@ -47,8 +53,18 @@ class CommentQueue {
     this.open = true;
   }
 
-  remove(id: string) {
-    this.#items = this.#items.filter((i) => i.id !== id);
+  // What it removed is returned for putBack(), which is the toast's undo
+  // (removeWithUndo below).
+  remove(id: string): Removed | null {
+    const index = this.#items.findIndex((i) => i.id === id);
+    if (index === -1) return null;
+    const [item] = this.#items.splice(index, 1);
+    return { item, index };
+  }
+
+  // Back where it was, so undo doesn't reshuffle the order the agent will read it in.
+  putBack({ item, index }: Removed) {
+    this.#items.splice(Math.min(index, this.#items.length), 0, item);
   }
 
   // Copying the queue for a CLI agent is the hand-off, and a comment that has been
@@ -125,3 +141,20 @@ class CommentQueue {
 }
 
 export const commentQueue = new CommentQueue();
+
+// Removing one Comment, from the drawer or from the diff, drops what the reviewer wrote,
+// so it gets the same undo a hand-off does. `onUndo` runs after the Comment is back.
+export function removeWithUndo(id: string, { onUndo }: { onUndo?: () => void } = {}) {
+  const removed = commentQueue.remove(id);
+  if (!removed) return;
+  toast('Removed comment', {
+    duration: 8000,
+    action: {
+      label: 'Undo',
+      onclick: () => {
+        commentQueue.putBack(removed);
+        onUndo?.();
+      },
+    },
+  });
+}
