@@ -12,6 +12,7 @@
    * @property {import('../draft.svelte').Open} open  The Draft being written, or the Comment already on these lines.
    * @property {string} [text]  The Draft's text.
    * @property {(text: string) => void} onEdit  Edits the open Comment in place.
+   * @property {() => void} onDelete  Removes the open Comment from the queue.
    * @property {() => void} onAddToQueue
    * @property {() => void} onCopyNow
    * @property {() => void} [onClose]
@@ -23,6 +24,7 @@
     open,
     text = $bindable(''),
     onEdit,
+    onDelete,
     onAddToQueue,
     onCopyNow,
     onClose,
@@ -67,7 +69,7 @@
 
   {#if open.kind === 'comment'}
     <div style="padding:14px 16px;display:flex;flex-direction:column;gap:14px">
-      <CommentItem time={formatTime(open.item.createdAt)} text={open.item.text} editable {onEdit} />
+      <CommentItem time={formatTime(open.item.createdAt)} text={open.item.text} editable {onEdit} {onDelete} />
     </div>
   {:else}
     <div style="padding:12px;display:flex;flex-direction:column;gap:10px">

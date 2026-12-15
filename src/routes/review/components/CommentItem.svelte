@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import Button from '$lib/components/Button.svelte';
   import Textarea from '$lib/components/Textarea.svelte';
-  import Icon from '$lib/components/Icon.svelte';
+  import IconButton from '$lib/components/IconButton.svelte';
   import { submitShortcut } from '../shortcuts';
 
   /**
@@ -11,14 +11,14 @@
    * @property {string} text
    * @property {boolean} [editable]
    * @property {(text: string) => void} [onEdit]
+   * @property {() => void} [onDelete]
    */
 
   /** @type {Props} */
-  let { time, text, editable = false, onEdit } = $props();
+  let { time, text, editable = false, onEdit, onDelete } = $props();
 
   let editing = $state(false);
   let draft = $state(untrack(() => text));
-  let menuOpen = $state(false);
 
   function save() {
     onEdit?.(draft);
@@ -30,26 +30,10 @@
   <div style="flex:1;min-width:0">
     <div style="display:flex;align-items:center;gap:6px">
       <span style="font-family:var(--font-sans);font-size:var(--text-xs);color:var(--text-tertiary)">{time}</span>
-      {#if editable}
-        <div style="margin-left:auto;position:relative">
-          <button
-            onclick={() => (menuOpen = !menuOpen)}
-            title="More"
-            style="width:22px;height:22px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;border-radius:var(--radius-sm);cursor:pointer"
-          >
-            <Icon name="more-vertical" size={14} color="var(--text-tertiary)" />
-          </button>
-          {#if menuOpen}
-            <div style="position:absolute;top:24px;right:0;background:var(--bg-raised);border:1px solid var(--border-default);border-radius:var(--radius-md);box-shadow:var(--shadow-md);z-index:2;min-width:84px;overflow:hidden">
-              <button
-                onclick={() => {
-                  editing = true;
-                  menuOpen = false;
-                }}
-                style="display:block;width:100%;text-align:left;padding:6px 10px;border:none;background:transparent;cursor:pointer;font-family:var(--font-sans);font-size:var(--text-sm);color:var(--text-primary)"
-              >Edit</button>
-            </div>
-          {/if}
+      {#if editable && !editing}
+        <div style="margin-left:auto;display:flex;gap:2px">
+          <IconButton icon="pencil" title="Edit" size={22} onclick={() => (editing = true)} />
+          <IconButton icon="trash-2" title="Delete" size={22} onclick={() => onDelete?.()} />
         </div>
       {/if}
     </div>

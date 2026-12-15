@@ -139,10 +139,11 @@ class Draft {
     if (await copyNow({ file, ...anchor, text })) this.close();
   }
 
-  // Handing off the queue takes the open Comment with it, which would leave an empty box
-  // behind. The returned function is for the hand-off's undo: it reopens the same lines,
-  // but only while they are still on screen and nothing else has been opened since.
-  closeForHandOff(): () => void {
+  // Handing off the queue, or removing the open Comment, takes that Comment away, which
+  // would leave an empty Draft box behind. The returned function is for the toast's undo:
+  // it reopens the same lines, but only while they are still on screen and nothing else
+  // has been opened since.
+  closeForUndo(): () => void {
     const range = this.#open;
     const on = this.#on;
     this.close();

@@ -282,11 +282,11 @@ describe('submitting', () => {
   });
 });
 
-describe('closeForHandOff', () => {
+describe('closeForUndo', () => {
   it('reopens the same lines on undo', async () => {
     await openRepo(twoHunks);
     pick(3);
-    const reopen = draft.closeForHandOff();
+    const reopen = draft.closeForUndo();
     expect(draft.open).toBeNull();
     reopen();
     expect(draft.open?.anchor.lineStart).toBe(40);
@@ -295,7 +295,7 @@ describe('closeForHandOff', () => {
   it('does not reopen once the lines on screen have changed', async () => {
     await openRepo(twoHunks);
     pick(3);
-    const reopen = draft.closeForHandOff();
+    const reopen = draft.closeForUndo();
     commands.getFileDiff.mockResolvedValue(diff('b'));
     await reviewState.selectFile('b.ts');
     reopen();
@@ -305,7 +305,7 @@ describe('closeForHandOff', () => {
   it('does not reopen on lines hidden since', async () => {
     await openRepo(twoHunks);
     pick(3);
-    const reopen = draft.closeForHandOff();
+    const reopen = draft.closeForUndo();
     draft.hide(new Set([1]));
     reopen();
     expect(draft.open).toBeNull();
@@ -315,7 +315,7 @@ describe('closeForHandOff', () => {
     await openRepo({ ...twoHunks, hunks: [{ header: '@@ -2 +2 @@', lines: [ctx(2, 'b')] }], newText: 'a\nb\nc\n' });
     reviewState.expand((lines) => lines.showWholeFile(true));
     pick(0);
-    const reopen = draft.closeForHandOff();
+    const reopen = draft.closeForUndo();
     reviewState.expand((lines) => lines.showWholeFile(false));
     draft.hide(new Set());
     reopen();
@@ -325,7 +325,7 @@ describe('closeForHandOff', () => {
   it('does not replace lines opened since', async () => {
     await openRepo(twoHunks);
     pick(3);
-    const reopen = draft.closeForHandOff();
+    const reopen = draft.closeForUndo();
     pick(0);
     reopen();
     expect(draft.open?.anchor.lineStart).toBe(1);

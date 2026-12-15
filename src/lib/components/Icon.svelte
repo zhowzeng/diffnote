@@ -34,7 +34,7 @@
   import Info from 'lucide-svelte/icons/info';
   import Loader from 'lucide-svelte/icons/loader';
   import MessageSquare from 'lucide-svelte/icons/message-square';
-  import MoreVertical from 'lucide-svelte/icons/more-vertical';
+  import Pencil from 'lucide-svelte/icons/pencil';
   import RefreshCw from 'lucide-svelte/icons/refresh-cw';
   import RotateCw from 'lucide-svelte/icons/rotate-cw';
   import Search from 'lucide-svelte/icons/search';
@@ -79,7 +79,7 @@
     info: Info,
     loader: Loader,
     'message-square': MessageSquare,
-    'more-vertical': MoreVertical,
+    pencil: Pencil,
     'refresh-cw': RefreshCw,
     'rotate-cw': RotateCw,
     search: Search,
