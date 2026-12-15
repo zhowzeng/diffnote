@@ -54,7 +54,7 @@ Single source of truth: `src/lib/styles/tokens/{colors,typography,spacing}.css` 
 
 ## CONTENT FUNDAMENTALS
 
-- **Language**: sample content is Traditional Chinese, suggesting primary users write in Chinese day to day, while code, file paths, and commit copy stay in English. UI chrome defaults to English but the app must render CJK text natively and comfortably.
+- **Language**: sample content is Traditional Chinese, suggesting primary users write in Chinese day to day, while code, file paths, and commit copy stay in English. All UI copy is English (labels, settings, toasts, backend messages); only text the reviewer writes is in their own language, and the app must render CJK text natively and comfortably. See `usability.md`.
 - **Tone**: terse, functional, developer-to-developer. No exclamation points, no marketing voice.
 - **Casing**: sentence case throughout ("Resolve comment", not "RESOLVE COMMENT").
 - **Voice**: direct, second-person where the app addresses the user ("Write a reply"), neutral/observational for system state ("Synced 2m ago").

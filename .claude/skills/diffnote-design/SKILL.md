@@ -11,6 +11,7 @@ Single source of truth for everything is this repo — no external design system
 - Production components: `src/lib/components/` (Svelte 5, runes).
 
 When building new UI:
+- Before writing any interaction (buttons, toasts, shortcuts, menus, error messages), read `usability.md` in this skill; check the change against it when done.
 - Prefer reusing an existing component from `src/lib/components/` over writing new inline styles.
 - When a component doesn't exist yet, design it directly against the tokens and the guidelines in README.md, following the styling and prop conventions of the existing components.
 - If creating throwaway prototypes/mocks, static HTML files against `src/lib/styles/tokens/index.css` are fine.
