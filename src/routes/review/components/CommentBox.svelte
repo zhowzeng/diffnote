@@ -4,6 +4,7 @@
   import Icon from '$lib/components/Icon.svelte';
   import CommentItem from './CommentItem.svelte';
   import { rangeLabel } from '../anchor';
+  import { copyNowShortcut, submitShortcut } from '../shortcuts';
 
   /**
    * @typedef {Object} Props
@@ -29,6 +30,14 @@
 
   let range = $derived(rangeLabel(open.anchor.lineStart, open.anchor.lineEnd));
   let canSubmit = $derived(Boolean(text && text.trim()));
+
+  /** @param {KeyboardEvent} e */
+  function onKeydown(e) {
+    const submit = submitShortcut.matches(e) ? onAddToQueue : copyNowShortcut.matches(e) ? onCopyNow : null;
+    if (!submit) return;
+    e.preventDefault();
+    if (canSubmit) submit();
+  }
 
   // Comments now outlive the Draft that created them, so they show the wall-clock time
   // they were written rather than a relative label that would silently go stale.
@@ -62,15 +71,18 @@
     </div>
   {:else}
     <div style="padding:12px;display:flex;flex-direction:column;gap:10px">
-      <Textarea placeholder="Write a comment" rows={2} bind:value={text} />
+      <!-- The + button takes mousedown to start a drag, so focus never follows the click. -->
+      <Textarea placeholder="Write a comment" rows={2} bind:value={text} onkeydown={onKeydown} {@attach (el) => el.focus()} />
       <div style="display:flex;justify-content:flex-end;align-items:center">
         <div style="display:flex;gap:8px">
           <!-- Queue vs Copy Now is chosen per comment, at submit (docs/adr/0001). -->
           <Button variant="secondary" size="sm" onclick={onCopyNow} disabled={!canSubmit}>
             Copy Now
+            <span style="font-family:var(--font-mono);font-size:11px;opacity:0.75">{copyNowShortcut.label}</span>
           </Button>
           <Button variant="primary" size="sm" onclick={onAddToQueue} disabled={!canSubmit}>
             Add to Queue
+            <span style="font-family:var(--font-mono);font-size:11px;opacity:0.75">{submitShortcut.label}</span>
           </Button>
         </div>
       </div>
