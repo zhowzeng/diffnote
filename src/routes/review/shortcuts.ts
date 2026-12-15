@@ -65,3 +65,22 @@ export const paletteShortcut = {
     return (isMac ? e.metaKey : e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'k';
   },
 };
+
+// Submit the comment box from its Textarea: Add to Queue for a Draft, Save for an edited
+// Comment. Queueing is the common path, so it gets the plain chord and Copy Now takes
+// Shift. Not Ctrl+C for Copy Now: inside the Textarea that is the system copy, and it sits
+// one Shift away from copyAllShortcut. Handled by the Textarea's own keydown, since it only
+// means something while the box is focused.
+function enterChord(shift: boolean, label: string) {
+  return {
+    label,
+    matches(e: KeyboardEvent) {
+      // An IME confirms its candidate with Enter; that keystroke isn't a submit.
+      if (e.isComposing) return false;
+      return (isMac ? e.metaKey : e.ctrlKey) && e.shiftKey === shift && e.key === 'Enter';
+    },
+  };
+}
+
+export const submitShortcut = enterChord(false, isMac ? '⌘↵' : 'Ctrl+Enter');
+export const copyNowShortcut = enterChord(true, isMac ? '⌘⇧↵' : 'Ctrl+Shift+Enter');
