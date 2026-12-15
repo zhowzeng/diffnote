@@ -12,6 +12,10 @@ description: >
 
 # Diffnote Frontend Conventions
 
+**If the change touches what the reviewer sees, reads, or does in the app, also read
+`.claude/skills/diffnote-design/usability.md` before writing it.** This skill covers how the
+code is structured; that file covers how the UI must behave.
+
 ## Colocation: where new code lives
 
 **Route owns route-local code.** Components, state, helpers, types, and API wrappers that
