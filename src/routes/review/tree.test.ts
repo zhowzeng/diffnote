@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adjacentChangedFile, fileAfterReload, pruneByName, pruneToChanged } from './tree';
+import { adjacentChangedFile, fileAfterReload, pruneByName, pruneToChanged, ancestorDirs } from './tree';
 import type { TreeNode } from './ipc';
 
 const file = (name: string, changes: { add: number; del: number } | null = null): TreeNode => ({
@@ -101,5 +101,15 @@ describe('pruneByName', () => {
   it('drops a dir whose name matches but whose files do not', () => {
     const tree = [dir('review', [file('a.ts')])];
     expect(pruneByName(tree, 'review')).toEqual([]);
+  });
+});
+
+describe('ancestorDirs', () => {
+  it('lists every folder above a nested file, outermost first', () => {
+    expect(ancestorDirs('src/lib/util.ts')).toEqual(['src', 'src/lib']);
+  });
+
+  it('is empty for a file at the root', () => {
+    expect(ancestorDirs('README.md')).toEqual([]);
   });
 });

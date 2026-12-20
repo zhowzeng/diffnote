@@ -1,7 +1,7 @@
 <script>
   import { untrack } from 'svelte';
   import FileTreeRow from './FileTreeRow.svelte';
-  import { allDirPaths } from '../tree';
+  import { allDirPaths, ancestorDirs } from '../tree';
 
 
   /**
@@ -16,20 +16,36 @@
   /** @type {Props} */
   let { tree, selected, onSelect, defaultExpanded, filtering = false } = $props();
 
-  let expanded = $state(
-    untrack(() => new Set(defaultExpanded || tree.filter((n) => n.type === 'dir').map((n) => n.path)))
+  // The reviewer's open folders, kept against the file selected when they last changed
+  // them: selecting another file (click, j / k, Jump to file) opens its folders on top,
+  // so the selection is never hidden, while the reviewer can still fold them afterwards.
+  let expandedFor = $state.raw(
+    untrack(() => ({
+      selected: /** @type {string | undefined} */ (undefined),
+      dirs: new Set(defaultExpanded || tree.filter((n) => n.type === 'dir').map((n) => n.path)),
+    }))
+  );
+  let expanded = $derived(
+    expandedFor.selected === selected || !selected
+      ? expandedFor.dirs
+      : new Set([...expandedFor.dirs, ...ancestorDirs(selected)])
   );
   // A filter opens every folder left holding a match, afresh on each keystroke, and keeps
   // its own set so clearing it returns the reviewer's `expanded` untouched.
   let filterExpanded = $derived(new Set(allDirPaths(tree)));
   let shownExpanded = $derived(filtering ? filterExpanded : expanded);
 
+  /** @param {Set<string>} next */
+  function setShown(next) {
+    if (filtering) filterExpanded = next;
+    else expandedFor = { selected, dirs: next };
+  }
+
   /** @param {string} path */
   function onToggle(path) {
     const next = new Set(shownExpanded);
     next.has(path) ? next.delete(path) : next.add(path);
-    if (filtering) filterExpanded = next;
-    else expanded = next;
+    setShown(next);
   }
 
   // Read by the sidebar heading's Collapse folders button.
@@ -38,8 +54,7 @@
   }
 
   export function collapseAll() {
-    if (filtering) filterExpanded = new Set();
-    else expanded = new Set();
+    setShown(new Set());
   }
 </script>
 
