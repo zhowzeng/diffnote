@@ -31,6 +31,16 @@
     if (filtering) filterExpanded = next;
     else expanded = next;
   }
+
+  // Read by the sidebar heading's Collapse folders button.
+  export function anyExpanded() {
+    return shownExpanded.size > 0;
+  }
+
+  export function collapseAll() {
+    if (filtering) filterExpanded = new Set();
+    else expanded = new Set();
+  }
 </script>
 
 <div style="font-family:var(--font-sans)">

@@ -25,4 +25,4 @@ agree about what "the files of this review" means. It is route-local (ADR 0004).
 - **Keep Google Fonts**: rejected for the offline reason above, and because it sends a request to a
   third party every time the window opens.
 - **Palette over every file in the repo**: rejected. It would need a full tree read and a much longer
-  list; "Show all files" in the sidebar already covers browsing.
+  list; the "All files" scope in the sidebar already covers browsing.
