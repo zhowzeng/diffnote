@@ -181,8 +181,12 @@
       {#if emptyState === "no-match"}
         <EmptyState size="sm" icon="search-x" title="No matching files" hint={`No file name contains “${fileFilter.trim()}”`} />
       {/if}
+      <!-- Each scope starts from its own default: Changed opens every folder holding a
+           change, All files starts folded so the whole project stays scannable. -->
       {#key tree}
-        <FileTree bind:this={fileTree} tree={shownTree} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={allDirPaths(changedTree)} filtering={!!fileFilter.trim()} />
+        {#key showAllFiles}
+          <FileTree bind:this={fileTree} tree={shownTree} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={showAllFiles ? [] : allDirPaths(changedTree)} filtering={!!fileFilter.trim()} />
+        {/key}
       {/key}
     {/if}
   </div>
