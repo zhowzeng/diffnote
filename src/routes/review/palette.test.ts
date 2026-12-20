@@ -9,6 +9,7 @@ const file = (path: string, add = 1, del = 0): TreeNode => ({
   changes: { add, del },
   renamedFrom: null,
 });
+const unchanged = (path: string): TreeNode => ({ ...file(path), changes: null }) as TreeNode;
 
 const tree: TreeNode[] = [
   {
@@ -43,6 +44,26 @@ describe('filterFiles', () => {
   it('keeps the sidebar order for an empty or blank query', () => {
     expect(filterFiles(entries, '')).toEqual(entries);
     expect(filterFiles(entries, '   ')).toEqual(entries);
+  });
+
+  it('lists only changed files until something is typed', () => {
+    const list = flattenFiles([unchanged('a.ts'), file('b.ts')]);
+    expect(filterFiles(list, '').map((e) => e.path)).toEqual(['b.ts']);
+  });
+
+  it('finds unchanged files once something is typed', () => {
+    const list = flattenFiles([unchanged('lib/util.ts'), file('b.ts')]);
+    expect(filterFiles(list, 'util').map((e) => e.path)).toEqual(['lib/util.ts']);
+  });
+
+  it('ranks a changed file above an unchanged one with the same kind of hit', () => {
+    const list = flattenFiles([unchanged('a/auth.ts'), file('b/auth.ts')]);
+    expect(filterFiles(list, 'auth').map((e) => e.path)).toEqual(['b/auth.ts', 'a/auth.ts']);
+  });
+
+  it('still ranks an unchanged file-name hit above a changed folder-only hit', () => {
+    const list = flattenFiles([file('auth/x.ts'), unchanged('lib/auth.ts')]);
+    expect(filterFiles(list, 'auth').map((e) => e.path)).toEqual(['lib/auth.ts', 'auth/x.ts']);
   });
 
   it('matches characters in order, ignoring case', () => {

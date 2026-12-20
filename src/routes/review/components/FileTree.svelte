@@ -1,7 +1,7 @@
 <script>
   import { untrack } from 'svelte';
   import FileTreeRow from './FileTreeRow.svelte';
-  import { allDirPaths } from '../tree';
+  import { ancestorDirs } from '../tree';
 
 
   /**
@@ -10,31 +10,50 @@
    * @property {string} [selected]
    * @property {(path: string) => void} onSelect
    * @property {string[]} [defaultExpanded]
-   * @property {boolean} [filtering]
    */
 
   /** @type {Props} */
-  let { tree, selected, onSelect, defaultExpanded, filtering = false } = $props();
+  let { tree, selected, onSelect, defaultExpanded } = $props();
 
-  let expanded = $state(
-    untrack(() => new Set(defaultExpanded || tree.filter((n) => n.type === 'dir').map((n) => n.path)))
+  // The reviewer's open folders, kept against the file selected when they last changed
+  // them: selecting another file (click, j / k, Jump to file) opens its folders on top,
+  // so the selection is never hidden, while the reviewer can still fold them afterwards.
+  let expandedFor = $state.raw(
+    untrack(() => ({
+      selected: /** @type {string | undefined} */ (undefined),
+      dirs: new Set(defaultExpanded || tree.filter((n) => n.type === 'dir').map((n) => n.path)),
+    }))
   );
-  // A filter opens every folder left holding a match, afresh on each keystroke, and keeps
-  // its own set so clearing it returns the reviewer's `expanded` untouched.
-  let filterExpanded = $derived(new Set(allDirPaths(tree)));
-  let shownExpanded = $derived(filtering ? filterExpanded : expanded);
+  let expanded = $derived(
+    expandedFor.selected === selected || !selected
+      ? expandedFor.dirs
+      : new Set([...expandedFor.dirs, ...ancestorDirs(selected)])
+  );
+
+  /** @param {Set<string>} next */
+  function setExpanded(next) {
+    expandedFor = { selected, dirs: next };
+  }
 
   /** @param {string} path */
   function onToggle(path) {
-    const next = new Set(shownExpanded);
+    const next = new Set(expanded);
     next.has(path) ? next.delete(path) : next.add(path);
-    if (filtering) filterExpanded = next;
-    else expanded = next;
+    setExpanded(next);
+  }
+
+  // Read by the sidebar heading's Collapse folders button.
+  export function anyExpanded() {
+    return expanded.size > 0;
+  }
+
+  export function collapseAll() {
+    setExpanded(new Set());
   }
 </script>
 
 <div style="font-family:var(--font-sans)">
   {#each tree as node (node.path)}
-    <FileTreeRow {node} depth={0} expanded={shownExpanded} {onToggle} {selected} {onSelect} />
+    <FileTreeRow {node} depth={0} {expanded} {onToggle} {selected} {onSelect} />
   {/each}
 </div>

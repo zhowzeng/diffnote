@@ -1,11 +1,9 @@
 <script lang="ts">
   import FileTree from "./FileTree.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
-  import Icon from "$lib/components/Icon.svelte";
-  import Input from "$lib/components/Input.svelte";
   import Segmented from "$lib/components/Segmented.svelte";
-  import Checkbox from "$lib/components/Checkbox.svelte";
-  import { allDirPaths, files, pruneByName } from "../tree";
+  import IconButton from "$lib/components/IconButton.svelte";
+  import { allDirPaths, files } from "../tree";
   import { nextFileShortcut, prevFileShortcut } from "../shortcuts";
   import type { DiffMode, TreeNode } from "../ipc";
   import type { SidebarSide } from "$lib/settings/state.svelte";
@@ -16,10 +14,15 @@
     { value: "staged", label: "Staged" },
   ];
 
+  const FILE_SCOPES = [
+    { value: "changed", label: "Changed" },
+    { value: "all", label: "All files" },
+  ];
+
   const NO_DIFF: Record<DiffMode, { title: string; hint: string }> = {
-    unstaged: { title: "No unstaged changes", hint: "The working tree matches the index. Switch to Staged or Branch mode, or check Show all files to browse the whole project." },
-    staged: { title: "No staged changes", hint: "The index matches HEAD. Stage the changes to review with git add, or check Show all files to browse the whole project." },
-    branch: { title: "No changes on this branch", hint: "This branch has no changes since it left the Base Branch, uncommitted edits included. Check out the branch to review, or check Show all files to browse the whole project." },
+    unstaged: { title: "No unstaged changes", hint: "The working tree matches the index. Switch to Staged or Branch mode, or switch to All files to browse the whole project." },
+    staged: { title: "No staged changes", hint: "The index matches HEAD. Stage the changes to review with git add, or switch to All files to browse the whole project." },
+    branch: { title: "No changes on this branch", hint: "This branch has no changes since it left the Base Branch, uncommitted edits included. Check out the branch to review, or switch to All files to browse the whole project." },
   };
 
   interface Props {
@@ -60,21 +63,15 @@
     onSelectFile,
   }: Props = $props();
 
-  // Both only ever narrow what this sidebar lists, so they live here rather than in the
-  // page.
+  // Only changes what this sidebar lists, so it lives here rather than in the page.
   let showAllFiles = $state(false);
-  let fileFilter = $state("");
+  let fileTree: ReturnType<typeof FileTree> | undefined = $state();
+  let canCollapse = $derived(fileTree?.anyExpanded() ?? false);
 
-  let baseTree = $derived(showAllFiles ? tree : changedTree);
-  let shownTree = $derived(fileFilter.trim() ? pruneByName(baseTree, fileFilter.trim().toLowerCase()) : baseTree);
   // "No diff" is about what the sidebar would actually list: the changed files, or
   // the whole tree when the reviewer asked to see every file.
+  let shownTree = $derived(showAllFiles ? tree : changedTree);
   let fileCount = $derived(files(shownTree).length);
-  let emptyState = $derived.by(() => {
-    if (baseTree.length === 0) return "no-diff";
-    if (fileFilter.trim() && shownTree.length === 0) return "no-match";
-    return null;
-  });
 
   const WIDTH_KEY = "diffnote.sidebarWidth";
   const MIN_WIDTH = 200;
@@ -121,12 +118,8 @@
   <div class="sidebar-toolbar">
     <Segmented value={diffMode} onChange={onSetDiffMode} options={DIFF_MODES} />
   </div>
-  <div class="sidebar-filter">
-    <div class="filter-input-wrap">
-      <Icon name="search" size={13} color="var(--text-tertiary)" class="filter-icon" />
-      <Input placeholder="Filter files…" size="sm" bind:value={fileFilter} disabled={!repoId} style="padding-left:26px" />
-    </div>
-    <Checkbox bind:checked={showAllFiles} disabled={!repoId} label="Show all files" />
+  <div class="sidebar-scope">
+    <Segmented value={showAllFiles ? "all" : "changed"} onChange={(v) => (showAllFiles = v === "all")} options={FILE_SCOPES} />
   </div>
   {#if repoId && !detachedHead && !treeError && !loading}
     <div class="sidebar-heading">
@@ -134,7 +127,10 @@
         {showAllFiles ? "All files" : "Changed files"}
         <kbd title="Next / previous file">{nextFileShortcut.label} / {prevFileShortcut.label}</kbd>
       </span>
-      <span class="count">{fileCount}</span>
+      <span class="heading-actions">
+        <IconButton icon="copy-minus" title="Collapse all folders" size={22} disabled={!canCollapse} onclick={() => fileTree?.collapseAll()} />
+        <span class="count">{fileCount}</span>
+      </span>
     </div>
   {/if}
   <div class="sidebar-tree">
@@ -162,17 +158,17 @@
       />
     {:else if treeError}
       <EmptyState size="sm" icon="triangle-alert" title="Couldn't load changed files" hint="See the reason on the right. Try another Diff Mode or Base Branch, or fix it and refresh." />
-    {:else if emptyState === "no-diff" && branchIsBase}
-      <EmptyState size="sm" icon="git-compare" title="You're on the Base Branch" hint="Branch mode compares the current branch with the Base Branch. Check out the branch to review, or check Show all files to browse the whole project." />
-    {:else if emptyState === "no-diff"}
+    {:else if shownTree.length === 0 && branchIsBase}
+      <EmptyState size="sm" icon="git-compare" title="You're on the Base Branch" hint="Branch mode compares the current branch with the Base Branch. Check out the branch to review, or switch to All files to browse the whole project." />
+    {:else if shownTree.length === 0}
       <EmptyState size="sm" icon="git-compare" title={NO_DIFF[diffMode].title} hint={NO_DIFF[diffMode].hint} />
     {:else}
-      <!-- FileTree stays mounted through no-match so the reviewer's expanded folders survive it. -->
-      {#if emptyState === "no-match"}
-        <EmptyState size="sm" icon="search-x" title="No matching files" hint={`No file name contains “${fileFilter.trim()}”`} />
-      {/if}
+      <!-- Each scope starts from its own default: Changed opens every folder holding a
+           change, All files starts folded so the whole project stays scannable. -->
       {#key tree}
-        <FileTree tree={shownTree} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={allDirPaths(changedTree)} filtering={!!fileFilter.trim()} />
+        {#key showAllFiles}
+          <FileTree bind:this={fileTree} tree={shownTree} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={showAllFiles ? [] : allDirPaths(changedTree)} />
+        {/key}
       {/key}
     {/if}
   </div>
@@ -271,22 +267,13 @@
     width: 100%;
   }
 
-  .sidebar-filter {
+  .sidebar-scope {
     padding: 0 var(--space-3) var(--space-3);
     flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
   }
-
-  .filter-input-wrap {
-    position: relative;
-  }
-  .filter-input-wrap :global(.filter-icon) {
-    position: absolute;
-    left: 9px;
-    top: 8px;
-    pointer-events: none;
+  .sidebar-scope :global(.group) {
+    display: grid;
+    width: 100%;
   }
 
   .sidebar-heading {
@@ -309,6 +296,11 @@
     letter-spacing: 0;
     text-transform: none;
     opacity: 0.75;
+  }
+  .heading-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
   }
   .count {
     min-width: 20px;

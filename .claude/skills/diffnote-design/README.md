@@ -15,14 +15,14 @@ components colocate at `src/routes/review/components/` instead (see
 `docs/adr/0004-route-colocation-over-early-lib-sharing.md`). Both are Svelte 5, runes.
 
 - Core (`lib/components/`) — Button, IconButton, Icon
-- Forms (`lib/components/`) — Input, Textarea
+- Forms (`lib/components/`) — Textarea
 - Feedback (`lib/components/`) — Badge
 - Comments (`routes/review/components/`) — Avatar*, CommentBox (+ CommentItem)
 - Diff (`routes/review/components/`) — FileTree (+ FileTreeRow), DiffLine (+ DiffHunk, DiffLineSplit)
 - Desktop-app chrome — QueueDrawer (+ QueueItem), QueueFab, FileHeader are in
   `routes/review/components/`; Dropdown, FetchButton, SettingsModal, EmptyState stay in
   `lib/components/` (plausibly reusable by a future non-review route)
-- Other primitives (`lib/components/`) — Modal, Toast/ToastStack, Checkbox, Switch, Tooltip, Segmented
+- Other primitives (`lib/components/`) — Modal, Toast/ToastStack, Switch, Tooltip, Segmented
 
 \* `Avatar` is grouped with Comments by usage but lives in `lib/components/` — it's a generic
 identity primitive, not review-specific.

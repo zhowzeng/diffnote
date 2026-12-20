@@ -8,13 +8,14 @@
    * @property {string} [title]
    * @property {(e: MouseEvent) => void} [onclick]
    * @property {boolean} [active]
+   * @property {boolean} [disabled]
    */
 
   /** @type {Props} */
-  let { icon, size = 28, title, onclick, active = false } = $props();
+  let { icon, size = 28, title, onclick, active = false, disabled = false } = $props();
 </script>
 
-<button class="icon-btn" class:active {onclick} {title} aria-label={title} style:width="{size}px" style:height="{size}px">
+<button class="icon-btn" class:active {onclick} {disabled} {title} aria-label={title} style:width="{size}px" style:height="{size}px">
   <Icon name={icon} size={15} />
 </button>
 
@@ -30,6 +31,11 @@
     color: var(--text-secondary);
     cursor: pointer;
     transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+  }
+  .icon-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
   }
   .icon-btn:hover {
     background: var(--bg-inset);
