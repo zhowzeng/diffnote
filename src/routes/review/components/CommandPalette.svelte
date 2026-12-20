@@ -20,7 +20,11 @@
   let list = $state<HTMLElement>();
 
   let entries = $derived(flattenFiles(tree));
-  let results = $derived(filterFiles(entries, query));
+  // Capped so a one-letter query in a large Repo doesn't render thousands of rows; the
+  // reviewer narrows it by typing more.
+  const MAX_RESULTS = 100;
+  let matches = $derived(filterFiles(entries, query));
+  let results = $derived(matches.slice(0, MAX_RESULTS));
 
   $effect(() => {
     if (!open) return;
@@ -80,6 +84,9 @@
         {:else}
           <div class="none">{query.trim() ? `No file matches “${query.trim()}”` : loading ? "Loading…" : "No changed files. Type to search every file."}</div>
         {/each}
+        {#if matches.length > results.length}
+          <div class="none more">Showing {results.length} of {matches.length} files. Keep typing to narrow it down.</div>
+        {/if}
       </div>
       <div class="foot">
         <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
@@ -191,6 +198,10 @@
     text-align: center;
     color: var(--text-tertiary);
     font: 400 var(--text-sm) var(--font-sans);
+  }
+  .none.more {
+    padding: 10px 12px;
+    font-size: var(--text-xs);
   }
   .foot {
     display: flex;

@@ -9,7 +9,7 @@ ADR 0018 rejected a palette over every file because it would need a full tree re
 - An empty query still lists only the changed files, so opening the palette shows the files under review rather than the whole Repo.
 - Choosing an unchanged file opens it in File View, as picking it from the Sidebar does.
 - `j` / `k` still step through changed files only; the palette's reach no longer defines "the files of this review".
-- Every match renders, so a one-letter query in a very large Repo builds a long list.
+- The palette shows the first 100 matches and says how many there are, so a one-letter query in a large Repo stays quick; the reviewer types more to narrow it.
 
 ## Considered Options
 
