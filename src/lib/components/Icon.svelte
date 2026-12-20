@@ -17,6 +17,7 @@
   import CloudDownload from 'lucide-svelte/icons/cloud-download';
   import Cog from 'lucide-svelte/icons/cog';
   import Copy from 'lucide-svelte/icons/copy';
+  import CopyMinus from 'lucide-svelte/icons/copy-minus';
   import CornerUpRight from 'lucide-svelte/icons/corner-up-right';
   import File from 'lucide-svelte/icons/file';
   import FileCheck from 'lucide-svelte/icons/file-check';
@@ -62,6 +63,7 @@
     'cloud-download': CloudDownload,
     cog: Cog,
     copy: Copy,
+    'copy-minus': CopyMinus,
     'corner-up-right': CornerUpRight,
     file: File,
     'file-check': FileCheck,

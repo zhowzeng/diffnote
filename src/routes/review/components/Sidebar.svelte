@@ -142,7 +142,7 @@
         <kbd title="Next / previous file">{nextFileShortcut.label} / {prevFileShortcut.label}</kbd>
       </span>
       <span class="heading-actions">
-        <IconButton icon="chevrons-down-up" title="Collapse all folders" size={22} disabled={!canCollapse} onclick={() => fileTree?.collapseAll()} />
+        <IconButton icon="copy-minus" title="Collapse all folders" size={22} disabled={!canCollapse} onclick={() => fileTree?.collapseAll()} />
         <span class="count">{fileCount}</span>
       </span>
     </div>
