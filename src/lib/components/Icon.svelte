@@ -39,7 +39,6 @@
   import Pencil from 'lucide-svelte/icons/pencil';
   import RotateCw from 'lucide-svelte/icons/rotate-cw';
   import Search from 'lucide-svelte/icons/search';
-  import SearchX from 'lucide-svelte/icons/search-x';
   import Settings from 'lucide-svelte/icons/settings';
   import Settings2 from 'lucide-svelte/icons/settings-2';
   import Terminal from 'lucide-svelte/icons/terminal';
@@ -85,7 +84,6 @@
     pencil: Pencil,
     'rotate-cw': RotateCw,
     search: Search,
-    'search-x': SearchX,
     settings: Settings,
     'settings-2': Settings2,
     terminal: Terminal,

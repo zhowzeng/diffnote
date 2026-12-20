@@ -13,7 +13,7 @@ imported in `tokens/typography.css`, rather than loaded from Google Fonts. Diffn
 often used on a plane or behind a proxy; a font that depends on the network flashes or falls back
 there. Geist has no CJK glyphs, so Traditional Chinese uses the platform font.
 
-**Command Palette.** `Ctrl/⌘ + K` opens a modal that jumps to a changed file by name
+**Command Palette.** _Superseded by ADR 0021: the palette now finds every file._ `Ctrl/⌘ + K` opens a modal that jumps to a changed file by name
 (`routes/review/palette.ts`, `CommandPalette.svelte`). It lists only changed files — the same set the
 sidebar shows by default — and not "all files", so it stays a short list, and `j` / `k` and the palette
 agree about what "the files of this review" means. It is route-local (ADR 0004).

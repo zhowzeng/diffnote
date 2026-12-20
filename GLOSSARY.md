@@ -48,7 +48,7 @@ The column beside the diff where the reviewer picks the **Diff Mode** and the fi
 _Avoid_: File tree, file list, file panel, explorer
 
 **Command Palette**:
-The `Ctrl/⌘ + K` box that jumps straight to one of the Repo's changed files by typing part of its path. It lists changed files only — the same ones the **Sidebar** shows by default — and opens the file in its diff view.
+The `Ctrl/⌘ + K` box that jumps straight to a file of the Repo by typing part of its path. With nothing typed it lists the changed files, the same ones the **Sidebar** shows by default; typing searches every file, changed ones ranked first. A changed file opens in its diff view, an unchanged one in **File View**.
 _Avoid_: Quick open, file finder, spotlight
 
 **Anchor Text**:

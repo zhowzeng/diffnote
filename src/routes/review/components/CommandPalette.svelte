@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import Icon from "$lib/components/Icon.svelte";
   import { filterFiles, flattenFiles, type PaletteEntry } from "../palette";
   import type { TreeNode } from "../ipc";
@@ -24,7 +25,8 @@
   $effect(() => {
     if (!open) return;
     query = "";
-    active = Math.max(0, entries.findIndex((e) => e.path === selectedFile));
+    // Untracked: reading `results` would re-run this, and clear the query, on every keystroke.
+    active = untrack(() => Math.max(0, results.findIndex((e) => e.path === selectedFile)));
     const previous = document.activeElement as HTMLElement | null;
     queueMicrotask(() => input?.focus());
     // Back to wherever the reviewer was, unless choosing a file already moved focus.
@@ -63,7 +65,7 @@
     <div class="palette" role="dialog" aria-modal="true" aria-label="Jump to file">
       <div class="search">
         <Icon name="search" size={16} color="var(--text-tertiary)" />
-        <input role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={results[active] ? `palette-opt-${active}` : undefined} bind:this={input} bind:value={query} oninput={() => (active = 0)} onkeydown={onKey} placeholder="Jump to a changed file…" spellcheck="false" autocomplete="off" />
+        <input role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={results[active] ? `palette-opt-${active}` : undefined} bind:this={input} bind:value={query} oninput={() => (active = 0)} onkeydown={onKey} placeholder="Jump to file…" spellcheck="false" autocomplete="off" />
         <kbd>esc</kbd>
       </div>
       <div class="list" id="palette-list" role="listbox" bind:this={list}>
@@ -76,7 +78,7 @@
             {/if}
           </button>
         {:else}
-          <div class="none">{entries.length ? `No file matches “${query}”` : loading ? "Loading…" : "No changed files"}</div>
+          <div class="none">{query.trim() ? `No file matches “${query.trim()}”` : loading ? "Loading…" : "No changed files. Type to search every file."}</div>
         {/each}
       </div>
       <div class="foot">

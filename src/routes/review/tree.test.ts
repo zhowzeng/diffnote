@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adjacentChangedFile, fileAfterReload, pruneByName, pruneToChanged, ancestorDirs } from './tree';
+import { adjacentChangedFile, ancestorDirs, fileAfterReload, pruneToChanged } from './tree';
 import type { TreeNode } from './ipc';
 
 const file = (name: string, changes: { add: number; del: number } | null = null): TreeNode => ({
@@ -92,17 +92,6 @@ describe('adjacentChangedFile', () => {
   });
 });
 
-describe('pruneByName', () => {
-  it('matches file names case-insensitively and keeps the dirs above them', () => {
-    const tree = [dir('src', [dir('routes', [file('Topbar.svelte'), file('state.svelte.ts')])])];
-    expect(pruneByName(tree, 'topbar')).toEqual([dir('src', [dir('routes', [file('Topbar.svelte')])])]);
-  });
-
-  it('drops a dir whose name matches but whose files do not', () => {
-    const tree = [dir('review', [file('a.ts')])];
-    expect(pruneByName(tree, 'review')).toEqual([]);
-  });
-});
 
 describe('ancestorDirs', () => {
   it('lists every folder above a nested file, outermost first', () => {

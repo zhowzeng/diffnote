@@ -15,7 +15,7 @@ components colocate at `src/routes/review/components/` instead (see
 `docs/adr/0004-route-colocation-over-early-lib-sharing.md`). Both are Svelte 5, runes.
 
 - Core (`lib/components/`) — Button, IconButton, Icon
-- Forms (`lib/components/`) — Input, Textarea
+- Forms (`lib/components/`) — Textarea
 - Feedback (`lib/components/`) — Badge
 - Comments (`routes/review/components/`) — Avatar*, CommentBox (+ CommentItem)
 - Diff (`routes/review/components/`) — FileTree (+ FileTreeRow), DiffLine (+ DiffHunk, DiffLineSplit)

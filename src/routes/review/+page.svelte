@@ -199,7 +199,7 @@
 
   <CommandPalette
     open={paletteOpen}
-    tree={changedTree}
+    tree={reviewState.tree}
     loading={loadingFiles}
     selectedFile={reviewState.selectedFile}
     onSelect={selectFile}

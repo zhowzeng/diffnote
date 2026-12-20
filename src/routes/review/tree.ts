@@ -1,5 +1,5 @@
 // The file tree the sidebar lists, and the changed files under review within it: the
-// order j / k step through, what a reload lands on, and what a filter keeps.
+// order j / k step through and what a reload lands on.
 
 import type { TreeNode } from './ipc';
 
@@ -26,10 +26,6 @@ function prune(nodes: TreeNode[], keep: (f: FileNode) => boolean): TreeNode[] {
 
 export function pruneToChanged(nodes: TreeNode[]): TreeNode[] {
   return prune(nodes, (f) => !!f.changes);
-}
-
-export function pruneByName(nodes: TreeNode[], query: string): TreeNode[] {
-  return prune(nodes, (f) => f.name.toLowerCase().includes(query));
 }
 
 // The changed file `step` places away from `current`, in the order the sidebar lists
