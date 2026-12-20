@@ -20,12 +20,17 @@
     { value: 'branch', label: 'Branch' },
     { value: 'staged', label: 'Staged' },
   ];
+  const SIDEBAR_SIDES = [
+    { value: 'left', label: 'Left' },
+    { value: 'right', label: 'Right' },
+  ];
 
   /**
    * @typedef {import('$lib/settings/state.svelte').Settings} Settings
    * @typedef {import('$lib/settings/state.svelte').Theme} Theme
    * @typedef {import('$lib/settings/state.svelte').DiffFontSize} DiffFontSize
    * @typedef {import('$lib/settings/state.svelte').DefaultDiffMode} DefaultDiffMode
+   * @typedef {import('$lib/settings/state.svelte').SidebarSide} SidebarSide
    */
 
   /**
@@ -50,6 +55,10 @@
     <div class="row">
       <span class="row-label">Theme</span>
       <Segmented value={settings.theme} onChange={(v) => onChange({ theme: /** @type {Theme} */ (v) })} options={THEMES} />
+    </div>
+    <div class="row">
+      <span class="row-label">File tree position</span>
+      <Segmented value={settings.sidebarSide} onChange={(v) => onChange({ sidebarSide: /** @type {SidebarSide} */ (v) })} options={SIDEBAR_SIDES} />
     </div>
   </div>
 

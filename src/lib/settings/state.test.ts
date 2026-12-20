@@ -12,6 +12,7 @@ const DEFAULTS = {
   diffFontSize: 'md',
   defaultDiffMode: 'unstaged',
   lineWrap: false,
+  sidebarSide: 'left',
   usePrefixPrompt: false,
   prefixPrompt: '',
 };
@@ -74,6 +75,11 @@ describe('stored value with bad fields', () => {
     expect(settings.lineWrap).toBe(false);
   });
 
+  it('replaces a sidebarSide this build does not have', async () => {
+    const { settings } = await loadWith(JSON.stringify({ ...DEFAULTS, sidebarSide: 'top' }));
+    expect(settings.sidebarSide).toBe('left');
+  });
+
   it('replaces a prefixPrompt that is not a string', async () => {
     const { settings } = await loadWith(JSON.stringify({ ...DEFAULTS, prefixPrompt: 7 }));
     expect(settings.prefixPrompt).toBe('');
@@ -93,12 +99,13 @@ describe('stored value with bad fields', () => {
 describe('round trip', () => {
   it('keeps a value it wrote itself', async () => {
     const { settings, updateSettings } = await loadWith(null);
-    updateSettings({ diffFontSize: 'sm', lineWrap: true, usePrefixPrompt: true, prefixPrompt: 'review this' });
+    updateSettings({ diffFontSize: 'sm', lineWrap: true, sidebarSide: 'right', usePrefixPrompt: true, prefixPrompt: 'review this' });
     expect({ ...settings }).toEqual({
       theme: 'system',
       diffFontSize: 'sm',
       defaultDiffMode: 'unstaged',
       lineWrap: true,
+      sidebarSide: 'right',
       usePrefixPrompt: true,
       prefixPrompt: 'review this',
     });

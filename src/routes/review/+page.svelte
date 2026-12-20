@@ -158,6 +158,7 @@
       loading={loadingFiles}
       {noRepos}
       {branchIsBase}
+      side={settings.sidebarSide}
       onSetDiffMode={setDiffMode}
       onSelectFile={selectFile}
     />

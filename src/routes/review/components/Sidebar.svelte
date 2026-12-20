@@ -8,6 +8,7 @@
   import { allDirPaths, files, pruneByName } from "../tree";
   import { nextFileShortcut, prevFileShortcut } from "../shortcuts";
   import type { DiffMode, TreeNode } from "../ipc";
+  import type { SidebarSide } from "$lib/settings/state.svelte";
 
   const DIFF_MODES = [
     { value: "unstaged", label: "Unstaged" },
@@ -38,6 +39,8 @@
     noRepos: boolean;
     /** Branch mode with the Base Branch itself checked out; mirrors DiffPanel's state. */
     branchIsBase: boolean;
+    /** Which side of the diff panel the sidebar sits on; the resize handle follows. */
+    side: SidebarSide;
     onSetDiffMode: (mode: string) => void;
     onSelectFile: (path: string) => void;
   }
@@ -52,6 +55,7 @@
     loading,
     noRepos,
     branchIsBase,
+    side,
     onSetDiffMode,
     onSelectFile,
   }: Props = $props();
@@ -91,8 +95,11 @@
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag = { startX: e.clientX, startWidth: width };
   }
+  // On the right the handle is on the sidebar's left edge, so dragging left widens it.
+  let grow = $derived(side === "right" ? -1 : 1);
+
   function onHandleMove(e: PointerEvent) {
-    if (drag) width = clampWidth(drag.startWidth + e.clientX - drag.startX);
+    if (drag) width = clampWidth(drag.startWidth + grow * (e.clientX - drag.startX));
   }
   function onHandleUp() {
     if (!drag) return;
@@ -100,8 +107,8 @@
     setWidth(width);
   }
   function onHandleKey(e: KeyboardEvent) {
-    if (e.key === "ArrowLeft") setWidth(width - 16);
-    else if (e.key === "ArrowRight") setWidth(width + 16);
+    if (e.key === "ArrowLeft") setWidth(width - grow * 16);
+    else if (e.key === "ArrowRight") setWidth(width + grow * 16);
     else return;
     e.preventDefault();
   }
@@ -109,7 +116,7 @@
 
 <svelte:body class:resizing={drag !== null} />
 
-<div class="sidebar-wrap" style:width="{width}px">
+<div class="sidebar-wrap" class:right={side === "right"} style:width="{width}px">
 <aside class="sidebar">
   <div class="sidebar-toolbar">
     <Segmented value={diffMode} onChange={onSetDiffMode} options={DIFF_MODES} />
@@ -198,6 +205,10 @@
     display: flex;
     min-height: 0;
   }
+  /* After the diff panel and the queue drawer, so the tree keeps the outer edge. */
+  .sidebar-wrap.right {
+    order: 1;
+  }
 
   /* Fills the gap between the sidebar and the diff panel, so it never covers the
      tree's scrollbar. */
@@ -210,6 +221,10 @@
     cursor: col-resize;
     touch-action: none;
     outline: none;
+  }
+  .right .resize-handle {
+    right: auto;
+    left: -10px;
   }
   .resize-handle::after {
     content: "";
