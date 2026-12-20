@@ -57,7 +57,7 @@
       <Segmented value={settings.theme} onChange={(v) => onChange({ theme: /** @type {Theme} */ (v) })} options={THEMES} />
     </div>
     <div class="row">
-      <span class="row-label">File tree position</span>
+      <span class="row-label">Sidebar position</span>
       <Segmented value={settings.sidebarSide} onChange={(v) => onChange({ sidebarSide: /** @type {SidebarSide} */ (v) })} options={SIDEBAR_SIDES} />
     </div>
   </div>

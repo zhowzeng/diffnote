@@ -43,8 +43,12 @@ A git diff term (unchanged line shown for surrounding context) — general to di
 Viewing a file's complete current (worktree) content, with no diff highlighting — separate from the diff view shown for changed files. A file with no changes opens here instead of the diff view. Comments can be left here too, anchored to the file's own (worktree) line numbers.
 _Avoid_: File browser, source view
 
+**Sidebar**:
+The column beside the diff where the reviewer picks the **Diff Mode** and the file to look at. It lists the changed files by default, or every file of the **Repo** when asked.
+_Avoid_: File tree, file list, file panel, explorer
+
 **Command Palette**:
-The `Ctrl/⌘ + K` box that jumps straight to one of the Repo's changed files by typing part of its path. It lists changed files only — the same ones the sidebar shows by default — and opens the file in its diff view.
+The `Ctrl/⌘ + K` box that jumps straight to one of the Repo's changed files by typing part of its path. It lists changed files only — the same ones the **Sidebar** shows by default — and opens the file in its diff view.
 _Avoid_: Quick open, file finder, spotlight
 
 **Anchor Text**:
