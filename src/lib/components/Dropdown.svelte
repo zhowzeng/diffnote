@@ -24,6 +24,7 @@
    * @property {string} value
    * @property {(value: string) => void} onChange
    * @property {number} [width]
+   * @property {boolean} [block] fills its container, menu included, and is outlined like a field
    * @property {string} [placeholder]
    * @property {OptionAction} [optionAction]
    * @property {() => void} [onAddNew]
@@ -31,7 +32,7 @@
    */
 
   /** @type {Props} */
-  let { icon, label, sublabel, options, value, onChange, width = 240, onAddNew, addNewLabel = 'Add new…', placeholder = '', optionAction } = $props();
+  let { icon, label, sublabel, options, value, onChange, width = 240, block = false, onAddNew, addNewLabel = 'Add new…', placeholder = '', optionAction } = $props();
 
   let open = $state(false);
   let root = $state();
@@ -70,14 +71,15 @@
     aria-haspopup="listbox"
     aria-expanded={open}
     style={`display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;min-width:0;width:100%;
-      border-radius:var(--radius-md);cursor:pointer;font-family:var(--font-sans);max-width:220px`}
+      border-radius:var(--radius-md);cursor:pointer;font-family:var(--font-sans);max-width:${block ? 'none' : '220px'}`}
     class="trigger"
+    class:block
     class:open
   >
     {#if icon}
       <Icon name={icon} size={13} color="var(--text-tertiary)" />
     {/if}
-    <span style="font-size:var(--text-sm);font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+    <span style="flex:{block ? 1 : 'initial'};text-align:left;font-size:var(--text-sm);font-weight:500;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
       {current ? current.label : placeholder}
     </span>
     <Icon name="chevron-down" size={12} color="var(--text-tertiary)" />
@@ -88,7 +90,7 @@
          window bottom could not be reached otherwise. The 64px assumes the trigger sits in
          the Topbar; a trigger lower on the page would still overflow. -->
     <div
-      style={`position:absolute;top:100%;left:0;margin-top:4px;width:${width}px;z-index:30;max-height:calc(100vh - 64px);overflow-y:auto;overflow-x:hidden;
+      style={`position:absolute;top:100%;left:0;margin-top:4px;width:${block ? '100%' : `${width}px`};box-sizing:border-box;z-index:30;max-height:calc(100vh - 64px);overflow-y:auto;overflow-x:hidden;
         background:var(--bg-raised);border:1px solid var(--border-default);border-radius:var(--radius-lg);
         box-shadow:var(--shadow-lg);padding:4px;animation:z-pop var(--dur-base) var(--ease-out);transform-origin:top left`}
     >
@@ -176,6 +178,10 @@
     background: transparent;
     border: 1px solid transparent;
     transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  }
+  .trigger.block {
+    background: var(--bg-raised);
+    border-color: var(--border-default);
   }
   .trigger:hover,
   .trigger.open {

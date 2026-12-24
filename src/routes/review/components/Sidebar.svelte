@@ -1,6 +1,7 @@
 <script lang="ts">
   import FileTree from "./FileTree.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
+  import Dropdown from "$lib/components/Dropdown.svelte";
   import Segmented from "$lib/components/Segmented.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
   import { allDirPaths, files } from "../tree";
@@ -9,10 +10,10 @@
   import type { SidebarSide } from "$lib/settings/state.svelte";
 
   const DIFF_MODES = [
-    { value: "unstaged", label: "Unstaged" },
-    { value: "branch", label: "Branch" },
-    { value: "staged", label: "Staged" },
-    { value: "commits", label: "Commits" },
+    { value: "unstaged", label: "Unstaged", meta: "Working tree vs index" },
+    { value: "staged", label: "Staged", meta: "Index vs HEAD" },
+    { value: "branch", label: "Branch", meta: "All the work on this branch" },
+    { value: "commits", label: "Commits", meta: "One commit, or a run of them" },
   ];
 
   const FILE_SCOPES = [
@@ -76,8 +77,7 @@
   let fileCount = $derived(files(shownTree).length);
 
   const WIDTH_KEY = "diffnote.sidebarWidth";
-  // The narrowest that still fits the four Diff Modes side by side.
-  const MIN_WIDTH = 256;
+  const MIN_WIDTH = 200;
   const MAX_WIDTH = 560;
   const DEFAULT_WIDTH = 264;
   const clampWidth = (w: number) => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(w)));
@@ -119,7 +119,7 @@
 <div class="sidebar-wrap" class:right={side === "right"} style:width="{width}px">
 <aside class="sidebar">
   <div class="sidebar-toolbar">
-    <Segmented value={diffMode} onChange={onSetDiffMode} options={DIFF_MODES} />
+    <Dropdown block icon="git-compare" label="Diff Mode" value={diffMode} onChange={onSetDiffMode} options={DIFF_MODES} />
   </div>
   <div class="sidebar-scope">
     <Segmented value={showAllFiles ? "all" : "changed"} onChange={(v) => (showAllFiles = v === "all")} options={FILE_SCOPES} />
@@ -264,13 +264,6 @@
   .sidebar-toolbar {
     padding: var(--space-3) var(--space-3) var(--space-2);
     flex-shrink: 0;
-  }
-  .sidebar-toolbar :global(.group) {
-    display: grid;
-    width: 100%;
-  }
-  .sidebar-toolbar :global(.seg) {
-    padding-inline: 0;
   }
 
   .sidebar-scope {
