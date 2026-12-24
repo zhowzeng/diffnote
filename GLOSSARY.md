@@ -21,8 +21,12 @@ The branch a Repo currently has checked out — always the one under review, nev
 _Avoid_: Current branch, HEAD, source branch, selected branch
 
 **Diff Mode**:
-How the diff shown is computed: Unstaged (working tree vs index), Staged (index vs HEAD), or Branch (the working tree vs where the Branch and its Base Branch last met — everything done on the Branch, committed or not).
+How the diff shown is computed: Unstaged (working tree vs index), Staged (index vs HEAD), Branch (the working tree vs where the Branch and its Base Branch last met — everything done on the Branch, committed or not), or Commits (what a **Commit Range** changed, uncommitted work never included).
 _Avoid_: Compare mode
+
+**Commit Range**:
+The unbroken run of commits a Commits-mode diff covers, picked from the checked-out Branch's own line of history; a single commit is a range of one. The diff is their net effect, from just before the oldest to the newest. A merge commit counts as one commit, standing for everything it brought in.
+_Avoid_: Commit selection, revision range, selected commits
 
 **Base Branch**:
 The branch a Branch-mode diff is compared against. Defaults to the Repo's default branch, but the reviewer can pick any other branch instead.

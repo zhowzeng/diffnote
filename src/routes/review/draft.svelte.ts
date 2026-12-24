@@ -8,7 +8,7 @@
 // another Repo, Diff Mode, file, or a reload that brings back different lines all drop
 // it, without each of them having to remember to.
 
-import { commentQueue, type QueueItem } from './comment-queue.svelte';
+import { commentQueue, type NewComment, type QueueItem } from './comment-queue.svelte';
 import { copyNow } from './handoff';
 import type { CommentAnchor } from './anchor';
 import { reviewState } from './state.svelte';
@@ -56,7 +56,7 @@ class Draft {
     const file = reviewState.selectedFile;
     if (!anchored || !file) return null;
     const { anchor } = anchored;
-    const item = commentQueue.find(reviewState.repoId, file, anchor);
+    const item = commentQueue.find(reviewState.repoId, file, anchor, anchored.anchorText);
     return item ? { kind: 'comment', anchor, item } : { kind: 'draft', anchor };
   });
 
@@ -119,24 +119,30 @@ class Draft {
     if (this.#handedOff && hidden(this.#handedOff, collapsed)) this.#handedOff = null;
   }
 
-  // The new Comment takes the Draft's place: the same lines now open onto it.
-  addToQueue() {
+  // The Draft as a Comment, or null while it has no text.
+  #comment(): NewComment | null {
     const anchored = this.#anchored;
     const { repoId, selectedFile: file, diffMode } = reviewState;
     const text = this.text.trim();
-    if (!text || !anchored || !file || !repoId) return;
-    commentQueue.add({ repoId, file, ...anchored.anchor, text, anchorText: anchored.anchorText, diffMode });
+    if (!text || !anchored || !file || !repoId) return null;
+    // File View shows the worktree in every Diff Mode, so its lines are no commit's.
+    const commit = anchored.anchor.side === 'new' ? reviewState.newestInRange?.shortId : undefined;
+    return { repoId, file, ...anchored.anchor, text, anchorText: anchored.anchorText, diffMode, commit };
+  }
+
+  // The new Comment takes the Draft's place: the same lines now open onto it.
+  addToQueue() {
+    const comment = this.#comment();
+    if (!comment) return;
+    commentQueue.add(comment);
     this.text = '';
   }
 
   // Copy Now is used-once (docs/adr/0001): it never touches the Comment Queue, so the
   // Draft closes instead of reopening onto a saved Comment there is none of.
   async copyNow() {
-    const anchor = this.#anchored?.anchor;
-    const file = reviewState.selectedFile;
-    const text = this.text.trim();
-    if (!text || !anchor || !file) return;
-    if (await copyNow({ file, ...anchor, text })) this.close();
+    const comment = this.#comment();
+    if (comment && (await copyNow(comment))) this.close();
   }
 
   // Handing off the queue, or removing the open Comment, takes that Comment away, which

@@ -18,6 +18,12 @@ export const commands = {
 	 */
 	removeRepo: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_repo", { id }, options),
 	listBranches: (repoId: string, options?: InvokeOptions) => __TAURI_INVOKE<BranchList>("list_branches", { repoId }, options),
+	/**
+	 * The newest `count` commits of HEAD's first-parent history, and on past that as far as
+	 * `through` when the history holds it. That way a commit missing from the list is one
+	 * HEAD no longer has, rather than one pushed off the end by newer work.
+	 */
+	listCommits: (repoId: string, count: number, through: string | null, options?: InvokeOptions) => __TAURI_INVOKE<CommitList>("list_commits", { repoId, count, through }, options),
 	getFileTree: (spec: DiffSpec, options?: InvokeOptions) => __TAURI_INVOKE<TreeNode[]>("get_file_tree", { spec }, options),
 	getFileDiff: (spec: DiffSpec, path: string, options?: InvokeOptions) => __TAURI_INVOKE<FileDiff>("get_file_diff", { spec, path }, options),
 	/**
@@ -93,6 +99,32 @@ export type Changes = {
 	del: number,
 };
 
+export type Commit = {
+	id: string,
+	shortId: string,
+	/**  The first line of the message. */
+	summary: string,
+	author: string,
+	/**  Seconds since the Unix epoch, as a `u32` because specta refuses the `i64` git uses. */
+	committedAt: number,
+};
+
+/**  The newest part of HEAD's first-parent history, newest first. */
+export type CommitList = {
+	commits: Commit[],
+	/**  Whether older commits were left out. */
+	hasMore: boolean,
+};
+
+/**
+ *  An unbroken run of HEAD's first-parent history (ADR 0022), both ends included and by
+ *  full commit id. A single commit is both ends at once.
+ */
+export type CommitRange = {
+	oldest: string,
+	newest: string,
+};
+
 export type DiffHunk = {
 	header: string,
 	lines: DiffLine[],
@@ -105,13 +137,14 @@ export type DiffLine = {
 	content: string,
 };
 
-export type DiffMode = "unstaged" | "staged" | "branch";
+export type DiffMode = "unstaged" | "staged" | "branch" | "commits";
 
 export type DiffSpec = {
 	repoId: string,
 	branch: string,
 	diffMode: DiffMode,
 	baseBranch?: string | null,
+	commitRange?: CommitRange | null,
 };
 
 export type FetchResult = {

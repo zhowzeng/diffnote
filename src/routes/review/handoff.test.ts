@@ -5,7 +5,7 @@
 // read and the clipboard stood in for.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FileContent } from './ipc';
+import type { DiffMode, FileContent } from './ipc';
 
 vi.mock('./ipc', () => ({ commands: { getFileContent: vi.fn() } }));
 vi.mock('$lib/toast/state.svelte', () => ({ toast: vi.fn() }));
@@ -47,10 +47,11 @@ function queue(
   lineStart: number,
   anchorText: string[],
   text: string,
-  diffMode: 'unstaged' | 'staged' | 'branch' = 'unstaged',
+  diffMode: DiffMode = 'unstaged',
+  commit?: string,
 ) {
   const lineEnd = anchorText.length > 1 ? lineStart + anchorText.length - 1 : undefined;
-  commentQueue.add({ repoId, file, lineStart, lineEnd, side: 'new', text, anchorText, diffMode });
+  commentQueue.add({ repoId, file, lineStart, lineEnd, side: 'new', text, anchorText, diffMode, commit });
 }
 
 const copied = () => writeText.mock.calls.at(-1)?.[0];
@@ -131,6 +132,15 @@ describe('handOffQueue', () => {
     );
   });
 
+  it('names the commit when the comment was written on one', async () => {
+    worktree({ 'src/foo.rs': [] });
+    queue('repo', 'src/foo.rs', 12, ['let x = foo()?;'], 'fix', 'commits', 'abc1234');
+    await handoff.handOffQueue('repo');
+    expect(copied()).toBe(
+      'src/foo.rs (commented at L12 in commit abc1234; the working tree has since changed)\n> let x = foo()?;\nfix',
+    );
+  });
+
   it('prefixes every quoted line, so a multi-line comment stays apart from the code', async () => {
     worktree({});
     queue('repo', 'src/foo.rs', 12, ['let x = foo()?;', 'let y = bar()?;'], 'first line\nsecond line');
@@ -154,15 +164,34 @@ describe('copyOne', () => {
 });
 
 describe('copyNow', () => {
-  it('copies the comment as written, without the queue', async () => {
-    expect(await handoff.copyNow({ file: 'a.ts', lineStart: 3, lineEnd: 4, side: 'new', text: 'now' })).toBe(true);
-    expect(copied()).toBe('a.ts:L3-L4\nnow');
+  const now = { repoId: 'repo', file: 'a.ts', lineStart: 1, side: 'new', text: 'now', anchorText: ['one'], diffMode: 'unstaged' } as const;
+  const copyNow = (over: object = {}) => handoff.copyNow({ ...now, anchorText: ['one'], ...over });
+
+  it('copies the comment without the queue', async () => {
+    worktree({ 'a.ts': ['one', 'two'] });
+    expect(await copyNow({ lineEnd: 2, anchorText: ['one', 'two'] })).toBe(true);
+    expect(copied()).toBe('a.ts:L1-L2\nnow');
     expect(commentQueue.itemsFor('repo')).toEqual([]);
   });
 
+  // The lines on screen are a commit's or the index's, so their numbers are not the
+  // worktree's (docs/adr/0022).
+  it('copies the line numbers the worktree has, not the ones on screen', async () => {
+    worktree({ 'a.ts': ['added since', 'one'] });
+    await copyNow({ diffMode: 'commits', commit: 'abc1234' });
+    expect(copied()).toBe('a.ts:L2\nnow');
+  });
+
+  it('quotes lines the worktree no longer has', async () => {
+    worktree({ 'a.ts': ['rewritten'] });
+    await copyNow({ diffMode: 'commits', commit: 'abc1234' });
+    expect(copied()).toBe('a.ts (commented at L1 in commit abc1234; the working tree has since changed)\n> one\nnow');
+  });
+
   it('says so when the clipboard refuses it', async () => {
+    worktree({ 'a.ts': ['one'] });
     writeText.mockRejectedValue(new Error('denied'));
-    expect(await handoff.copyNow({ file: 'a.ts', lineStart: 3, side: 'file', text: 'now' })).toBe(false);
+    expect(await copyNow()).toBe(false);
     expect(toast).toHaveBeenCalledWith(expect.stringContaining('denied'), { variant: 'danger' });
   });
 });

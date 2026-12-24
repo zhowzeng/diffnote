@@ -5,6 +5,7 @@
 //! modules touch the Repo.
 
 pub mod branch;
+pub mod commit;
 pub mod file;
 pub mod paths;
 pub mod repo;

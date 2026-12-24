@@ -18,6 +18,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::repo::add_repo,
             commands::repo::remove_repo,
             commands::branch::list_branches,
+            commands::commit::list_commits,
             commands::tree::get_file_tree,
             commands::file::get_file_diff,
             commands::file::get_file_content,

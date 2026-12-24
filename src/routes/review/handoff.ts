@@ -9,8 +9,7 @@ import { settings } from '$lib/settings/state.svelte';
 import { toast } from '$lib/toast/state.svelte';
 import { resolveAnchor, type AnchorResolution } from './anchor';
 import { commands } from './ipc';
-import { commentQueue, type QueueItem } from './comment-queue.svelte';
-import type { CommentAnchor } from './anchor';
+import { commentQueue, type NewComment, type QueueItem } from './comment-queue.svelte';
 
 // Hands the Repo's whole Comment Queue to the clipboard as one block, and empties the
 // queue: the copy is the hand-off, and a Comment that has been handed off has done its
@@ -50,11 +49,12 @@ export async function copyOne(repoId: string, id: string): Promise<void> {
 }
 
 // Copies a Comment the moment it is written, without it ever entering the queue
-// (docs/adr/0001). Its lines are on screen right now, so there is nothing to check
-// them against. Resolves to whether it was copied.
-export async function copyNow(comment: CommentAnchor & { file: string; text: string }): Promise<boolean> {
-  const { file, lineStart, lineEnd, text } = comment;
-  if (!(await copy(formatForAgent({ file, lineStart, lineEnd, text })))) return false;
+// (docs/adr/0001). It is checked like a queued one: the lines on screen can be the
+// index's or a commit's, numbered apart from the worktree's (docs/adr/0022). Resolves to
+// whether it was copied.
+export async function copyNow(comment: NewComment): Promise<boolean> {
+  const resolution = resolveAnchor(await readWorktree(comment.repoId, comment.file), comment);
+  if (!(await copy(formatForAgent(toAgentComment(comment, resolution))))) return false;
   toast('Copied comment', { variant: 'success' });
   return true;
 }
@@ -85,8 +85,9 @@ interface AgentComment {
   // Set when the Anchor Text is no longer in the worktree (docs/adr/0013). The
   // hand-off then quotes those lines instead of a number that names other code now,
   // and says why the number was dropped. `staged` picks the reason: a comment written
-  // against the index has a next step the agent can act on (`git show :path`).
-  orphaned?: { anchorText: string[]; staged: boolean };
+  // against the index has a next step the agent can act on (`git show :path`), and so
+  // does one written on a commit (`git show <commit>:path`).
+  orphaned?: { anchorText: string[]; staged: boolean; commit?: string };
 }
 
 // The worktree file, or null when the Comment's code cannot be there to find: a
@@ -114,7 +115,7 @@ async function resolveAgainstWorktree(repoId: string, items: QueueItem[]): Promi
 
 // An Orphaned Comment keeps the line numbers it was written at — they are what the
 // hand-off reports it was commented at, alongside the quote that replaces them.
-function toAgentComment(item: QueueItem, resolution: AnchorResolution): AgentComment {
+function toAgentComment(item: NewComment, resolution: AnchorResolution): AgentComment {
   if (resolution.kind === 'anchored') {
     return {
       file: item.file,
@@ -128,7 +129,7 @@ function toAgentComment(item: QueueItem, resolution: AnchorResolution): AgentCom
     lineStart: item.lineStart,
     lineEnd: item.lineEnd,
     text: item.text,
-    orphaned: { anchorText: item.anchorText, staged: item.diffMode === 'staged' },
+    orphaned: { anchorText: item.anchorText, staged: item.diffMode === 'staged', commit: item.commit },
   };
 }
 
@@ -143,9 +144,11 @@ function formatForAgent(comment: AgentComment) {
       ? `L${comment.lineStart}-L${comment.lineEnd}`
       : `L${comment.lineStart}`;
   if (!comment.orphaned) return `${comment.file}:${range}\n${comment.text}`;
-  const reason = comment.orphaned.staged
-    ? `commented at ${range} as staged; the working tree has since changed`
-    : `commented at ${range}; that code is no longer in the file`;
+  const { staged, commit } = comment.orphaned;
+  const reason =
+    staged || commit
+      ? `commented at ${range} ${commit ? `in commit ${commit}` : 'as staged'}; the working tree has since changed`
+      : `commented at ${range}; that code is no longer in the file`;
   // The comment's own text can run to several lines, so the quoted code is prefixed to
   // keep the agent from reading the reviewer's words as part of it.
   const quote = comment.orphaned.anchorText.map((line) => `> ${line}`).join('\n');

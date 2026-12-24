@@ -1,6 +1,7 @@
 <script lang="ts">
   import FileTree from "./FileTree.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
+  import Dropdown from "$lib/components/Dropdown.svelte";
   import Segmented from "$lib/components/Segmented.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
   import { allDirPaths, files } from "../tree";
@@ -9,9 +10,10 @@
   import type { SidebarSide } from "$lib/settings/state.svelte";
 
   const DIFF_MODES = [
-    { value: "unstaged", label: "Unstaged" },
-    { value: "branch", label: "Branch" },
-    { value: "staged", label: "Staged" },
+    { value: "unstaged", label: "Unstaged", meta: "Working tree vs index" },
+    { value: "staged", label: "Staged", meta: "Index vs HEAD" },
+    { value: "branch", label: "Branch", meta: "All the work on this branch" },
+    { value: "commits", label: "Commits", meta: "One commit, or a run of them" },
   ];
 
   const FILE_SCOPES = [
@@ -23,6 +25,7 @@
     unstaged: { title: "No unstaged changes", hint: "The working tree matches the index. Switch to Staged or Branch mode, or switch to All files to browse the whole project." },
     staged: { title: "No staged changes", hint: "The index matches HEAD. Stage the changes to review with git add, or switch to All files to browse the whole project." },
     branch: { title: "No changes on this branch", hint: "This branch has no changes since it left the Base Branch, uncommitted edits included. Check out the branch to review, or switch to All files to browse the whole project." },
+    commits: { title: "No changes in these commits", hint: "The commits you picked add up to no change. Pick others above, or switch to All files to browse the whole project." },
   };
 
   interface Props {
@@ -116,7 +119,7 @@
 <div class="sidebar-wrap" class:right={side === "right"} style:width="{width}px">
 <aside class="sidebar">
   <div class="sidebar-toolbar">
-    <Segmented value={diffMode} onChange={onSetDiffMode} options={DIFF_MODES} />
+    <Dropdown block icon="git-compare" label="Diff Mode" value={diffMode} onChange={onSetDiffMode} options={DIFF_MODES} />
   </div>
   <div class="sidebar-scope">
     <Segmented value={showAllFiles ? "all" : "changed"} onChange={(v) => (showAllFiles = v === "all")} options={FILE_SCOPES} />
@@ -261,10 +264,6 @@
   .sidebar-toolbar {
     padding: var(--space-3) var(--space-3) var(--space-2);
     flex-shrink: 0;
-  }
-  .sidebar-toolbar :global(.group) {
-    display: grid;
-    width: 100%;
   }
 
   .sidebar-scope {

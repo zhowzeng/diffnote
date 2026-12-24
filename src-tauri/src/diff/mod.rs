@@ -80,6 +80,7 @@ mod fixtures {
             branch: "main".into(),
             diff_mode,
             base_branch: base_branch.map(str::to_string),
+            commit_range: None,
         }
     }
 

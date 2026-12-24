@@ -6,6 +6,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommentAnchor } from './anchor';
+import { fileViewLines, diffLines } from './lines';
 
 type Queue = typeof import('./comment-queue.svelte').commentQueue;
 
@@ -23,9 +24,8 @@ const anchor = (lineStart: number, lineEnd?: number): CommentAnchor => ({
   side: 'new',
 });
 
-// Nothing here turns on the Anchor Text or the Diff Mode a comment was written in
-// (docs/adr/0013) — these tests are about which Repo a comment belongs to — so
-// every comment carries the same placeholder pair.
+// Most tests here are about which Repo a comment belongs to, so every comment carries the
+// same placeholder Anchor Text and Diff Mode.
 const comment = (repoId: string, file: string, text: string, a: CommentAnchor) => ({
   repoId,
   file,
@@ -55,52 +55,83 @@ describe('find', () => {
   it('does not match a same-file, same-range comment from another Repo', () => {
     queue.add(comment('a', 'Cargo.toml', 'from a', anchor(12)));
 
-    expect(queue.find('b', 'Cargo.toml', anchor(12))).toBeNull();
-    expect(queue.find('a', 'Cargo.toml', anchor(12))?.text).toBe('from a');
+    expect(queue.find('b', 'Cargo.toml', anchor(12), ['anchor'])).toBeNull();
+    expect(queue.find('a', 'Cargo.toml', anchor(12), ['anchor'])?.text).toBe('from a');
   });
 
   it('finds nothing with no Repo selected', () => {
     queue.add(comment('a', 'Cargo.toml', 'from a', anchor(12)));
 
-    expect(queue.find(null, 'Cargo.toml', anchor(12))).toBeNull();
+    expect(queue.find(null, 'Cargo.toml', anchor(12), ['anchor'])).toBeNull();
   });
 
   it('treats an absent lineEnd as a single-line range', () => {
     queue.add(comment('a', 'Cargo.toml', 'one line', anchor(12)));
 
-    expect(queue.find('a', 'Cargo.toml', anchor(12, 12))?.text).toBe('one line');
-    expect(queue.find('a', 'Cargo.toml', anchor(12, 13))).toBeNull();
+    expect(queue.find('a', 'Cargo.toml', anchor(12, 12), ['anchor'])?.text).toBe('one line');
+    expect(queue.find('a', 'Cargo.toml', anchor(12, 13), ['anchor'])).toBeNull();
   });
 
   it('distinguishes the two numbering spaces', () => {
     queue.add(comment('a', 'Cargo.toml', 'diff side', anchor(12)));
 
-    expect(queue.find('a', 'Cargo.toml', { lineStart: 12, side: 'file' })).toBeNull();
+    expect(queue.find('a', 'Cargo.toml', { lineStart: 12, side: 'file' }, ['anchor'])).toBeNull();
+  });
+});
+
+describe('find, once other code sits at the same numbers', () => {
+  it('does not take a comment written about that other code', () => {
+    queue.add(comment('a', 'Cargo.toml', 'from a', anchor(12)));
+
+    expect(queue.find('a', 'Cargo.toml', anchor(12), ['something else'])).toBeNull();
   });
 });
 
 describe('lineKeys', () => {
-  it('does not mark lines a comment in another Repo covers', () => {
-    queue.add(comment('a', 'Cargo.toml', 'from a', anchor(12, 14)));
-    queue.add(comment('b', 'Cargo.toml', 'from b', anchor(30)));
+  // A diff whose new side is these lines, numbered from 1.
+  const showing = (...lines: string[]) =>
+    diffLines([
+      { header: '', lines: lines.map((content, i) => ({ kind: 'add' as const, oldNo: null, newNo: i + 1, content })) },
+    ]);
+  const twoLines = (repoId: string, lineStart: number) => ({
+    ...comment(repoId, 'x.rs', 'note', anchor(lineStart, lineStart + 1)),
+    anchorText: ['one', 'two'],
+  });
 
-    expect([...queue.lineKeys('a', 'Cargo.toml')]).toEqual(['new:12', 'new:13', 'new:14']);
-    expect([...queue.lineKeys('b', 'Cargo.toml')]).toEqual(['new:30']);
+  it('does not mark lines a comment in another Repo covers', () => {
+    queue.add(twoLines('a', 1));
+    queue.add(twoLines('b', 3));
+    const lines = showing('one', 'two', 'one', 'two');
+
+    expect([...queue.lineKeys('a', 'x.rs', lines)]).toEqual(['new:1', 'new:2']);
+    expect([...queue.lineKeys('b', 'x.rs', lines)]).toEqual(['new:3', 'new:4']);
   });
 
   it('is empty with no Repo selected', () => {
-    queue.add(comment('a', 'Cargo.toml', 'from a', anchor(12)));
+    queue.add(twoLines('a', 1));
 
-    expect(queue.lineKeys(null, 'Cargo.toml').size).toBe(0);
+    expect(queue.lineKeys(null, 'x.rs', showing('one', 'two')).size).toBe(0);
   });
 
-  it('marks no lines for an Orphaned comment', () => {
-    queue.add(comment('a', 'Cargo.toml', 'from a', anchor(12)));
-    const [item] = queue.itemsFor('a');
+  it('marks nothing where the lines on screen are not the Anchor Text', () => {
+    queue.add(twoLines('a', 1));
 
-    queue.applyResolution(item.id, { kind: 'orphaned' });
+    expect(queue.lineKeys('a', 'x.rs', showing('one', 'changed')).size).toBe(0);
+    expect(queue.lineKeys('a', 'x.rs', showing('one')).size).toBe(0);
+  });
 
-    expect(queue.lineKeys('a', 'Cargo.toml').size).toBe(0);
+  it('keeps diff and File View comments apart', () => {
+    queue.add(twoLines('a', 1));
+
+    expect(queue.lineKeys('a', 'x.rs', fileViewLines(['one', 'two'])).size).toBe(0);
+  });
+
+  // The worktree lost the code, but the commit it was written on still shows it.
+  it('marks an Orphaned comment where its Anchor Text is on screen', () => {
+    queue.add(twoLines('a', 1));
+    queue.applyResolution(queue.itemsFor('a')[0].id, { kind: 'orphaned' });
+
+    expect([...queue.lineKeys('a', 'x.rs', showing('one', 'two'))]).toEqual(['new:1', 'new:2']);
   });
 });
 
@@ -129,7 +160,7 @@ describe('takeFor', () => {
     expect(queue.itemsFor('a').map((i) => i.id)).toEqual(ids);
     expect(queue.itemsFor('a').map((i) => i.text)).toEqual(['first', 'second']);
     // A restored comment is still the one its range reopens into, not a second copy.
-    expect(queue.find('a', 'Cargo.toml', anchor(12))?.id).toBe(ids[0]);
+    expect(queue.find('a', 'Cargo.toml', anchor(12), ['anchor'])?.id).toBe(ids[0]);
   });
 
   it('leaves the other Repo where it was when a hand-off is undone', () => {

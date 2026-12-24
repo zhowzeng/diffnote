@@ -13,6 +13,7 @@ vi.mock('./ipc', () => ({
     addRepo: vi.fn(),
     removeRepo: vi.fn(),
     listBranches: vi.fn(),
+    listCommits: vi.fn(),
     getFileTree: vi.fn(),
     getFileDiff: vi.fn(),
     getFileContent: vi.fn(),
@@ -276,9 +277,62 @@ describe('submitting', () => {
     expect(draft.open?.kind).toBe('draft');
     copyNow.mockResolvedValueOnce(true);
     await draft.copyNow();
-    expect(copyNow).toHaveBeenLastCalledWith({ file: 'a.ts', lineStart: 1, lineEnd: undefined, side: 'new', text: 'look' });
+    expect(copyNow).toHaveBeenLastCalledWith({
+      repoId: 'repo',
+      file: 'a.ts',
+      lineStart: 1,
+      lineEnd: undefined,
+      side: 'new',
+      text: 'look',
+      anchorText: ['a'],
+      diffMode: reviewState.diffMode,
+      commit: undefined,
+    });
     expect(draft.open).toBeNull();
     expect(commentQueue.itemsFor('repo')).toEqual([]);
+  });
+});
+
+describe('in Commits mode', () => {
+  async function openCommit() {
+    commands.listCommits.mockResolvedValue({
+      commits: [{ id: 'abc1234def', shortId: 'abc1234', summary: 's', author: 'me', committedAt: 0 }],
+      hasMore: false,
+    });
+    await reviewState.setDiffMode('commits');
+  }
+
+  it('says which commit a Comment on the diff was written on', async () => {
+    await openRepo();
+    await openCommit();
+    pick(0);
+    draft.text = 'note';
+    draft.addToQueue();
+    expect(commentQueue.itemsFor('repo')).toMatchObject([{ diffMode: 'commits', commit: 'abc1234' }]);
+  });
+
+  it('names no commit for a Comment in File View, which shows the worktree', async () => {
+    await openRepo();
+    await openCommit();
+    commands.getFileTree.mockResolvedValue([{ ...tree[0], changes: null }]);
+    commands.getFileContent.mockResolvedValue({ lines: ['worktree line'], binary: false });
+    await reviewState.reloadTree();
+    await reviewState.selectFile('a.ts');
+    pick(0);
+    draft.text = 'note';
+    draft.addToQueue();
+    expect(commentQueue.itemsFor('repo')[0]).toMatchObject({ side: 'file', commit: undefined });
+  });
+
+  it('opens a Draft where a Comment on other code has the same numbers', async () => {
+    await openRepo(diff('worktree code'));
+    pick(0);
+    draft.text = 'about the worktree';
+    draft.addToQueue();
+    commands.getFileDiff.mockResolvedValue(diff('commit code'));
+    await openCommit();
+    pick(0);
+    expect(draft.open?.kind).toBe('draft');
   });
 });
 

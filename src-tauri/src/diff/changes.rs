@@ -11,11 +11,13 @@ use crate::types::{DiffMode, DiffSpec};
 /// | `Unstaged` | index                             | worktree       |
 /// | `Staged`   | HEAD                              | index          |
 /// | `Branch`   | merge-base(Base Branch, branch)   | worktree       |
+/// | `Commits`  | parent of the oldest commit       | newest commit  |
 pub fn changed_files(git: &gix::Repository, spec: &DiffSpec) -> Result<Vec<ChangedFile>, Error> {
     let mut files = match spec.diff_mode {
         DiffMode::Unstaged => unstaged(git)?,
         DiffMode::Staged => staged(git)?,
         DiffMode::Branch => branch(git, spec)?,
+        DiffMode::Commits => commits(git, spec)?,
     };
     files.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(files)
@@ -125,53 +127,108 @@ fn unstaged(git: &gix::Repository) -> Result<Vec<ChangedFile>, Error> {
 
 fn staged(git: &gix::Repository) -> Result<Vec<ChangedFile>, Error> {
     let head_tree = git.head_tree_id_or_empty()?;
-    let index = git.index_or_empty()?;
+    tree_to_index(git, &head_tree, &*git.index_or_empty()?)
+}
+
+/// The net effect of a Commit Range (ADR 0022). Neither side is the worktree's.
+fn commits(git: &gix::Repository, spec: &DiffSpec) -> Result<Vec<ChangedFile>, Error> {
+    let range = spec
+        .commit_range
+        .as_ref()
+        .ok_or("Commits mode needs a commit to show")?;
+    let oldest = gix::ObjectId::from_hex(range.oldest.as_bytes())?;
+    let newest = gix::ObjectId::from_hex(range.newest.as_bytes())?;
+    // Walked rather than read off the commit, because the oldest commit of a shallow clone
+    // names a parent the clone doesn't have. Like git, that one shows as a first commit.
+    let before = git
+        .rev_walk(Some(oldest))
+        .first_parent_only()
+        .all()?
+        .nth(1)
+        .transpose()?;
+    let old_tree = match before {
+        Some(parent) => parent.object()?.tree_id()?.detach(),
+        None => git.empty_tree().id,
+    };
+    let new_tree = git.find_commit(newest)?.tree_id()?;
+    tree_to_index(git, &old_tree, &*git.index_from_tree(&new_tree)?)
+}
+
+fn tree_to_index(
+    git: &gix::Repository,
+    old_tree: &gix::oid,
+    index: &gix::index::State,
+) -> Result<Vec<ChangedFile>, Error> {
     let mut out = Vec::new();
     git.tree_index_status(
-        &head_tree,
-        &index,
+        old_tree,
+        index,
         None,
         gix::status::tree_index::TrackRenames::Given(rewrites()),
         |change, _, _| {
             use gix::diff::index::ChangeRef;
+            // A submodule's id names a commit in another repo, so there is nothing to read.
+            let side = |mode: gix::index::entry::Mode, id: &gix::oid| {
+                if mode.is_submodule() {
+                    Side::Missing
+                } else {
+                    Side::Blob(id.to_owned())
+                }
+            };
             let file = match change {
-                ChangeRef::Addition { location, id, .. } => ChangedFile {
-                    path: location.to_string(),
-                    old_path: None,
-                    old: Side::Missing,
-                    new: Side::Blob(id.into_owned()),
-                },
-                ChangeRef::Deletion { location, id, .. } => ChangedFile {
-                    path: location.to_string(),
-                    old_path: None,
-                    old: Side::Blob(id.into_owned()),
-                    new: Side::Missing,
-                },
-                ChangeRef::Modification {
+                ChangeRef::Addition {
                     location,
-                    previous_id,
+                    entry_mode,
                     id,
                     ..
                 } => ChangedFile {
                     path: location.to_string(),
                     old_path: None,
-                    old: Side::Blob(previous_id.into_owned()),
-                    new: Side::Blob(id.into_owned()),
+                    old: Side::Missing,
+                    new: side(entry_mode, &id),
+                },
+                ChangeRef::Deletion {
+                    location,
+                    entry_mode,
+                    id,
+                    ..
+                } => ChangedFile {
+                    path: location.to_string(),
+                    old_path: None,
+                    old: side(entry_mode, &id),
+                    new: Side::Missing,
+                },
+                ChangeRef::Modification {
+                    location,
+                    previous_entry_mode,
+                    previous_id,
+                    entry_mode,
+                    id,
+                    ..
+                } => ChangedFile {
+                    path: location.to_string(),
+                    old_path: None,
+                    old: side(previous_entry_mode, &previous_id),
+                    new: side(entry_mode, &id),
                 },
                 ChangeRef::Rewrite {
                     source_location,
+                    source_entry_mode,
                     source_id,
                     location,
+                    entry_mode,
                     id,
                     ..
                 } => ChangedFile {
                     path: location.to_string(),
                     old_path: Some(source_location.to_string()),
-                    old: Side::Blob(source_id.into_owned()),
-                    new: Side::Blob(id.into_owned()),
+                    old: side(source_entry_mode, &source_id),
+                    new: side(entry_mode, &id),
                 },
             };
-            out.push(file);
+            if !matches!((&file.old, &file.new), (Side::Missing, Side::Missing)) {
+                out.push(file);
+            }
             Ok::<_, std::convert::Infallible>(std::ops::ControlFlow::Continue(()))
         },
     )?;
@@ -322,8 +379,8 @@ mod tests {
     use super::{changed_files, tracked_paths};
     use crate::diff::fixtures::{commit_a_big_file, spec};
     use crate::diff::Side;
-    use crate::test_repo::{git, open, repo_with_a_commit, write, DATE};
-    use crate::types::{DiffMode, DiffSpec};
+    use crate::test_repo::{git, git_stdout, open, repo_with_a_commit, write, DATE};
+    use crate::types::{CommitRange, DiffMode, DiffSpec};
 
     fn paths_of(git: &gix::Repository, spec: &DiffSpec) -> Vec<String> {
         changed_files(git, spec)
@@ -573,5 +630,144 @@ mod tests {
 
         let found = tracked_paths(&open(dir.path()), &["gone.txt".into()]).expect("tracked");
         assert_eq!(found, ["file.txt", "gone.txt"]);
+    }
+
+    fn head(dir: &std::path::Path) -> String {
+        git_stdout(dir, DATE, &["rev-parse", "HEAD"])
+            .trim()
+            .to_string()
+    }
+
+    /// Commits everything in the worktree and returns the new commit's id.
+    fn commit_all(dir: &std::path::Path, message: &str) -> String {
+        git(dir, DATE, &["add", "-A"]);
+        git(dir, DATE, &["commit", "-m", message]);
+        head(dir)
+    }
+
+    fn commits(oldest: &str, newest: &str) -> DiffSpec {
+        DiffSpec {
+            commit_range: Some(CommitRange {
+                oldest: oldest.into(),
+                newest: newest.into(),
+            }),
+            ..spec(DiffMode::Commits, None)
+        }
+    }
+
+    #[test]
+    fn commits_shows_only_what_the_one_commit_changed() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(dir.path());
+        write(dir.path(), "file.txt", "one\nPICKED\nthree\n");
+        let picked = commit_all(dir.path(), "picked");
+        write(dir.path(), "file.txt", "one\nLATER\nthree\n");
+        write(dir.path(), "later.txt", "later\n");
+        commit_all(dir.path(), "later");
+        write(dir.path(), "file.txt", "one\nUNCOMMITTED\nthree\n");
+
+        let git = open(dir.path());
+        let files = changed_files(&git, &commits(&picked, &picked)).expect("ok");
+        assert_eq!(files.len(), 1);
+        let read = |side: &Side| String::from_utf8(side.read(&git).expect("read")).expect("utf-8");
+        assert_eq!(read(&files[0].old), "one\ntwo\nthree\n");
+        assert_eq!(read(&files[0].new), "one\nPICKED\nthree\n");
+    }
+
+    #[test]
+    fn commits_shows_the_net_effect_of_a_range_with_both_ends_in_it() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(dir.path());
+        write(dir.path(), "a.txt", "a\n");
+        write(dir.path(), "brief.txt", "gone by the end\n");
+        let oldest = commit_all(dir.path(), "a");
+        std::fs::remove_file(dir.path().join("brief.txt")).expect("remove");
+        write(dir.path(), "b.txt", "b\n");
+        let newest = commit_all(dir.path(), "b");
+
+        let found = paths_of(&open(dir.path()), &commits(&oldest, &newest));
+        assert_eq!(found, ["a.txt", "b.txt"]);
+    }
+
+    #[test]
+    fn commits_shows_every_file_of_the_first_commit_as_added() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(dir.path());
+        let first = head(dir.path());
+
+        let files = changed_files(&open(dir.path()), &commits(&first, &first)).expect("ok");
+        assert_eq!(files.len(), 1);
+        assert!(matches!(files[0].old, Side::Missing));
+    }
+
+    /// The oldest commit a shallow clone holds names a parent the clone doesn't have.
+    #[test]
+    fn commits_opens_the_oldest_commit_of_a_shallow_clone() {
+        let origin = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(origin.path());
+        write(origin.path(), "second.txt", "2\n");
+        let second = commit_all(origin.path(), "second");
+        let clone = tempfile::tempdir().expect("tempdir");
+        let url = format!("file://{}", origin.path().display());
+        git(clone.path(), DATE, &["clone", "--depth", "1", &url, "."]);
+
+        let found = paths_of(&open(clone.path()), &commits(&second, &second));
+        assert_eq!(found, ["file.txt", "second.txt"]);
+    }
+
+    #[test]
+    fn commits_shows_everything_a_merge_brought_in() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(dir.path());
+        git(dir.path(), DATE, &["checkout", "-b", "feature"]);
+        write(dir.path(), "x.txt", "x\n");
+        commit_all(dir.path(), "x");
+        write(dir.path(), "y.txt", "y\n");
+        commit_all(dir.path(), "y");
+        git(dir.path(), DATE, &["checkout", "main"]);
+        write(dir.path(), "main.txt", "main\n");
+        commit_all(dir.path(), "main work");
+        git(
+            dir.path(),
+            DATE,
+            &["merge", "--no-ff", "-m", "merge", "feature"],
+        );
+        let merge = head(dir.path());
+
+        let found = paths_of(&open(dir.path()), &commits(&merge, &merge));
+        assert_eq!(found, ["x.txt", "y.txt"]);
+    }
+
+    #[test]
+    fn commits_reports_a_rename_as_one_file() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(dir.path());
+        commit_a_big_file(dir.path(), "big.txt");
+        git(dir.path(), DATE, &["mv", "big.txt", "renamed.txt"]);
+        let rename = commit_all(dir.path(), "rename");
+
+        let files = changed_files(&open(dir.path()), &commits(&rename, &rename)).expect("ok");
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].path, "renamed.txt");
+        assert_eq!(files[0].old_path.as_deref(), Some("big.txt"));
+    }
+
+    /// A submodule's id names a commit in another repo, so reading it would fail the
+    /// whole tree.
+    #[test]
+    fn commits_leaves_out_a_submodule() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(dir.path());
+        let gitlink = format!("160000,{},sub", "1".repeat(40));
+        git(
+            dir.path(),
+            DATE,
+            &["update-index", "--add", "--cacheinfo", &gitlink],
+        );
+        git(dir.path(), DATE, &["commit", "-m", "submodule"]);
+        let id = head(dir.path());
+
+        let found = paths_of(&open(dir.path()), &commits(&id, &id));
+        assert!(found.is_empty(), "got: {found:?}");
     }
 }

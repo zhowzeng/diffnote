@@ -3,10 +3,11 @@ import { toast } from '$lib/toast/state.svelte';
 import { commentQueue } from './comment-queue.svelte';
 import { open } from '@tauri-apps/plugin-dialog';
 import { commands } from './ipc';
+import { commitsIn } from './commits';
 import { fileAfterReload, findFileNode } from './tree';
 import { highlightLines, type SyntaxToken } from './highlight';
 import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
-import type { Branch, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './ipc';
+import type { Branch, Commit, CommitRange, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './ipc';
 
 export type ViewMode = 'unified' | 'split';
 
@@ -31,6 +32,9 @@ type RecentFile =
 // Each one holds both sides of a file and their tokens, so only the last few stay.
 const RECENT_FILES = 5;
 
+// How many more commits each press of the commit picker's button lists.
+const COMMIT_PAGE = 50;
+
 class ReviewState {
   repos = $state<Repo[]>([]);
   repoId = $state<string | null>(null);
@@ -42,6 +46,11 @@ class ReviewState {
   // reviewer out of the mode they're in.
   diffMode = $state<DiffMode>(settings.defaultDiffMode);
   view = $state<ViewMode>('unified');
+  // The commits on offer in Commits mode, newest first, and the ones picked. The range
+  // outlasts a switch to another Diff Mode, and is null until Commits mode is first opened.
+  commits = $state.raw<Commit[]>([]);
+  hasOlderCommits = $state(false);
+  commitRange = $state.raw<CommitRange | null>(null);
 
   tree = $state<TreeNode[]>([]);
   // Why the last tree load failed, or null. Without it an empty tree after a failure
@@ -54,6 +63,7 @@ class ReviewState {
   loadingRepos = $state(false);
   loadingBranches = $state(false);
   loadingTree = $state(false);
+  loadingOlderCommits = $state(false);
   fetching = $state(false);
   lastFetched = $state<string | null>(null);
 
@@ -63,6 +73,9 @@ class ReviewState {
   #branchSeq = 0;
   #treeSeq = 0;
   #diffSeq = 0;
+
+  // How far down the history `commits` goes, so a reload lists as much as was on offer.
+  #commitCount = COMMIT_PAGE;
 
   // Most recently opened last. Keyed by the spec as well as the path, so a file seen in
   // another Diff Mode or against another Base Branch is never shown for this one.
@@ -92,7 +105,17 @@ class ReviewState {
     if (!this.repoId || !this.branch) return null;
     const spec: DiffSpec = { repoId: this.repoId, branch: this.branch, diffMode: this.diffMode };
     if (this.diffMode === 'branch' && this.baseBranch) spec.baseBranch = this.baseBranch;
+    if (this.diffMode === 'commits') {
+      if (!this.commitRange) return null;
+      spec.commitRange = this.commitRange;
+    }
     return spec;
+  });
+
+  // In Commits mode, the commit whose files are the diff's new side.
+  newestInRange = $derived.by(() => {
+    if (this.diffMode !== 'commits') return null;
+    return this.commits.find((c) => c.id === this.commitRange?.newest) ?? null;
   });
 
   async loadRepos() {
@@ -147,6 +170,7 @@ class ReviewState {
     this.branches = [];
     this.detachedHead = null;
     this.baseBranch = null;
+    this.#forgetCommits();
     this.tree = [];
     this.treeError = null;
     this.#clearSelection();
@@ -160,6 +184,7 @@ class ReviewState {
     this.tree = [];
     this.treeError = null;
     this.baseBranch = this.repo?.defaultBranch ?? null;
+    this.#forgetCommits();
     this.#clearSelection();
     this.#treeSeq++;
     this.#diffSeq++;
@@ -201,6 +226,54 @@ class ReviewState {
     await this.reloadTree();
   }
 
+  async setCommitRange(range: CommitRange) {
+    this.commitRange = range;
+    await this.reloadTree();
+  }
+
+  async loadOlderCommits() {
+    const { repoId, commitRange } = this;
+    if (!repoId || this.loadingOlderCommits) return;
+    const seq = this.#treeSeq;
+    const count = this.#commitCount + COMMIT_PAGE;
+    this.loadingOlderCommits = true;
+    try {
+      const { commits, hasMore } = await commands.listCommits(repoId, count, commitRange?.oldest ?? null);
+      // A tree load since has listed the commits again, or left this Repo.
+      if (seq !== this.#treeSeq) return;
+      this.commits = commits;
+      this.hasOlderCommits = hasMore;
+      this.#commitCount = count;
+    } catch (e) {
+      if (seq === this.#treeSeq) toast(`Failed to load older commits: ${e}`, { variant: 'danger' });
+    } finally {
+      this.loadingOlderCommits = false;
+    }
+  }
+
+  // Lists the commits again and makes sure there is a range to show. An amend or a rebase
+  // can take the picked commits out of the history, and reviewing on would be reviewing
+  // code that has been replaced (docs/adr/0022).
+  async #reloadCommits(repoId: string, seq: number) {
+    const { commits, hasMore } = await commands.listCommits(repoId, this.#commitCount, this.commitRange?.oldest ?? null);
+    if (seq !== this.#treeSeq) return;
+    this.commits = commits;
+    this.hasOlderCommits = hasMore;
+    if (this.commitRange && commitsIn(commits, this.commitRange).length > 0) return;
+    if (this.commitRange) {
+      toast("The commits you were viewing are no longer in this branch's history. Showing the newest commit instead.");
+    }
+    const newest = commits[0].id;
+    this.commitRange = { oldest: newest, newest };
+  }
+
+  #forgetCommits() {
+    this.commits = [];
+    this.hasOlderCommits = false;
+    this.commitRange = null;
+    this.#commitCount = COMMIT_PAGE;
+  }
+
   // The one action the agent workflow needs and the diff never had: re-read the tree
   // and the open diff straight off disk, with no ssh round-trip (docs/adr/0011)
   // and no bouncing the reviewer off the file they were reading. The branch is re-read
@@ -211,8 +284,8 @@ class ReviewState {
   }
 
   async reloadTree({ keepSelection = false } = {}) {
-    const spec = this.spec;
-    if (!spec) {
+    const { repoId, branch } = this;
+    if (!repoId || !branch) {
       // No branch under review (a detached HEAD), so whatever tree was showing belongs
       // to a branch the Repo is no longer on.
       this.#treeSeq++;
@@ -226,11 +299,15 @@ class ReviewState {
     this.#diffSeq++;
     // Refresh keeps showing the file it is reloading, so its selection can only be
     // dropped once the new tree says whether that file is still there. Switching Repo,
-    // Diff Mode or Base Branch shows something else entirely, so theirs goes now.
+    // Diff Mode, Base Branch or Commit Range shows something else entirely, so theirs
+    // goes now.
     const previous = keepSelection ? this.selectedFile : null;
     if (!keepSelection) this.#clearSelection();
     this.loadingTree = true;
     try {
+      if (this.diffMode === 'commits') await this.#reloadCommits(repoId, seq);
+      const spec = this.spec;
+      if (seq !== this.#treeSeq || !spec) return;
       const tree = await commands.getFileTree(spec);
       if (seq !== this.#treeSeq) return;
       this.tree = tree;

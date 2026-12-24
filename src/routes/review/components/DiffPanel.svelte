@@ -26,6 +26,7 @@
     unstaged: { title: "No unstaged changes", hint: `The working tree matches the index. Edit a file and press ${refreshShortcut.label} to refresh, or switch to Staged or Branch mode.` },
     staged: { title: "No staged changes", hint: `The index matches HEAD. Stage the changes to review with git add, then press ${refreshShortcut.label} to refresh.` },
     branch: { title: "No changes on this branch", hint: `This branch has no changes since it left the Base Branch, uncommitted edits included. Make a change or check out another branch, then press ${refreshShortcut.label} to refresh.` },
+    commits: { title: "No changes in these commits", hint: "The commits you picked add up to no change. Pick others at the top to see their changes." },
   };
 
   interface Props {
@@ -163,7 +164,7 @@
   }
 
 
-  let commentedKeys = $derived(commentQueue.lineKeys(repoId, selectedFile ?? ""));
+  let commentedKeys = $derived(shown ? commentQueue.lineKeys(repoId, selectedFile ?? "", shown.lines) : new Set<string>());
 
   function lineTokens(line: DiffLine) {
     return line.kind === "del" ? oldTokensAt(line.oldNo) : newTokensAt(line.newNo);

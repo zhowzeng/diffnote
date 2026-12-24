@@ -3,8 +3,9 @@
   import Logo from "$lib/components/Logo.svelte";
   import Dropdown from "$lib/components/Dropdown.svelte";
   import FetchButton from "$lib/components/FetchButton.svelte";
+  import CommitPicker from "./CommitPicker.svelte";
   import { paletteShortcut, refreshShortcut } from "../shortcuts";
-  import type { Branch, DiffMode, Repo } from "../ipc";
+  import type { Branch, Commit, CommitRange, DiffMode, Repo } from "../ipc";
 
   function branchMeta(b: Branch): string | undefined {
     if (b.isCurrent) return `Current branch${b.ahead ? ` · ${b.ahead} ahead` : ''}`;
@@ -19,6 +20,10 @@
     detachedHead: string | null;
     branches: Branch[];
     baseBranch: string | null;
+    commits: Commit[];
+    commitRange: CommitRange | null;
+    hasOlderCommits: boolean;
+    loadingCommits: boolean;
     diffMode: DiffMode;
     fetching: boolean;
     lastFetched: string | null;
@@ -27,6 +32,8 @@
     onAddRepo: () => void;
     onRemoveRepo: (id: string) => void;
     onSetBaseBranch: (name: string) => void;
+    onSetCommitRange: (range: CommitRange) => void;
+    onLoadOlderCommits: () => void;
     onFetch: () => void;
     onRefresh: () => void;
     onOpenPalette: () => void;
@@ -39,6 +46,10 @@
     detachedHead,
     branches,
     baseBranch,
+    commits,
+    commitRange,
+    hasOlderCommits,
+    loadingCommits,
     diffMode,
     fetching,
     lastFetched,
@@ -47,6 +58,8 @@
     onAddRepo,
     onRemoveRepo,
     onSetBaseBranch,
+    onSetCommitRange,
+    onLoadOlderCommits,
     onFetch,
     onRefresh,
     onOpenPalette,
@@ -102,6 +115,16 @@
       value={baseBranch ?? ""}
       onChange={onSetBaseBranch}
       width={280}
+    />
+  {:else if diffMode === "commits" && branch && commitRange}
+    <span class="sep" aria-hidden="true">/</span>
+    <CommitPicker
+      {commits}
+      range={commitRange}
+      hasOlder={hasOlderCommits}
+      loading={loadingCommits}
+      onPick={onSetCommitRange}
+      onLoadOlder={onLoadOlderCommits}
     />
   {/if}
   <div class="topbar-spacer"></div>
