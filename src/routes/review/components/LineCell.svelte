@@ -61,23 +61,23 @@
     {#each numbers as no, i (i)}
       <span class="no">{no ?? ""}</span>
     {/each}
-  </span>
-  <!-- The button takes the mark's column so it never covers the line numbers. Only hover
-       hides the icon: on a selected line it stays, so an overlap with a comment shows. -->
-  <span class="mark" title={commented ? "This line has a comment" : undefined}>
-    {#if (hover || (selected && !commented)) && commentable && index !== undefined && onGutterDown}
-      <button
-        class="add-btn"
-        onmousedown={(e) => {
-          e.preventDefault();
-          onGutterDown(index);
-        }}
-        title="Add comment (drag to select multiple lines)"
-        aria-label="Add comment"
-      >+</button>
-    {:else if commented}
-      <Icon name="message-square" size={12} color="var(--accent-emphasis)" />
-    {/if}
+    <!-- The button takes the mark's column so it never covers the line numbers. Only hover
+         hides the icon: on a selected line it stays, so an overlap with a comment shows. -->
+    <span class="mark" title={commented ? "This line has a comment" : undefined}>
+      {#if (hover || (selected && !commented)) && commentable && index !== undefined && onGutterDown}
+        <button
+          class="add-btn"
+          onmousedown={(e) => {
+            e.preventDefault();
+            onGutterDown(index);
+          }}
+          title="Add comment (drag to select multiple lines)"
+          aria-label="Add comment"
+        >+</button>
+      {:else if commented}
+        <Icon name="message-square" size={12} color="var(--accent-emphasis)" />
+      {/if}
+    </span>
   </span>
   <span class="sign">{empty ? "" : PREFIX[kind]}</span>
   {#if clip}
@@ -131,18 +131,17 @@
     flex-shrink: 0;
     background: var(--line-gutter);
     box-shadow: inset 2px 0 0 var(--line-bar);
-    padding-left: 2px;
     font-variant-numeric: tabular-nums;
   }
   .no {
-    width: 38px;
-    padding-right: 8px;
+    width: var(--diff-no-width);
+    padding-right: 4px;
     text-align: right;
     color: var(--text-tertiary);
     user-select: none;
   }
   .mark {
-    width: 18px;
+    width: var(--diff-mark-width);
     /* One line box tall, so a wrapped line keeps its button and icon by its first row. */
     height: calc(var(--diff-line-height) * 1em);
     flex-shrink: 0;
@@ -152,7 +151,8 @@
     user-select: none;
   }
   .sign {
-    width: 14px;
+    width: var(--diff-sign-width);
+    padding-left: 8px;
     flex-shrink: 0;
     color: var(--line-sign);
     user-select: none;

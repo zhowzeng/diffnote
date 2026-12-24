@@ -37,9 +37,9 @@ const SIDEBAR_SIDES: SidebarSide[] = ['left', 'right'];
 
 /** What each `diffFontSize` means in the diff and File View gutters. */
 export const DIFF_FONT_SIZE_PX: Record<DiffFontSize, string> = {
-  sm: '12px',
-  md: '13px',
-  lg: '15px',
+  sm: '11px',
+  md: '12px',
+  lg: '14px',
 };
 
 // Stored settings are whatever an older build — or a hand-edited localStorage — left
