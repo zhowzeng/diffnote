@@ -12,6 +12,7 @@
     { value: "unstaged", label: "Unstaged" },
     { value: "branch", label: "Branch" },
     { value: "staged", label: "Staged" },
+    { value: "commits", label: "Commits" },
   ];
 
   const FILE_SCOPES = [
@@ -23,6 +24,7 @@
     unstaged: { title: "No unstaged changes", hint: "The working tree matches the index. Switch to Staged or Branch mode, or switch to All files to browse the whole project." },
     staged: { title: "No staged changes", hint: "The index matches HEAD. Stage the changes to review with git add, or switch to All files to browse the whole project." },
     branch: { title: "No changes on this branch", hint: "This branch has no changes since it left the Base Branch, uncommitted edits included. Check out the branch to review, or switch to All files to browse the whole project." },
+    commits: { title: "No changes in these commits", hint: "The commits you picked add up to no change. Pick others above, or switch to All files to browse the whole project." },
   };
 
   interface Props {
@@ -74,7 +76,8 @@
   let fileCount = $derived(files(shownTree).length);
 
   const WIDTH_KEY = "diffnote.sidebarWidth";
-  const MIN_WIDTH = 200;
+  // The narrowest that still fits the four Diff Modes side by side.
+  const MIN_WIDTH = 256;
   const MAX_WIDTH = 560;
   const DEFAULT_WIDTH = 264;
   const clampWidth = (w: number) => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(w)));
@@ -265,6 +268,9 @@
   .sidebar-toolbar :global(.group) {
     display: grid;
     width: 100%;
+  }
+  .sidebar-toolbar :global(.seg) {
+    padding-inline: 0;
   }
 
   .sidebar-scope {

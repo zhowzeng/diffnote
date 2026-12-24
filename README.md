@@ -4,7 +4,7 @@ Diffnote is a desktop app for reviewing local git diffs — reading changed file
 comments anchored to diff lines, and copying review notes to CLI coding agents.
 
 The review screen is the whole app: pick a local repo in the topbar, pick how the diff is
-computed (unstaged, staged, or everything done on the branch), read the changed files, and
+computed (unstaged, staged, everything done on the branch, or a run of commits), read the changed files, and
 leave comments on the lines you want changed. Each comment is either copied straight to the
 clipboard or added to that repo's comment queue; copying the queue hands the whole round to
 a CLI agent as `path:L12` references it can open.

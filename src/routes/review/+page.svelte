@@ -132,6 +132,10 @@
     detachedHead={reviewState.detachedHead}
     branches={reviewState.branches}
     baseBranch={reviewState.baseBranch}
+    commits={reviewState.commits}
+    commitRange={reviewState.commitRange}
+    hasOlderCommits={reviewState.hasOlderCommits}
+    loadingCommits={reviewState.loadingTree || reviewState.loadingOlderCommits}
     diffMode={reviewState.diffMode}
     fetching={reviewState.fetching}
     lastFetched={reviewState.lastFetched}
@@ -139,6 +143,8 @@
     onAddRepo={addRepo}
     onRemoveRepo={requestRemoveRepo}
     onSetBaseBranch={setBaseBranch}
+    onSetCommitRange={(range) => reviewState.setCommitRange(range)}
+    onLoadOlderCommits={() => reviewState.loadOlderCommits()}
     onFetch={() => reviewState.fetchRemoteBranch()}
     refreshing={reviewState.loadingTree}
     onRefresh={refresh}

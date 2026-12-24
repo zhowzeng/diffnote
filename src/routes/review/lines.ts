@@ -23,6 +23,9 @@ export interface Lines {
   canExtend(start: number, i: number): boolean;
   /** Where a Comment on the lines `lo`..`hi` is anchored, and the lines it covers. */
   anchorFor(lo: number, hi: number): { anchor: CommentAnchor; anchorText: string[] };
+  /** Whether the lines `anchor` names here are `anchorText`. The same numbers can name
+   *  other code: another Diff Mode's, or a commit's (docs/adr/0022). */
+  holds(anchor: CommentAnchor, anchorText: string[]): boolean;
   /** Whether the line at `idx` is covered by one of `keys` (CommentQueue.lineKeys). */
   isCommented(idx: number, keys: ReadonlySet<string>): boolean;
 }
@@ -132,7 +135,9 @@ export function diffLines(hunks: DiffHunk[], newText = ''): DiffLines {
     }
   }
 
-  const layout: Layout = { hunks, flat, gapSizes, hunkStarts, segments };
+  const newSide = new Map(flat.flatMap(({ line }) => (typeof line.newNo === 'number' ? [[line.newNo, line.content] as const] : [])));
+
+  const layout: Layout = { hunks, flat, gapSizes, hunkStarts, segments, newSide };
   return view(layout, { all: false, down: gapSizes.map(() => 0), up: gapSizes.map(() => 0) });
 }
 
@@ -142,13 +147,15 @@ type Layout = {
   gapSizes: number[];
   hunkStarts: ReadonlySet<number>;
   segments: ReadonlyMap<number, InlineSegment[]>;
+  /** The new side's lines by number. */
+  newSide: ReadonlyMap<number, string>;
 };
 
 type Block = { lines: FlatLine[]; label: string };
 
 // The lines of `layout` as `expansion` shows them.
 function view(layout: Layout, expansion: Expansion): DiffLines {
-  const { hunks, flat, gapSizes, hunkStarts, segments } = layout;
+  const { hunks, flat, gapSizes, hunkStarts, segments, newSide } = layout;
   const shown = (f: FlatLine) =>
     f.gap === undefined || expansion.all || f.at! < expansion.down[f.gap] || f.at! >= gapSizes[f.gap] - expansion.up[f.gap];
 
@@ -239,6 +246,9 @@ function view(layout: Layout, expansion: Expansion): DiffLines {
       };
     },
 
+    holds: ({ side, lineStart }, anchorText) =>
+      side === 'new' && anchorText.every((text, i) => newSide.get(lineStart + i) === text),
+
     isCommented(idx, keys) {
       const no = newNo(idx);
       return no !== null && keys.has(lineKey('new', no));
@@ -308,6 +318,8 @@ export function fileViewLines(lines: string[]): Lines {
       anchor: { lineStart: lo + 1, lineEnd: hi === lo ? undefined : hi + 1, side: 'file' },
       anchorText: lines.slice(lo, hi + 1),
     }),
+    holds: ({ side, lineStart }, anchorText) =>
+      side === 'file' && anchorText.every((text, i) => lines[lineStart - 1 + i] === text),
     isCommented: (idx, keys) => keys.has(lineKey('file', idx + 1)),
   };
 }

@@ -10,7 +10,7 @@
 // also takes the spinner down or raises a toast about a Repo nobody is looking at.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BranchList, FileContent, FileDiff, TreeNode } from './ipc';
+import type { BranchList, CommitList, FileContent, FileDiff, TreeNode } from './ipc';
 
 vi.mock('./ipc', () => ({
   commands: {
@@ -18,6 +18,7 @@ vi.mock('./ipc', () => ({
     addRepo: vi.fn(),
     removeRepo: vi.fn(),
     listBranches: vi.fn(),
+    listCommits: vi.fn(),
     getFileTree: vi.fn(),
     getFileDiff: vi.fn(),
     getFileContent: vi.fn(),
@@ -641,5 +642,123 @@ describe('revealed lines', () => {
     await reviewState.selectFile('two.ts');
     await reviewState.selectFile('one.ts');
     expect(wholeFile()).toBe(false);
+  });
+});
+
+describe('Commits mode', () => {
+  const commitList = (ids: string[], hasMore = false): CommitList => ({
+    commits: ids.map((id) => ({ id, shortId: id, summary: id, author: 'me', committedAt: 0 })),
+    hasMore,
+  });
+  const range = (oldest: string, newest = oldest) => ({ oldest, newest });
+  const treeSpec = () => commands.getFileTree.mock.calls.at(-1)?.[0];
+
+  async function openCommits(ids: string[], hasMore = false) {
+    await openRepo('a');
+    commands.listBranches.mockResolvedValue(branchList('main'));
+    commands.listCommits.mockResolvedValue(commitList(ids, hasMore));
+    commands.getFileTree.mockResolvedValue([fileNode('a.ts')]);
+    await reviewState.setDiffMode('commits');
+  }
+
+  it('opens on the newest commit', async () => {
+    await openCommits(['c', 'b', 'a']);
+    expect(reviewState.commitRange).toEqual(range('c'));
+    expect(treeSpec()).toMatchObject({ diffMode: 'commits', commitRange: range('c') });
+    expect(reviewState.selectedFile).toBe('a.ts');
+  });
+
+  it('shows the range the reviewer picked', async () => {
+    await openCommits(['c', 'b', 'a']);
+    await reviewState.setCommitRange(range('a', 'b'));
+    expect(treeSpec()).toMatchObject({ commitRange: range('a', 'b') });
+  });
+
+  it('keeps the range through another Diff Mode and back', async () => {
+    await openCommits(['c', 'b', 'a']);
+    await reviewState.setCommitRange(range('a', 'b'));
+    await reviewState.setDiffMode('unstaged');
+    expect(treeSpec()).not.toHaveProperty('commitRange');
+    await reviewState.setDiffMode('commits');
+    expect(reviewState.commitRange).toEqual(range('a', 'b'));
+  });
+
+  it('stays on the range when a Refresh finds newer commits', async () => {
+    await openCommits(['c', 'b', 'a']);
+    commands.listCommits.mockResolvedValue(commitList(['d', 'c', 'b', 'a']));
+    await reviewState.refresh();
+    expect(commands.listCommits).toHaveBeenLastCalledWith('a', expect.any(Number), 'c');
+    expect(reviewState.commitRange).toEqual(range('c'));
+    expect(reviewState.commits.map((c) => c.id)).toEqual(['d', 'c', 'b', 'a']);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the newest commit, and says so, when the range left the history', async () => {
+    await openCommits(['c', 'b', 'a']);
+    await reviewState.setCommitRange(range('b', 'c'));
+    commands.listCommits.mockResolvedValue(commitList(['amended', 'b', 'a']));
+    await reviewState.refresh();
+    expect(reviewState.commitRange).toEqual(range('amended'));
+    expect(treeSpec()).toMatchObject({ commitRange: range('amended') });
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('no longer in this branch'));
+  });
+
+  it('starts over in another Repo', async () => {
+    await openCommits(['c', 'b', 'a']);
+    commands.listBranches.mockResolvedValueOnce(branchList('main'));
+    commands.listCommits.mockResolvedValue(commitList(['z']));
+    await reviewState.selectRepo('b');
+    expect(commands.listCommits).toHaveBeenLastCalledWith('b', expect.any(Number), null);
+    expect(reviewState.commitRange).toEqual(range('z'));
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('drops the commits of a Repo the reviewer has already left', async () => {
+    await openRepo('a');
+    const stale = deferred<CommitList>();
+    commands.listCommits.mockReturnValueOnce(stale.promise);
+    const left = reviewState.setDiffMode('commits');
+    commands.listBranches.mockResolvedValueOnce({ branches: [], detachedHead: 'c0ffee' });
+    await reviewState.selectRepo('b');
+    stale.resolve(commitList(['stale']));
+    await left;
+    expect(reviewState.commits).toEqual([]);
+    expect(reviewState.commitRange).toBeNull();
+    expect(commands.getFileTree).not.toHaveBeenCalled();
+  });
+
+  it('says why nothing is listed when the commits fail to load', async () => {
+    await openRepo('a');
+    commands.listCommits.mockRejectedValue(new Error('bad object'));
+    await reviewState.setDiffMode('commits');
+    expect(reviewState.treeError).toContain('bad object');
+    expect(reviewState.loadingTree).toBe(false);
+  });
+
+  it('loads older commits without touching the diff, and keeps them on a Refresh', async () => {
+    await openCommits(['c'], true);
+    const first = commands.listCommits.mock.calls.at(-1)![1];
+    commands.getFileTree.mockClear();
+    commands.listCommits.mockResolvedValue(commitList(['c', 'b', 'a']));
+    await reviewState.loadOlderCommits();
+    expect(reviewState.commits.map((c) => c.id)).toEqual(['c', 'b', 'a']);
+    expect(reviewState.hasOlderCommits).toBe(false);
+    expect(commands.getFileTree).not.toHaveBeenCalled();
+    const more = commands.listCommits.mock.calls.at(-1)![1];
+    expect(more).toBeGreaterThan(first);
+    await reviewState.refresh();
+    expect(commands.listCommits.mock.calls.at(-1)![1]).toBe(more);
+  });
+
+  it('never shows a file kept from another commit', async () => {
+    await openCommits(['c', 'b']);
+    const slow = deferred<FileDiff>();
+    commands.getFileDiff.mockReturnValue(slow.promise);
+    const picking = reviewState.setCommitRange(range('b'));
+    await vi.waitFor(() => expect(reviewState.shown?.loading).toBe(true));
+    expect(hunks()).toEqual([]);
+    slow.resolve(diff('@@ b @@'));
+    await picking;
+    expect(hunks()).toEqual(['@@ b @@']);
   });
 });

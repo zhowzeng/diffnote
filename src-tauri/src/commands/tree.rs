@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use super::paths::repo_root;
 use crate::diff;
-use crate::types::{Changes, DiffSpec, TreeNode};
+use crate::types::{Changes, DiffMode, DiffSpec, TreeNode};
 
 #[tauri::command]
 pub fn get_file_tree(app: tauri::AppHandle, spec: DiffSpec) -> Result<Vec<TreeNode>, String> {
@@ -39,8 +39,11 @@ fn read_file_tree(
     let mut paths = diff::tracked_paths(git, &extra)?;
     // A renamed file's old path is still in the index until the rename is committed.
     // Leaving it in would list a file the worktree no longer has, right next to the
-    // same file under its new name.
-    paths.retain(|path| !moved_away.contains(path));
+    // same file under its new name. A rename in a Commit Range is already committed, so an
+    // old path the index has there is a file that came back since.
+    if !matches!(spec.diff_mode, DiffMode::Commits) {
+        paths.retain(|path| !moved_away.contains(path));
+    }
     Ok(build_level(&paths, &changes, &renames, "", 0))
 }
 
@@ -96,8 +99,8 @@ fn build_level(
 #[cfg(test)]
 mod tests {
     use super::{build_level, read_file_tree};
-    use crate::test_repo::{git, open, repo_with_a_commit, write, DATE};
-    use crate::types::{DiffMode, DiffSpec, TreeNode};
+    use crate::test_repo::{git, git_stdout, open, repo_with_a_commit, write, DATE};
+    use crate::types::{CommitRange, DiffMode, DiffSpec, TreeNode};
 
     fn unstaged_spec() -> DiffSpec {
         DiffSpec {
@@ -105,6 +108,7 @@ mod tests {
             branch: "main".into(),
             diff_mode: DiffMode::Unstaged,
             base_branch: None,
+            commit_range: None,
         }
     }
 
@@ -224,6 +228,31 @@ four
             })
             .collect();
         assert_eq!(renamed, ["big.txt"]);
+    }
+
+    /// A later commit can move the file back, and then the old path is a real file again.
+    #[test]
+    fn the_tree_keeps_a_path_a_commit_moved_away_from_when_the_worktree_has_it() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(dir.path());
+        git(dir.path(), DATE, &["mv", "file.txt", "moved.txt"]);
+        git(dir.path(), DATE, &["commit", "-m", "move"]);
+        let id = git_stdout(dir.path(), DATE, &["rev-parse", "HEAD"])
+            .trim()
+            .to_string();
+        git(dir.path(), DATE, &["mv", "moved.txt", "file.txt"]);
+        git(dir.path(), DATE, &["commit", "-m", "move back"]);
+
+        let spec = DiffSpec {
+            diff_mode: DiffMode::Commits,
+            commit_range: Some(CommitRange {
+                oldest: id.clone(),
+                newest: id,
+            }),
+            ..unstaged_spec()
+        };
+        let tree = read_file_tree(&open(dir.path()), &spec).expect("tree");
+        assert_eq!(names(&tree), ["file.txt", "moved.txt"]);
     }
 
     #[test]

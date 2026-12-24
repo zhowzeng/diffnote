@@ -39,6 +39,37 @@ pub enum DiffMode {
     Unstaged,
     Staged,
     Branch,
+    Commits,
+}
+
+/// An unbroken run of HEAD's first-parent history (ADR 0022), both ends included and by
+/// full commit id. A single commit is both ends at once.
+#[derive(Debug, Clone, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CommitRange {
+    pub oldest: String,
+    pub newest: String,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Commit {
+    pub id: String,
+    pub short_id: String,
+    /// The first line of the message.
+    pub summary: String,
+    pub author: String,
+    /// Seconds since the Unix epoch, as a `u32` because specta refuses the `i64` git uses.
+    pub committed_at: u32,
+}
+
+/// The newest part of HEAD's first-parent history, newest first.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CommitList {
+    pub commits: Vec<Commit>,
+    /// Whether older commits were left out.
+    pub has_more: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Type)]
@@ -48,6 +79,7 @@ pub struct DiffSpec {
     pub branch: String,
     pub diff_mode: DiffMode,
     pub base_branch: Option<String>,
+    pub commit_range: Option<CommitRange>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Type)]

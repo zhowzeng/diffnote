@@ -7,6 +7,7 @@
 
 import { lineKey, sameAnchor, type AnchorResolution, type CommentAnchor } from './anchor';
 import type { DiffMode } from './ipc';
+import type { Lines } from './lines';
 import { toast } from '$lib/toast/state.svelte';
 
 export interface QueueItem extends CommentAnchor {
@@ -23,10 +24,16 @@ export interface QueueItem extends CommentAnchor {
   // The Diff Mode it was written in: a comment written against the index has its own
   // reason string when the worktree has since moved out from under it.
   diffMode: DiffMode;
+  // Short id of the newest commit in the Commit Range it was written on, which is where
+  // the Anchor Text can still be read once the worktree has lost it (docs/adr/0022).
+  commit?: string;
   // Set by the worktree check: the Anchor Text is nowhere in the file any more, so
   // these line numbers are only a record of where the comment was written.
   orphaned: boolean;
 }
+
+/** A Comment before the queue has taken it, or one Copy Now never puts there. */
+export type NewComment = Omit<QueueItem, 'id' | 'createdAt' | 'orphaned'>;
 
 interface Removed {
   item: QueueItem;
@@ -48,7 +55,7 @@ class CommentQueue {
     return this.#items.filter((i) => i.repoId === repoId);
   }
 
-  add(item: Omit<QueueItem, 'id' | 'createdAt' | 'orphaned'>) {
+  add(item: NewComment) {
     this.#items.push({ id: crypto.randomUUID(), createdAt: Date.now(), orphaned: false, ...item });
     this.open = true;
   }
@@ -110,34 +117,39 @@ class CommentQueue {
 
   // The comment already anchored to this exact range, if there is one. Diffnote is a
   // solo-review tool with one comment per range (docs/adr/0002), so reopening a
-  // commented range edits that comment instead of starting a second one.
-  find(repoId: string | null, file: string, anchor: CommentAnchor): QueueItem | null {
+  // commented range edits that comment instead of starting a second one. The Anchor Text
+  // has to match too: a comment on other code can have the same numbers (docs/adr/0022).
+  find(repoId: string | null, file: string, anchor: CommentAnchor, anchorText: string[]): QueueItem | null {
     if (!repoId) return null;
     return (
-      this.#items.find((i) => i.repoId === repoId && i.file === file && sameAnchor(i, anchor)) ??
-      null
+      this.#items.find(
+        (i) => i.repoId === repoId && i.file === file && sameAnchor(i, anchor) && sameText(i.anchorText, anchorText)
+      ) ?? null
     );
   }
 
   // Every line of `file` covered by a comment, as lineKey()s, for marking commented
-  // lines in the diff and in File View.
+  // lines in the diff and in File View. `lines` is what is on screen: a comment marks its
+  // numbers only where they hold its Anchor Text (docs/adr/0022), so an Orphaned one
+  // still shows on the commit it was written on.
   //
   // A deleted line swept up in a selection that also touched the new side isn't
   // covered: the anchor counts in new line numbers, which that line has none of.
-  //
-  // Neither is an Orphaned comment: the code it was written about is gone from the
-  // file, so marking the lines it used to be on would point at something else.
-  lineKeys(repoId: string | null, file: string): Set<string> {
+  lineKeys(repoId: string | null, file: string, lines: Lines): Set<string> {
     const keys = new Set<string>();
     if (!repoId) return keys;
     for (const item of this.#items) {
-      if (item.repoId !== repoId || item.file !== file || item.orphaned) continue;
+      if (item.repoId !== repoId || item.file !== file || !lines.holds(item, item.anchorText)) continue;
       for (let n = item.lineStart; n <= (item.lineEnd ?? item.lineStart); n++) {
         keys.add(lineKey(item.side, n));
       }
     }
     return keys;
   }
+}
+
+function sameText(a: string[], b: string[]) {
+  return a.length === b.length && a.every((line, i) => line === b[i]);
 }
 
 export const commentQueue = new CommentQueue();
