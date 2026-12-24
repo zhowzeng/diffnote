@@ -1,6 +1,5 @@
 <script lang="ts">
   import DiffHunk from "./DiffHunk.svelte";
-  import HiddenLines from "./HiddenLines.svelte";
   import FileHeader from "./FileHeader.svelte";
   import LineCell from "./LineCell.svelte";
   import InlineText from "./InlineText.svelte";
@@ -12,7 +11,7 @@
   import { commentQueue, removeWithUndo } from "../comment-queue.svelte";
   import { draft, type Open } from "../draft.svelte";
   import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut, refreshShortcut } from "../shortcuts";
-  import { diffLines, type DiffLines, type GapRow, type SplitCell, type SplitRow, type UnifiedRow } from "../lines";
+  import { diffLines, type DiffLines, type GapRow, type HeaderRow, type SplitCell, type SplitRow, type UnifiedRow } from "../lines";
   import type { SyntaxToken } from "../highlight";
   import type { Shown, ViewMode } from "../state.svelte";
   import type { DiffLine, DiffMode } from "../ipc";
@@ -162,7 +161,10 @@
   function revealIn(row: GapRow, edge: "down" | "up") {
     return row[edge] ? () => expand((lines) => lines.reveal(row.gap, edge)) : null;
   }
-
+  function gapBefore(rows: (UnifiedRow | SplitRow)[], i: number) {
+    const row = rows[i - 1];
+    return row?.kind === "gap" ? row : undefined;
+  }
 
   let commentedKeys = $derived(shown ? commentQueue.lineKeys(repoId, selectedFile ?? "", shown.lines) : new Set<string>());
 
@@ -281,6 +283,20 @@
   {/if}
 {/snippet}
 
+<!-- One bar between two blocks: a gap is drawn on the header below it, and has a bar of its
+     own only at the end of the file, where no header follows. -->
+{#snippet hunkBar(header: HeaderRow | undefined, gap: GapRow | undefined)}
+  <DiffHunk
+    label={header?.label}
+    hunkStart={header?.hunkStart}
+    collapsed={header && collapsedHunks.has(header.block)}
+    onToggle={() => header && toggleHunk(header.block)}
+    hidden={gap?.hidden}
+    onDown={gap && revealIn(gap, "down")}
+    onUp={gap && revealIn(gap, "up")}
+  />
+{/snippet}
+
 {#if loading}
   <main class="diff-panel diff-panel-empty">
     <EmptyState size="md" icon="loader" title="Loading…" />
@@ -377,11 +393,11 @@
           <EmptyState size="md" icon="file-check" title="This file has no changes" hint="Pick a file on the left that shows changed lines to see a diff." />
         </div>
       {:else if view === "unified"}
-        {#each rows as row (rowKey(row))}
+        {#each rows as row, i (rowKey(row))}
           {#if row.kind === "header"}
-            <DiffHunk label={row.label} hunkStart={row.hunkStart} collapsed={collapsedHunks.has(row.block)} onToggle={() => toggleHunk(row.block)} />
+            {@render hunkBar(row, gapBefore(rows, i))}
           {:else if row.kind === "gap"}
-            <HiddenLines hidden={row.hidden} onDown={revealIn(row, "down")} onUp={revealIn(row, "up")} />
+            {#if i === rows.length - 1}{@render hunkBar(undefined, row)}{/if}
           {:else}
             <LineCell
               kind={row.line.kind}
@@ -403,15 +419,15 @@
         {/each}
       {:else}
         <div class="split-grid" bind:this={splitGrid} onwheel={onSplitWheel}>
-        {#each splitRows as row (rowKey(row))}
+        {#each splitRows as row, i (rowKey(row))}
           {#if row.kind === "header"}
             <div class="split-span">
-              <DiffHunk label={row.label} hunkStart={row.hunkStart} collapsed={collapsedHunks.has(row.block)} onToggle={() => toggleHunk(row.block)} />
+              {@render hunkBar(row, gapBefore(splitRows, i))}
             </div>
           {:else if row.kind === "gap"}
-            <div class="split-span">
-              <HiddenLines hidden={row.hidden} onDown={revealIn(row, "down")} onUp={revealIn(row, "up")} />
-            </div>
+            {#if i === splitRows.length - 1}
+              <div class="split-span">{@render hunkBar(undefined, row)}</div>
+            {/if}
           {:else}
             <!-- The old side takes no part in picking lines: a drag started there would
                  anchor to a line the worktree no longer has (docs/adr/0010). It still
@@ -436,8 +452,17 @@
 {/if}
 
 <style>
+  /* The columns left of the code, shared by the lines (LineCell) and the bars between
+     them (DiffHunk). */
   .diff-body {
+    --diff-no-width: 40px;
+    --diff-mark-width: 18px;
+    --diff-sign-width: 24px;
+    --diff-gutter-width: calc(2 * var(--diff-no-width) + var(--diff-mark-width));
     animation: z-fade-in var(--dur-base) ease-out;
+  }
+  .diff-body.split {
+    --diff-gutter-width: calc(var(--diff-no-width) + var(--diff-mark-width));
   }
 
   /* Room for the last lines to scroll clear of QueueFab, which is fixed to the window's

@@ -21,7 +21,17 @@
 
 <style>
   .changed {
-    border-radius: 2px;
+    border-radius: 3px;
+  }
+  /* Syntax colours cut a change into several spans; only its two ends are rounded, so it
+     reads as one mark. */
+  .changed + .changed {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  .changed:has(+ .changed) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
   }
 
   .changed.add {
