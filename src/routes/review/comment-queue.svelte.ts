@@ -57,7 +57,6 @@ class CommentQueue {
 
   add(item: NewComment) {
     this.#items.push({ id: crypto.randomUUID(), createdAt: Date.now(), orphaned: false, ...item });
-    this.open = true;
   }
 
   // What it removed is returned for putBack(), which is the toast's undo

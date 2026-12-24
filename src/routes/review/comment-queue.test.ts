@@ -51,6 +51,14 @@ describe('itemsFor', () => {
   });
 });
 
+describe('add', () => {
+  it('collects a comment without opening the drawer', () => {
+    queue.add(comment('a', 'Cargo.toml', 'from a', anchor(12)));
+
+    expect(queue.open).toBe(false);
+  });
+});
+
 describe('find', () => {
   it('does not match a same-file, same-range comment from another Repo', () => {
     queue.add(comment('a', 'Cargo.toml', 'from a', anchor(12)));
