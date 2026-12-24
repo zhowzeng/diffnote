@@ -4,7 +4,7 @@
 
 ## Consequences
 
-Diffnote no longer offers the PR-shaped diff of committed work alone. Nothing in the worktree backs that comparison, so no [[Comment]] written against it could anchor (ADR 0010) — it would be a browse-only mode.
+Diffnote no longer offers the PR-shaped diff of committed work alone. Nothing in the worktree backs that comparison, so no [[Comment]] written against it could anchor (ADR 0010) — it would be a browse-only mode. ADR 0022 has since revisited this: with ADR 0013's check at hand-off, committed work can be reviewed and commented on in `Commits` mode.
 
 ## Considered Options
 
