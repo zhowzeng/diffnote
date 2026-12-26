@@ -2,11 +2,14 @@
   import Icon from '$lib/components/Icon.svelte';
   import IconButton from '$lib/components/IconButton.svelte';
   import { toast } from '$lib/toast/state.svelte';
+  import { viewedShortcut } from '../shortcuts';
 
   /**
    * @typedef {Object} Props
    * @property {string} path
    * @property {string|null} [renamedFrom]
+   * @property {boolean} [viewed]
+   * @property {(() => void)|null} [onToggleViewed] Null for a file with no changes, which can't be marked.
    * @property {boolean} [allCollapsed]
    * @property {(() => void)|null} [onToggleHunks] File View has no hunks, so it passes null and the toggle stays off screen.
    * @property {boolean} [wholeFile]
@@ -14,7 +17,7 @@
    */
 
   /** @type {Props} */
-  let { path, renamedFrom = null, allCollapsed = false, onToggleHunks = null, wholeFile = false, onToggleWholeFile = null } = $props();
+  let { path, renamedFrom = null, viewed = false, onToggleViewed = null, allCollapsed = false, onToggleHunks = null, wholeFile = false, onToggleWholeFile = null } = $props();
 
   // The path is what a comment for the CLI agent is anchored to, so it's copied
   // repo-relative, exactly as it reads in the comment.
@@ -43,6 +46,15 @@
   {/if}
   <span class="path"><span class="dir">{dir}</span><span class="base">{base}</span></span>
   <div class="actions">
+    {#if onToggleViewed}
+      <IconButton
+        icon="check"
+        title={`${viewed ? 'Unmark as viewed' : 'Mark as viewed'} (${viewedShortcut.label})`}
+        size={26}
+        active={viewed}
+        onclick={onToggleViewed}
+      />
+    {/if}
     <IconButton icon="copy" title="Copy path" size={26} onclick={copyPath} />
     {#if onToggleHunks}
       <IconButton

@@ -55,6 +55,10 @@ _Avoid_: Preview, reading mode, rendered diff
 The column beside the diff where the reviewer picks the **Diff Mode** and the file to look at. It lists the changed files by default, or every file of the **Repo** when asked.
 _Avoid_: File tree, file list, file panel, explorer
 
+**Viewed**:
+The reviewer's mark on a changed file they have finished reading, so the next round shows what is left. It belongs to the content of the file's diff: once either side changes, the file is no longer Viewed, and a **Diff Mode** that shows the same diff shows the same mark.
+_Avoid_: Reviewed, read, done, seen
+
 **Command Palette**:
 The `Ctrl/⌘ + K` box that jumps straight to a file of the Repo by typing part of its path. With nothing typed it lists the changed files, the same ones the **Sidebar** shows by default; typing searches every file, changed ones ranked first. A changed file opens in its diff view, an unchanged one in **File View**.
 _Avoid_: Quick open, file finder, spotlight

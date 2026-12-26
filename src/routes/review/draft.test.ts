@@ -57,7 +57,7 @@ const tree: TreeNode[] = ['a.ts', 'b.ts'].map((path) => ({
   type: 'file',
   name: path,
   path,
-  changes: { add: 1, del: 0 },
+  changes: { add: 1, del: 0, fingerprint: path },
   renamedFrom: null,
 }));
 
@@ -112,9 +112,18 @@ describe('closing when the lines on screen change', () => {
     expect(draft.includes(0)).toBe(false);
   });
 
-  it('closes when a Fetch reloads the tree', async () => {
+  it('stays open, draft and all, when a Fetch re-reads the same lines', async () => {
     await openDraft();
     commands.fetchRemote.mockResolvedValue({ success: true, message: 'ok' });
+    await reviewState.fetchRemoteBranch();
+    expect(draft.open?.kind).toBe('draft');
+    expect(draft.text).toBe('half-written');
+  });
+
+  it('closes when a Fetch brings back different lines', async () => {
+    await openDraft();
+    commands.fetchRemote.mockResolvedValue({ success: true, message: 'ok' });
+    commands.getFileDiff.mockResolvedValue(diff('edited by an agent'));
     await reviewState.fetchRemoteBranch();
     expect(draft.open).toBeNull();
   });

@@ -1,10 +1,11 @@
+import { SvelteSet } from 'svelte/reactivity';
 import { settings } from '$lib/settings/state.svelte';
 import { toast } from '$lib/toast/state.svelte';
 import { commentQueue } from './comment-queue.svelte';
 import { open } from '@tauri-apps/plugin-dialog';
 import { commands } from './ipc';
 import { commitsIn } from './commits';
-import { fileAfterReload, findFileNode } from './tree';
+import { fileAfterReload, files, findFileNode, nextUnviewedFile, type FileNode } from './tree';
 import { highlightLines, type SyntaxToken } from './highlight';
 import { isMarkdown } from './markdown';
 import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
@@ -35,6 +36,10 @@ const RECENT_FILES = 5;
 
 // How many more commits each press of the commit picker's button lists.
 const COMMIT_PAGE = 50;
+
+// Which Repo to open on launch. Only its id: the list itself is Rust's (docs/adr/0008), so
+// this can name a Repo that has since been removed.
+const LAST_REPO_KEY = 'diffnote.lastRepo';
 
 class ReviewState {
   repos = $state<Repo[]>([]);
@@ -108,6 +113,18 @@ class ReviewState {
   // changed leaves it where it is.
   shownVersion = $state(0);
 
+  // Every Viewed mark made since the app opened, by viewedKey(). Keyed by the diff's content
+  // and not by Diff Mode or Base Branch: a mark stops applying by itself once either side of
+  // the file changes, and holds in any mode showing that same diff. In memory only, like the
+  // Comment Queue (docs/adr/0006).
+  #viewedKeys = new SvelteSet<string>();
+
+  // The changed files in the tree that are Viewed, by path.
+  viewed = $derived.by<ReadonlySet<string>>(() => {
+    const marked = files(this.tree).filter((f) => f.changes && this.#viewedKeys.has(viewedKey(this.repoId, f)));
+    return new Set(marked.map((f) => f.path));
+  });
+
   repo = $derived(this.repos.find((r) => r.id === this.repoId) ?? null);
 
   selectedRenamedFrom = $derived.by(() => {
@@ -144,7 +161,9 @@ class ReviewState {
     this.loadingRepos = true;
     try {
       this.repos = await commands.listRepos();
-      if (this.repos.length) await this.selectRepo(this.repos[0].id);
+      const last = localStorage.getItem(LAST_REPO_KEY);
+      const repo = this.repos.find((r) => r.id === last) ?? this.repos[0];
+      if (repo) await this.selectRepo(repo.id);
     } catch (e) {
       toast(`Failed to load repos: ${e}`, { variant: 'danger' });
     } finally {
@@ -200,6 +219,7 @@ class ReviewState {
 
   async selectRepo(id: string) {
     this.repoId = id;
+    localStorage.setItem(LAST_REPO_KEY, id);
     this.branch = null;
     this.branches = [];
     this.detachedHead = null;
@@ -319,10 +339,10 @@ class ReviewState {
     }
     const seq = ++this.#treeSeq;
     this.#diffSeq++;
-    // Refresh keeps showing the file it is reloading, so its selection can only be
-    // dropped once the new tree says whether that file is still there. Switching Repo,
-    // Diff Mode, Base Branch or Commit Range shows something else entirely, so theirs
-    // goes now.
+    // Refresh and Fetch keep showing the file they are reloading, so its selection can
+    // only be dropped once the new tree says whether that file is still there. Switching
+    // Repo, Diff Mode, Base Branch or Commit Range shows something else entirely, so
+    // theirs goes now.
     const previous = keepSelection ? this.selectedFile : null;
     if (!keepSelection) this.#clearSelection();
     this.loadingTree = true;
@@ -339,7 +359,7 @@ class ReviewState {
       else this.#clearSelection();
     } catch (e) {
       if (seq !== this.#treeSeq) return;
-      // A failed Refresh keeps the file being read and its Draft. Otherwise whatever tree
+      // A failed Refresh or Fetch keeps the file being read and its Draft. Otherwise whatever tree
       // was showing belongs to another Diff Mode or Base Branch, and the selection is
       // already gone.
       if (!keepSelection || this.tree.length === 0) {
@@ -384,6 +404,25 @@ class ReviewState {
       this.#show(view, null);
       toast(view === 'diff' ? `Failed to load diff: ${e}` : `Failed to load file: ${e}`, { variant: 'danger' });
     }
+  }
+
+  // Marks a file as Viewed or takes the mark off, leaving the open file open. Only a changed
+  // file can be marked: the others aren't under review.
+  toggleViewed(path: string) {
+    const node = findFileNode(this.tree, path);
+    if (!node?.changes) return;
+    const key = viewedKey(this.repoId, node);
+    if (!this.#viewedKeys.delete(key)) this.#viewedKeys.add(key);
+  }
+
+  // The same for the open file, moving on to the next one not Viewed once it is marked.
+  async toggleOpenViewed() {
+    const path = this.selectedFile;
+    if (!path) return;
+    this.toggleViewed(path);
+    if (!this.viewed.has(path)) return;
+    const next = nextUnviewedFile(this.tree, path, this.viewed);
+    if (next) await this.selectFile(next);
   }
 
   // Puts `entry`'s lines on screen, or none while it loads or after it failed to.
@@ -451,7 +490,7 @@ class ReviewState {
       this.lastFetched = new Date().toLocaleString(undefined, { hour12: false });
       toast(result.message, { variant: 'success' });
       await this.#reloadBranches();
-      await this.reloadTree();
+      await this.reloadTree({ keepSelection: true });
     } catch (e) {
       toast(`Fetch failed: ${e}`, { variant: 'danger' });
     } finally {
@@ -487,6 +526,10 @@ export const reviewState = new ReviewState();
 async function pickRepoFolder() {
   const picked = await open({ directory: true, multiple: false, title: 'Add repo' });
   return typeof picked === 'string' ? picked : null;
+}
+
+function viewedKey(repoId: string | null, file: FileNode) {
+  return JSON.stringify([repoId, file.path, file.changes?.fingerprint]);
 }
 
 async function readFile(spec: DiffSpec, path: string, view: 'diff' | 'file'): Promise<RecentFile> {

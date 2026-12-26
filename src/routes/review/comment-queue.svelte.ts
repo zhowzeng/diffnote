@@ -55,6 +55,11 @@ class CommentQueue {
     return this.#items.filter((i) => i.repoId === repoId);
   }
 
+  // Across every Repo: closing the app drops them all (docs/adr/0006).
+  get total() {
+    return this.#items.length;
+  }
+
   add(item: NewComment) {
     this.#items.push({ id: crypto.randomUUID(), createdAt: Date.now(), orphaned: false, ...item });
   }

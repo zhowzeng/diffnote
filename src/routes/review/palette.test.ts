@@ -6,7 +6,7 @@ const file = (path: string, add = 1, del = 0): TreeNode => ({
   type: 'file',
   name: path.slice(path.lastIndexOf('/') + 1),
   path,
-  changes: { add, del },
+  changes: { add, del, fingerprint: path },
   renamedFrom: null,
 });
 const unchanged = (path: string): TreeNode => ({ ...file(path), changes: null }) as TreeNode;

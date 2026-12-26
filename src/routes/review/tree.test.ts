@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { adjacentChangedFile, ancestorDirs, fileAfterReload, pruneToChanged } from './tree';
+import { adjacentChangedFile, ancestorDirs, fileAfterReload, nextUnviewedFile, pruneToChanged } from './tree';
 import type { TreeNode } from './ipc';
 
 const file = (name: string, changes: { add: number; del: number } | null = null): TreeNode => ({
   type: 'file',
   name,
   path: name,
-  changes,
+  changes: changes && { ...changes, fingerprint: name },
   renamedFrom: null,
 });
 const dir = (name: string, children: TreeNode[]): TreeNode => ({
@@ -92,6 +92,24 @@ describe('adjacentChangedFile', () => {
   });
 });
 
+describe('nextUnviewedFile', () => {
+  const tree = [
+    dir('src', [file('a.ts', { add: 1, del: 0 }), file('b.ts'), file('c.ts', { add: 2, del: 0 })]),
+    file('d.ts', { add: 1, del: 1 }),
+  ];
+
+  it('skips files already viewed and files with no changes', () => {
+    expect(nextUnviewedFile(tree, 'a.ts', new Set(['a.ts', 'c.ts']))).toBe('d.ts');
+  });
+
+  it('goes back to one left above, so a file changed again is not missed', () => {
+    expect(nextUnviewedFile(tree, 'd.ts', new Set(['a.ts', 'd.ts']))).toBe('c.ts');
+  });
+
+  it('has nowhere to go once every changed file is viewed', () => {
+    expect(nextUnviewedFile(tree, 'd.ts', new Set(['a.ts', 'c.ts', 'd.ts']))).toBeNull();
+  });
+});
 
 describe('ancestorDirs', () => {
   it('lists every folder above a nested file, outermost first', () => {

@@ -97,6 +97,11 @@ export type BranchList = {
 export type Changes = {
 	add: number,
 	del: number,
+	/**
+	 *  Differs whenever either side's content does, so a file edited without its counts
+	 *  moving still reads as changed. Only comparable within one run of the app.
+	 */
+	fingerprint: string,
 };
 
 export type Commit = {

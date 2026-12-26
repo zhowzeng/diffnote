@@ -65,11 +65,11 @@ const branchList = (name: string, detachedHead: string | null = null): BranchLis
   detachedHead,
 });
 
-const fileNode = (path: string, changed = true): TreeNode => ({
+const fileNode = (path: string, changed = true, fingerprint = path): TreeNode => ({
   type: 'file',
   name: path,
   path,
-  changes: changed ? { add: 1, del: 0 } : null,
+  changes: changed ? { add: 1, del: 0, fingerprint } : null,
   renamedFrom: null,
 });
 
@@ -110,6 +110,42 @@ async function openRepo(id: string, tree: TreeNode[] = []) {
   await reviewState.selectRepo(id);
   vi.clearAllMocks();
 }
+
+describe('launch', () => {
+  const repo = (id: string) => ({ id, name: id, path: id, defaultBranch: 'main' });
+
+  /** Quits the app and opens it again, with `ids` as the Repo list. */
+  async function relaunch(ids: string[]) {
+    vi.resetModules();
+    commands = (await import('./ipc')).commands as unknown as Commands;
+    ({ reviewState } = await import('./state.svelte'));
+    commands.listRepos.mockResolvedValue(ids.map(repo));
+    commands.listBranches.mockResolvedValue(branchList('main'));
+    commands.getFileTree.mockResolvedValue([]);
+    await reviewState.loadRepos();
+  }
+
+  beforeEach(() => localStorage.clear());
+
+  it('opens the first Repo when none was used before', async () => {
+    await relaunch(['/a', '/b']);
+    expect(reviewState.repoId).toBe('/a');
+  });
+
+  it('goes back to the Repo used last', async () => {
+    await relaunch(['/a', '/b']);
+    await reviewState.selectRepo('/b');
+    await relaunch(['/a', '/b']);
+    expect(reviewState.repoId).toBe('/b');
+  });
+
+  it('opens the first Repo when the one used last is no longer listed', async () => {
+    await relaunch(['/a', '/b']);
+    await reviewState.selectRepo('/b');
+    await relaunch(['/a', '/c']);
+    expect(reviewState.repoId).toBe('/a');
+  });
+});
 
 describe('branch load', () => {
   it('drops the branches of a Repo the reviewer has already left', async () => {
@@ -602,6 +638,31 @@ describe('refresh', () => {
   });
 });
 
+describe('fetch', () => {
+  beforeEach(async () => {
+    await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
+    await reviewState.selectFile('two.ts');
+    commands.fetchRemote.mockResolvedValue({ success: true, message: 'ok' });
+    commands.listBranches.mockResolvedValue(branchList('main'));
+  });
+
+  it('stays on the file the reviewer was reading', async () => {
+    commands.getFileTree.mockResolvedValueOnce([fileNode('one.ts'), fileNode('two.ts')]);
+
+    await reviewState.fetchRemoteBranch();
+
+    expect(reviewState.selectedFile).toBe('two.ts');
+  });
+
+  it('opens the first changed file once that one has left the tree', async () => {
+    commands.getFileTree.mockResolvedValueOnce([fileNode('one.ts')]);
+
+    await reviewState.fetchRemoteBranch();
+
+    expect(reviewState.selectedFile).toBe('one.ts');
+  });
+});
+
 describe('revealed lines', () => {
   // Line 3 of a five-line file, with lines 1-2 above it and 4-5 below left out.
   const fiveLines: FileDiff = {
@@ -848,5 +909,76 @@ describe('Rendered View', () => {
 
     expect(reviewState.renderSource).toBe('# After');
     expect(reviewState.rendered).toBe(true);
+  });
+});
+
+describe('Viewed files', () => {
+  const tree = [fileNode('a.ts'), fileNode('b.ts'), fileNode('c.ts')];
+
+  it('marks the open file and moves on to the next one not viewed', async () => {
+    await openRepo('a', tree);
+    await reviewState.toggleOpenViewed();
+    expect([...reviewState.viewed]).toEqual(['a.ts']);
+    expect(reviewState.selectedFile).toBe('b.ts');
+  });
+
+  it('takes the mark off again and stays on the file', async () => {
+    await openRepo('a', tree);
+    await reviewState.toggleOpenViewed();
+    await reviewState.selectFile('a.ts');
+    await reviewState.toggleOpenViewed();
+    expect(reviewState.viewed.size).toBe(0);
+    expect(reviewState.selectedFile).toBe('a.ts');
+  });
+
+  it('marks a file picked in the sidebar without opening it', async () => {
+    await openRepo('a', tree);
+    reviewState.toggleViewed('c.ts');
+    expect([...reviewState.viewed]).toEqual(['c.ts']);
+    expect(reviewState.selectedFile).toBe('a.ts');
+    reviewState.toggleViewed('c.ts');
+    expect(reviewState.viewed.size).toBe(0);
+  });
+
+  it('has no mark for a file with no changes', async () => {
+    await openRepo('a', [fileNode('a.ts', false), fileNode('b.ts')]);
+    await reviewState.selectFile('a.ts');
+    await reviewState.toggleOpenViewed();
+    expect(reviewState.viewed.size).toBe(0);
+    expect(reviewState.selectedFile).toBe('a.ts');
+  });
+
+  it('keeps the marks of files a Refresh finds unchanged and drops the rest', async () => {
+    await openRepo('a', tree);
+    await reviewState.toggleOpenViewed();
+    await reviewState.toggleOpenViewed();
+    expect([...reviewState.viewed]).toEqual(['a.ts', 'b.ts']);
+
+    // Same line counts, other content, in a file that isn't the open one.
+    commands.listBranches.mockResolvedValueOnce(branchList('main'));
+    commands.getFileTree.mockResolvedValueOnce([fileNode('a.ts', true, 'edited'), tree[1], tree[2]]);
+    await reviewState.refresh();
+    expect([...reviewState.viewed]).toEqual(['b.ts']);
+  });
+
+  it('shares no marks between Repos, and brings them back on return', async () => {
+    await openRepo('a', tree);
+    await reviewState.toggleOpenViewed();
+    await openRepo('b', tree);
+    expect(reviewState.viewed.size).toBe(0);
+    await openRepo('a', tree);
+    expect([...reviewState.viewed]).toEqual(['a.ts']);
+  });
+
+  it('counts a file as viewed in another Diff Mode only when its diff is the same there', async () => {
+    await openRepo('a', tree);
+    await reviewState.toggleOpenViewed();
+    await reviewState.toggleOpenViewed();
+    commands.getFileTree.mockResolvedValueOnce([tree[0], fileNode('b.ts', true, 'other diff')]);
+    await reviewState.setDiffMode('branch');
+    expect([...reviewState.viewed]).toEqual(['a.ts']);
+    commands.getFileTree.mockResolvedValueOnce(tree);
+    await reviewState.setDiffMode('unstaged');
+    expect([...reviewState.viewed]).toEqual(['a.ts', 'b.ts']);
   });
 });

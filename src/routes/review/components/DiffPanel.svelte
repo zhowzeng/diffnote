@@ -34,6 +34,8 @@
     repoId: string | null;
     selectedFile: string | null;
     selectedRenamedFrom: string | null;
+    /** Whether the reviewer has marked the selected file as Viewed. */
+    selectedViewed: boolean;
     /** The selected file's diff or File View content (reviewState.shown). */
     shown: Shown | null;
     view: ViewMode;
@@ -55,6 +57,7 @@
      *  compare, so the "no changes" state says so. */
     branchIsBase: boolean;
     onAddRepo: () => void;
+    onToggleViewed: () => void;
     /** Reveals or hides the diff's unchanged lines (reviewState.expand). */
     onExpand: (how: (lines: DiffLines) => DiffLines) => void;
   }
@@ -62,6 +65,7 @@
     repoId,
     selectedFile,
     selectedRenamedFrom,
+    selectedViewed,
     shown,
     view,
     onViewChange,
@@ -77,6 +81,7 @@
     treeError,
     branchIsBase,
     onAddRepo,
+    onToggleViewed,
     onExpand,
   }: Props = $props();
 
@@ -353,6 +358,8 @@
         <FileHeader
           path={selectedFile}
           renamedFrom={selectedRenamedFrom}
+          viewed={selectedViewed}
+          onToggleViewed={isFileView ? null : onToggleViewed}
           {allCollapsed}
           onToggleHunks={isCodeDiff ? toggleAllHunks : null}
           wholeFile={diff.wholeFile}
