@@ -377,15 +377,22 @@ class ReviewState {
     }
   }
 
-  // Marks the open file as Viewed and moves on to the next one that isn't, or takes the mark
-  // off and stays. Only a changed file can be marked: the others aren't under review.
-  async toggleViewed() {
-    const node = this.selectedFile && findFileNode(this.tree, this.selectedFile);
-    if (!node || !node.changes) return;
+  // Marks a file as Viewed or takes the mark off, leaving the open file open. Only a changed
+  // file can be marked: the others aren't under review.
+  toggleViewed(path: string) {
+    const node = findFileNode(this.tree, path);
+    if (!node?.changes) return;
     const key = viewedKey(this.repoId, node);
-    if (this.#viewedKeys.delete(key)) return;
-    this.#viewedKeys.add(key);
-    const next = nextUnviewedFile(this.tree, node.path, this.viewed);
+    if (!this.#viewedKeys.delete(key)) this.#viewedKeys.add(key);
+  }
+
+  // The same for the open file, moving on to the next one not Viewed once it is marked.
+  async toggleOpenViewed() {
+    const path = this.selectedFile;
+    if (!path) return;
+    this.toggleViewed(path);
+    if (!this.viewed.has(path)) return;
+    const next = nextUnviewedFile(this.tree, path, this.viewed);
     if (next) await this.selectFile(next);
   }
 

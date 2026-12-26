@@ -60,7 +60,7 @@
       }
       if (viewedShortcut.matches(e)) {
         // Marking moves on to the next file, so a held key would mark every file unseen.
-        if (!e.repeat && !settingsOpen && !removeTarget && !paletteOpen) reviewState.toggleViewed();
+        if (!e.repeat && !settingsOpen && !removeTarget && !paletteOpen) reviewState.toggleOpenViewed();
         return;
       }
       // Nothing to copy means nothing to swallow the keystroke for.
@@ -173,6 +173,7 @@
       side={settings.sidebarSide}
       onSetDiffMode={setDiffMode}
       onSelectFile={selectFile}
+      onToggleViewed={(path) => reviewState.toggleViewed(path)}
     />
 
     <DiffPanel
@@ -192,7 +193,7 @@
       treeError={reviewState.treeError}
       {branchIsBase}
       onAddRepo={addRepo}
-      onToggleViewed={() => reviewState.toggleViewed()}
+      onToggleViewed={() => reviewState.toggleOpenViewed()}
       onExpand={(how) => reviewState.expand(how)}
     />
 

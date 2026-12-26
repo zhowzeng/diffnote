@@ -10,11 +10,12 @@
    * @property {ReadonlySet<string>} viewed
    * @property {string} [selected]
    * @property {(path: string) => void} onSelect
+   * @property {(path: string) => void} onToggleViewed
    * @property {string[]} [defaultExpanded]
    */
 
   /** @type {Props} */
-  let { tree, viewed, selected, onSelect, defaultExpanded } = $props();
+  let { tree, viewed, selected, onSelect, onToggleViewed, defaultExpanded } = $props();
 
   // The reviewer's open folders, kept against the file selected when they last changed
   // them: selecting another file (click, j / k, Jump to file) opens its folders on top,
@@ -55,6 +56,6 @@
 
 <div style="font-family:var(--font-sans)">
   {#each tree as node (node.path)}
-    <FileTreeRow {node} depth={0} {expanded} {onToggle} {viewed} {selected} {onSelect} />
+    <FileTreeRow {node} depth={0} {expanded} {onToggle} {viewed} {selected} {onSelect} {onToggleViewed} />
   {/each}
 </div>

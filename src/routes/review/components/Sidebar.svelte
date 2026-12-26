@@ -51,6 +51,7 @@
     side: SidebarSide;
     onSetDiffMode: (mode: string) => void;
     onSelectFile: (path: string) => void;
+    onToggleViewed: (path: string) => void;
   }
   let {
     tree,
@@ -67,6 +68,7 @@
     side,
     onSetDiffMode,
     onSelectFile,
+    onToggleViewed,
   }: Props = $props();
 
   // Only changes what this sidebar lists, so it lives here rather than in the page.
@@ -177,7 +179,7 @@
            change, All files starts folded so the whole project stays scannable. -->
       {#key tree}
         {#key showAllFiles}
-          <FileTree bind:this={fileTree} tree={shownTree} {viewed} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={showAllFiles ? [] : allDirPaths(changedTree)} />
+          <FileTree bind:this={fileTree} tree={shownTree} {viewed} selected={selectedFile ?? undefined} onSelect={onSelectFile} {onToggleViewed} defaultExpanded={showAllFiles ? [] : allDirPaths(changedTree)} />
         {/key}
       {/key}
     {/if}

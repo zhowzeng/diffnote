@@ -11,11 +11,12 @@
     return 'file';
   }
 
-  let { node, depth, expanded, onToggle, viewed, selected, onSelect } = $props();
+  let { node, depth, expanded, onToggle, viewed, selected, onSelect, onToggleViewed } = $props();
 
   let isDir = $derived(node.type === 'dir');
   let isOpen = $derived(expanded.has(node.path));
   let isSelected = $derived(selected === node.path);
+  let isViewed = $derived(viewed.has(node.path));
 
   // j / k can select a file scrolled out of the sidebar; follow it there. `nearest`
   // leaves the list alone when the row is already on screen, as it is after a click.
@@ -37,6 +38,8 @@
     {@attach followSelection}
     onclick={() => (isDir ? onToggle(node.path) : onSelect(node.path))}
     onkeydown={(e) => {
+      // Enter on the Viewed check inside the row is the check's, not the row's.
+      if (e.target !== e.currentTarget) return;
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         isDir ? onToggle(node.path) : onSelect(node.path);
@@ -68,9 +71,18 @@
     {/if}
     {#if node.changes}
       <span class="stat">
-        {#if viewed.has(node.path)}
-          <span title="Viewed" class="viewed"><Icon name="check" size={12} color="var(--accent-emphasis)" /></span>
-        {/if}
+        <button
+          class="viewed"
+          class:on={isViewed}
+          title={isViewed ? 'Unmark as viewed' : 'Mark as viewed'}
+          aria-label={`${isViewed ? 'Unmark' : 'Mark'} ${node.name} as viewed`}
+          onclick={(e) => {
+            e.stopPropagation();
+            onToggleViewed(node.path);
+          }}
+        >
+          <Icon name="check" size={12} />
+        </button>
         <span class="add">+{node.changes.add}</span>
         <span class="del">−{node.changes.del}</span>
       </span>
@@ -78,7 +90,7 @@
   </div>
   {#if isDir && isOpen && node.children}
     {#each node.children as child (child.path)}
-      <FileTreeRow node={child} depth={depth + 1} {expanded} {onToggle} {viewed} {selected} {onSelect} />
+      <FileTreeRow node={child} depth={depth + 1} {expanded} {onToggle} {viewed} {selected} {onSelect} {onToggleViewed} />
     {/each}
   {/if}
 </div>
@@ -149,11 +161,37 @@
     display: flex;
     flex-shrink: 0;
   }
+  /* Faint until it is on, and there only for the row being pointed at or focused, so a
+     fresh list isn't a column of empty checks. */
   .viewed {
     display: flex;
     align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    opacity: 0;
+  }
+  .row:hover .viewed,
+  .row:focus-visible .viewed,
+  .viewed:focus-visible,
+  .viewed.on {
+    opacity: 1;
+  }
+  .viewed.on {
+    color: var(--accent-emphasis);
+  }
+  .viewed:hover {
+    background: var(--border-default);
+    color: var(--text-primary);
   }
   .stat {
+    align-items: center;
     margin-left: auto;
     padding-right: 8px;
     display: flex;

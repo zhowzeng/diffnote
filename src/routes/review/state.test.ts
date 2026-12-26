@@ -768,32 +768,41 @@ describe('Viewed files', () => {
 
   it('marks the open file and moves on to the next one not viewed', async () => {
     await openRepo('a', tree);
-    await reviewState.toggleViewed();
+    await reviewState.toggleOpenViewed();
     expect([...reviewState.viewed]).toEqual(['a.ts']);
     expect(reviewState.selectedFile).toBe('b.ts');
   });
 
   it('takes the mark off again and stays on the file', async () => {
     await openRepo('a', tree);
-    await reviewState.toggleViewed();
+    await reviewState.toggleOpenViewed();
     await reviewState.selectFile('a.ts');
-    await reviewState.toggleViewed();
+    await reviewState.toggleOpenViewed();
     expect(reviewState.viewed.size).toBe(0);
     expect(reviewState.selectedFile).toBe('a.ts');
+  });
+
+  it('marks a file picked in the sidebar without opening it', async () => {
+    await openRepo('a', tree);
+    reviewState.toggleViewed('c.ts');
+    expect([...reviewState.viewed]).toEqual(['c.ts']);
+    expect(reviewState.selectedFile).toBe('a.ts');
+    reviewState.toggleViewed('c.ts');
+    expect(reviewState.viewed.size).toBe(0);
   });
 
   it('has no mark for a file with no changes', async () => {
     await openRepo('a', [fileNode('a.ts', false), fileNode('b.ts')]);
     await reviewState.selectFile('a.ts');
-    await reviewState.toggleViewed();
+    await reviewState.toggleOpenViewed();
     expect(reviewState.viewed.size).toBe(0);
     expect(reviewState.selectedFile).toBe('a.ts');
   });
 
   it('keeps the marks of files a Refresh finds unchanged and drops the rest', async () => {
     await openRepo('a', tree);
-    await reviewState.toggleViewed();
-    await reviewState.toggleViewed();
+    await reviewState.toggleOpenViewed();
+    await reviewState.toggleOpenViewed();
     expect([...reviewState.viewed]).toEqual(['a.ts', 'b.ts']);
 
     // Same line counts, other content, in a file that isn't the open one.
@@ -805,7 +814,7 @@ describe('Viewed files', () => {
 
   it('shares no marks between Repos, and brings them back on return', async () => {
     await openRepo('a', tree);
-    await reviewState.toggleViewed();
+    await reviewState.toggleOpenViewed();
     await openRepo('b', tree);
     expect(reviewState.viewed.size).toBe(0);
     await openRepo('a', tree);
@@ -814,8 +823,8 @@ describe('Viewed files', () => {
 
   it('counts a file as viewed in another Diff Mode only when its diff is the same there', async () => {
     await openRepo('a', tree);
-    await reviewState.toggleViewed();
-    await reviewState.toggleViewed();
+    await reviewState.toggleOpenViewed();
+    await reviewState.toggleOpenViewed();
     commands.getFileTree.mockResolvedValueOnce([tree[0], fileNode('b.ts', true, 'other diff')]);
     await reviewState.setDiffMode('branch');
     expect([...reviewState.viewed]).toEqual(['a.ts']);
