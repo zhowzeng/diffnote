@@ -36,6 +36,10 @@ const RECENT_FILES = 5;
 // How many more commits each press of the commit picker's button lists.
 const COMMIT_PAGE = 50;
 
+// Which Repo to open on launch. Only its id: the list itself is Rust's (docs/adr/0008), so
+// this can name a Repo that has since been removed.
+const LAST_REPO_KEY = 'diffnote.lastRepo';
+
 class ReviewState {
   repos = $state<Repo[]>([]);
   repoId = $state<string | null>(null);
@@ -135,7 +139,9 @@ class ReviewState {
     this.loadingRepos = true;
     try {
       this.repos = await commands.listRepos();
-      if (this.repos.length) await this.selectRepo(this.repos[0].id);
+      const last = localStorage.getItem(LAST_REPO_KEY);
+      const repo = this.repos.find((r) => r.id === last) ?? this.repos[0];
+      if (repo) await this.selectRepo(repo.id);
     } catch (e) {
       toast(`Failed to load repos: ${e}`, { variant: 'danger' });
     } finally {
@@ -191,6 +197,7 @@ class ReviewState {
 
   async selectRepo(id: string) {
     this.repoId = id;
+    localStorage.setItem(LAST_REPO_KEY, id);
     this.branch = null;
     this.branches = [];
     this.detachedHead = null;
@@ -310,10 +317,10 @@ class ReviewState {
     }
     const seq = ++this.#treeSeq;
     this.#diffSeq++;
-    // Refresh keeps showing the file it is reloading, so its selection can only be
-    // dropped once the new tree says whether that file is still there. Switching Repo,
-    // Diff Mode, Base Branch or Commit Range shows something else entirely, so theirs
-    // goes now.
+    // Refresh and Fetch keep showing the file they are reloading, so its selection can
+    // only be dropped once the new tree says whether that file is still there. Switching
+    // Repo, Diff Mode, Base Branch or Commit Range shows something else entirely, so
+    // theirs goes now.
     const previous = keepSelection ? this.selectedFile : null;
     if (!keepSelection) this.#clearSelection();
     this.loadingTree = true;
@@ -330,7 +337,7 @@ class ReviewState {
       else this.#clearSelection();
     } catch (e) {
       if (seq !== this.#treeSeq) return;
-      // A failed Refresh keeps the file being read and its Draft. Otherwise whatever tree
+      // A failed Refresh or Fetch keeps the file being read and its Draft. Otherwise whatever tree
       // was showing belongs to another Diff Mode or Base Branch, and the selection is
       // already gone.
       if (!keepSelection || this.tree.length === 0) {
@@ -461,7 +468,7 @@ class ReviewState {
       this.lastFetched = new Date().toLocaleString(undefined, { hour12: false });
       toast(result.message, { variant: 'success' });
       await this.#reloadBranches();
-      await this.reloadTree();
+      await this.reloadTree({ keepSelection: true });
     } catch (e) {
       toast(`Fetch failed: ${e}`, { variant: 'danger' });
     } finally {

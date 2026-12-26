@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
   import DiffPanel from "./components/DiffPanel.svelte";
   import Sidebar from "./components/Sidebar.svelte";
   import Topbar from "./components/Topbar.svelte";
@@ -20,11 +21,22 @@
 
   onMount(() => {
     reviewState.loadRepos();
+    // Closing the window discards every Repo's Comment Queue (docs/adr/0006), so it asks
+    // first when there is something to lose. Left alone, the event closes the window.
+    const unlisten = getCurrentWindow().onCloseRequested((e) => {
+      if (commentQueue.total === 0) return;
+      e.preventDefault();
+      // The palette sits above a Modal and would cover this one.
+      paletteOpen = false;
+      confirmingClose = true;
+    });
+    return () => void unlisten.then((stop) => stop());
   });
 
   let settingsOpen = $state(false);
   let paletteOpen = $state(false);
   let removeTarget = $state<Repo | null>(null);
+  let confirmingClose = $state(false);
   // Lets the FAB take focus back after the drawer closes, but not on first render.
   let queueWasOpen = $state(false);
 
@@ -42,7 +54,7 @@
     function onKey(e: KeyboardEvent) {
       if (paletteShortcut.matches(e)) {
         e.preventDefault();
-        if (reviewState.repoId && !settingsOpen && !removeTarget) paletteOpen = !paletteOpen;
+        if (reviewState.repoId && !settingsOpen && !removeTarget && !confirmingClose) paletteOpen = !paletteOpen;
         return;
       }
       if (refreshShortcut.matches(e)) {
@@ -53,7 +65,7 @@
       const step = nextFileShortcut.matches(e) ? 1 : prevFileShortcut.matches(e) ? -1 : 0;
       // A Modal is in front of the tree, so the file behind it isn't the reviewer's to
       // switch right now.
-      if (step !== 0 && !settingsOpen && !removeTarget && !paletteOpen) {
+      if (step !== 0 && !settingsOpen && !removeTarget && !confirmingClose && !paletteOpen) {
         const path = adjacentChangedFile(reviewState.tree, reviewState.selectedFile, step);
         if (path) selectFile(path);
         return;
@@ -239,6 +251,17 @@
     {#snippet footer()}
       <Button size="sm" onclick={() => (removeTarget = null)}>Cancel</Button>
       <Button variant="danger" size="sm" onclick={() => removeTarget && removeRepo(removeTarget.id)}>Remove</Button>
+    {/snippet}
+  </Modal>
+
+  <Modal open={confirmingClose} onClose={() => (confirmingClose = false)} title="Close Diffnote?" width={400}>
+    <p class="modal-text">Queued comments aren't kept once Diffnote closes.</p>
+    <p class="modal-text modal-warning">
+      This drops {commentQueue.total} queued {commentQueue.total === 1 ? "comment" : "comments"} not yet handed off, counting every repo.
+    </p>
+    {#snippet footer()}
+      <Button size="sm" onclick={() => (confirmingClose = false)}>Cancel</Button>
+      <Button variant="danger" size="sm" onclick={() => getCurrentWindow().destroy()}>Close anyway</Button>
     {/snippet}
   </Modal>
 </div>

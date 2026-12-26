@@ -51,6 +51,15 @@ describe('itemsFor', () => {
   });
 });
 
+describe('total', () => {
+  it("counts every Repo's comments", () => {
+    expect(queue.total).toBe(0);
+    queue.add(comment('a', 'Cargo.toml', 'from a', anchor(12)));
+    queue.add(comment('b', 'Cargo.toml', 'from b', anchor(12)));
+    expect(queue.total).toBe(2);
+  });
+});
+
 describe('add', () => {
   it('collects a comment without opening the drawer', () => {
     queue.add(comment('a', 'Cargo.toml', 'from a', anchor(12)));
