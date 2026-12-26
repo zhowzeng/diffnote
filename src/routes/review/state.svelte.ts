@@ -6,6 +6,7 @@ import { commands } from './ipc';
 import { commitsIn } from './commits';
 import { fileAfterReload, findFileNode } from './tree';
 import { highlightLines, type SyntaxToken } from './highlight';
+import { isMarkdown } from './markdown';
 import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
 import type { Branch, Commit, CommitRange, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './ipc';
 
@@ -20,7 +21,7 @@ type Tokens = SyntaxToken[][] | null;
  *  shownVersion moves; revealing a diff's hidden lines swaps in a DiffLines over the same
  *  idxs. Tokens stay null until highlighting lands. */
 export type Shown =
-  | { view: 'diff'; loading: boolean; binary: boolean; lines: DiffLines; oldTokens: Tokens; newTokens: Tokens }
+  | { view: 'diff'; loading: boolean; binary: boolean; lines: DiffLines; newText: string; oldTokens: Tokens; newTokens: Tokens }
   | { view: 'file'; loading: boolean; binary: boolean; lines: Lines; text: string[]; tokens: Tokens };
 
 // A file the reviewer opened recently, kept so going back to it paints at once and skips
@@ -59,6 +60,20 @@ class ReviewState {
   selectedFile = $state<string | null>(null);
   // Null with no file selected. Raw: replaced whole, and large enough that proxying costs.
   shown = $state.raw<Shown | null>(null);
+
+  // Whether the Rendered View is on, for the diff view and File View each on their own.
+  // Kept from file to file until the app closes (docs/adr/0023).
+  #renderedIn = $state({ diff: false, file: true });
+
+  // The source the Rendered View draws, or null for a file that has none: not Markdown,
+  // or nothing on its new side to draw (empty, binary, deleted in this diff). Until the
+  // file is read it counts as having one, so the header doesn't flicker between files.
+  renderSource = $derived.by<string | null>(() => {
+    const { shown, selectedFile } = this;
+    if (!shown || !selectedFile || !isMarkdown(selectedFile)) return null;
+    const text = shown.view === 'diff' ? shown.newText : shown.text.join('\n');
+    return shown.loading || text.trim() ? text : null;
+  });
 
   loadingRepos = $state(false);
   loadingBranches = $state(false);
@@ -117,6 +132,13 @@ class ReviewState {
     if (this.diffMode !== 'commits') return null;
     return this.commits.find((c) => c.id === this.commitRange?.newest) ?? null;
   });
+
+  get rendered() {
+    return this.renderSource !== null && this.shown !== null && this.#renderedIn[this.shown.view];
+  }
+  set rendered(on: boolean) {
+    if (this.shown) this.#renderedIn[this.shown.view] = on;
+  }
 
   async loadRepos() {
     this.loadingRepos = true;
@@ -482,7 +504,15 @@ function shownOf(view: 'diff' | 'file', entry: RecentFile | null, loading: boole
     const [oldTokens, newTokens] = diff?.tokens ?? [null, null];
     // A changed file with no lines to diff is binary, not unchanged: the panel says so
     // rather than showing the "no changes" empty state.
-    return { view, loading, binary: diff?.diff.binary ?? false, lines: lines ?? diffLines([]), oldTokens, newTokens };
+    return {
+      view,
+      loading,
+      binary: diff?.diff.binary ?? false,
+      lines: lines ?? diffLines([]),
+      newText: diff?.diff.newText ?? '',
+      oldTokens,
+      newTokens,
+    };
   }
   const file = entry?.view === 'file' ? entry : null;
   return {

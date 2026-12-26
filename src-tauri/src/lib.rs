@@ -26,9 +26,35 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         ])
 }
 
+// Keeps the main window on Diffnote: a page that replaced it would take the Comment
+// Queue with it (docs/adr/0006). RenderedView.svelte opens a clicked link in the system
+// browser; this refuses what doesn't go through a click, such as the webview's own
+// "Open Link" menu item.
+fn navigation_guard() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new("navigation-guard")
+        .on_navigation(|_, url| is_app_url(url))
+        .build()
+}
+
+// Where the app is served from: `http://tauri.localhost` on Windows, `tauri://localhost`
+// elsewhere, and Vite's dev server in `tauri dev`.
+fn is_app_url(url: &tauri::Url) -> bool {
+    match url.scheme() {
+        "tauri" => true,
+        "http" | "https" => {
+            url.host_str() == Some("tauri.localhost")
+                || (tauri::is_dev()
+                    && url.host_str() == Some("localhost")
+                    && url.port() == Some(1420))
+        }
+        _ => false,
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(navigation_guard())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
@@ -48,5 +74,16 @@ mod tests {
                 concat!(env!("CARGO_MANIFEST_DIR"), "/../src/routes/review/ipc.ts"),
             )
             .expect("failed to export ipc.ts");
+    }
+
+    #[test]
+    fn only_the_app_itself_may_take_the_main_window() {
+        let allowed = |url: &str| super::is_app_url(&url.parse().unwrap());
+        assert!(allowed("tauri://localhost/review"));
+        assert!(allowed("http://tauri.localhost/review"));
+        assert!(!allowed("https://example.com/"));
+        assert!(!allowed("https://tauri.localhost.example.com/"));
+        assert!(!allowed("http://localhost:8080/"));
+        assert!(!allowed("file:///etc/passwd"));
     }
 }

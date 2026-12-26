@@ -4,6 +4,7 @@
   import LineCell from "./LineCell.svelte";
   import InlineText from "./InlineText.svelte";
   import CommentBox from "./CommentBox.svelte";
+  import RenderedView from "./RenderedView.svelte";
   import Avatar from "$lib/components/Avatar.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import Welcome from "./Welcome.svelte";
@@ -21,6 +22,11 @@
     { value: "split", label: "Split" },
   ];
 
+  const RENDERED_OR_CODE = [
+    { value: "rendered", label: "Rendered" },
+    { value: "code", label: "Code" },
+  ];
+
   const NO_CHANGES: Record<DiffMode, { title: string; hint: string }> = {
     unstaged: { title: "No unstaged changes", hint: `The working tree matches the index. Edit a file and press ${refreshShortcut.label} to refresh, or switch to Staged or Branch mode.` },
     staged: { title: "No staged changes", hint: `The index matches HEAD. Stage the changes to review with git add, then press ${refreshShortcut.label} to refresh.` },
@@ -36,6 +42,10 @@
     shown: Shown | null;
     view: ViewMode;
     onViewChange: (view: ViewMode) => void;
+    /** What the Rendered View draws, or null when the file has none (reviewState.renderSource). */
+    renderSource: string | null;
+    rendered: boolean;
+    onRenderedChange: (rendered: boolean) => void;
     /** The repo/branch/tree load, which has to finish before any of this means anything. */
     loading: boolean;
     noRepos: boolean;
@@ -59,6 +69,9 @@
     shown,
     view,
     onViewChange,
+    renderSource,
+    rendered,
+    onRenderedChange,
     loading,
     noRepos,
     hasChanges,
@@ -76,7 +89,9 @@
   let diff = $derived(shown?.view === "diff" ? shown.lines : NO_DIFF);
   let oldTokens = $derived(shown?.view === "diff" ? shown.oldTokens : null);
   let newTokens = $derived(shown?.view === "diff" ? shown.newTokens : null);
-  let isSplit = $derived(!isFileView && view === "split");
+  // Whether the controls that only mean something on a diff's lines are offered.
+  let isCodeDiff = $derived(!isFileView && !rendered);
+  let isSplit = $derived(isCodeDiff && view === "split");
 
   $effect(() => {
     function onUp() {
@@ -88,7 +103,8 @@
 
   $effect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key !== "Escape" || !draft.open) return;
+      // Behind the Rendered View the Draft is out of sight, waiting for the code to come back.
+      if (e.key !== "Escape" || !draft.open || rendered) return;
       draft.close();
     }
     window.addEventListener("keydown", onKey);
@@ -342,18 +358,25 @@
           path={selectedFile}
           renamedFrom={selectedRenamedFrom}
           {allCollapsed}
-          onToggleHunks={isFileView ? null : toggleAllHunks}
+          onToggleHunks={isCodeDiff ? toggleAllHunks : null}
           wholeFile={diff.wholeFile}
-          onToggleWholeFile={!isFileView && diff.expandable ? () => expand((lines) => lines.showWholeFile(!lines.wholeFile)) : null}
+          onToggleWholeFile={isCodeDiff && diff.expandable ? () => expand((lines) => lines.showWholeFile(!lines.wholeFile)) : null}
         />
       </div>
-      {#if !isFileView}
+      {#if renderSource !== null}
+        <div class="view-toggle-wrap">
+          <Segmented value={rendered ? "rendered" : "code"} onChange={(v) => onRenderedChange(v === "rendered")} options={RENDERED_OR_CODE} />
+        </div>
+      {/if}
+      {#if isCodeDiff}
         <div class="view-toggle-wrap"><Segmented value={view} onChange={(v) => onViewChange(v as ViewMode)} options={VIEW_MODES} /></div>
       {/if}
     </div>
 
-    <div class="diff-body" class:nowrap={!lineWrap} class:split={isSplit} style:--diff-white-space={lineWrap ? "pre-wrap" : "pre"} style:--panel-width={`${panelWidth}px`}>
-      {#if shown.view === "file"}
+    <div class="diff-body" class:nowrap={!lineWrap && !rendered} class:split={isSplit} style:--diff-white-space={lineWrap ? "pre-wrap" : "pre"} style:--panel-width={`${panelWidth}px`}>
+      {#if rendered && renderSource !== null && !shown.loading}
+        <RenderedView source={renderSource} />
+      {:else if shown.view === "file"}
         {#if shown.loading}
           <div class="diff-body-empty"><EmptyState size="md" icon="loader" title="Loading file…" /></div>
         {:else if shown.binary}
