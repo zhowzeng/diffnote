@@ -196,6 +196,9 @@
       shown={reviewState.shown}
       view={reviewState.view}
       onViewChange={(v) => (reviewState.view = v)}
+      renderSource={reviewState.renderSource}
+      rendered={reviewState.rendered}
+      onRenderedChange={(on) => (reviewState.rendered = on)}
       loading={loadingFiles}
       {noRepos}
       hasChanges={changedTree.length > 0}

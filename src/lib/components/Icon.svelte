@@ -15,10 +15,12 @@
   import CircleAlert from 'lucide-svelte/icons/circle-alert';
   import CircleCheck from 'lucide-svelte/icons/circle-check';
   import CloudDownload from 'lucide-svelte/icons/cloud-download';
+  import CodeXml from 'lucide-svelte/icons/code-xml';
   import Cog from 'lucide-svelte/icons/cog';
   import Copy from 'lucide-svelte/icons/copy';
   import CopyMinus from 'lucide-svelte/icons/copy-minus';
   import CornerUpRight from 'lucide-svelte/icons/corner-up-right';
+  import Eye from 'lucide-svelte/icons/eye';
   import File from 'lucide-svelte/icons/file';
   import FileCheck from 'lucide-svelte/icons/file-check';
   import FileCode from 'lucide-svelte/icons/file-code';
@@ -60,10 +62,12 @@
     'circle-alert': CircleAlert,
     'circle-check': CircleCheck,
     'cloud-download': CloudDownload,
+    'code-xml': CodeXml,
     cog: Cog,
     copy: Copy,
     'copy-minus': CopyMinus,
     'corner-up-right': CornerUpRight,
+    eye: Eye,
     file: File,
     'file-check': FileCheck,
     'file-code': FileCode,

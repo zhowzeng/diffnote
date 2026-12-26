@@ -824,6 +824,94 @@ describe('Commits mode', () => {
   });
 });
 
+describe('Rendered View', () => {
+  const markdown = (newText: string): FileDiff => ({ ...diff('@@ md @@'), newText });
+
+  async function openTree() {
+    await openRepo('a', [fileNode('changed.md'), fileNode('b.md'), fileNode('changed.ts'), fileNode('same.md', false), fileNode('same.ts', false)]);
+  }
+
+  it('is what File View opens a Markdown file in, while the diff view opens on the code', async () => {
+    await openTree();
+    commands.getFileContent.mockResolvedValue({ lines: ['# Title', '', 'text'], binary: false });
+    commands.getFileDiff.mockResolvedValue(markdown('# New side'));
+
+    await reviewState.selectFile('same.md');
+    expect(reviewState.rendered).toBe(true);
+    expect(reviewState.renderSource).toBe('# Title\n\ntext');
+
+    await reviewState.selectFile('changed.md');
+    expect(reviewState.rendered).toBe(false);
+    expect(reviewState.renderSource).toBe('# New side');
+  });
+
+  it('is remembered from file to file, for each of the two views on its own', async () => {
+    await openTree();
+    commands.getFileDiff.mockResolvedValue(markdown('# New side'));
+
+    await reviewState.selectFile('changed.md');
+    reviewState.rendered = true;
+    await reviewState.selectFile('same.md');
+    expect(reviewState.rendered).toBe(true);
+    reviewState.rendered = false;
+
+    await reviewState.selectFile('b.md');
+    expect(reviewState.rendered).toBe(true);
+    await reviewState.selectFile('same.md');
+    expect(reviewState.rendered).toBe(false);
+  });
+
+  it('is not there for a file that is not Markdown', async () => {
+    await openTree();
+    commands.getFileDiff.mockResolvedValue(markdown('const a = 1;'));
+
+    for (const path of ['changed.ts', 'same.ts']) {
+      await reviewState.selectFile(path);
+      expect(reviewState.renderSource).toBeNull();
+      expect(reviewState.rendered).toBe(false);
+    }
+  });
+
+  it('is not there when the file has nothing to draw', async () => {
+    await openTree();
+    await reviewState.selectFile('changed.md');
+    reviewState.rendered = true;
+
+    // Deleted in this diff, or emptied: no new side either way.
+    commands.getFileDiff.mockResolvedValue(markdown(''));
+    await reviewState.selectFile('b.md');
+    expect(reviewState.renderSource).toBeNull();
+    expect(reviewState.rendered).toBe(false);
+
+    for (const file of [{ lines: [], binary: false }, { lines: ['', '  '], binary: false }, { lines: [], binary: true }]) {
+      commands.getFileContent.mockResolvedValue(file);
+      await reviewState.selectFile('same.md');
+      expect(reviewState.renderSource).toBeNull();
+    }
+  });
+
+  it('is not there for a file that failed to load', async () => {
+    await openTree();
+    commands.getFileContent.mockRejectedValue(new Error('gone'));
+    await reviewState.selectFile('same.md');
+    expect(reviewState.renderSource).toBeNull();
+  });
+
+  it('draws the new content after a Refresh', async () => {
+    await openTree();
+    commands.getFileContent.mockResolvedValue(content('# Before'));
+    await reviewState.selectFile('same.md');
+
+    commands.listBranches.mockResolvedValue(branchList('main'));
+    commands.getFileTree.mockResolvedValue([fileNode('same.md', false)]);
+    commands.getFileContent.mockResolvedValue(content('# After'));
+    await reviewState.refresh();
+
+    expect(reviewState.renderSource).toBe('# After');
+    expect(reviewState.rendered).toBe(true);
+  });
+});
+
 describe('Viewed files', () => {
   const tree = [fileNode('a.ts'), fileNode('b.ts'), fileNode('c.ts')];
 

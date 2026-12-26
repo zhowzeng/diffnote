@@ -20,7 +20,9 @@
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2",
+    "dompurify": "^3.5.2",
     "lucide-svelte": "^1.0.1",
+    "marked": "^18.4.4",
     "shiki": "^4.4.3"
   },
   "devDependencies": {
@@ -28,6 +30,7 @@
     "@sveltejs/kit": "^2.9.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
     "@tauri-apps/cli": "^2.13.0",
+    "jsdom": "^31.3.0",
     "svelte": "^5.52.0",
     "svelte-check": "^4.0.0",
     "typescript": "~5.6.2",

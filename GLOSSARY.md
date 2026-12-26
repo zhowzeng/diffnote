@@ -37,7 +37,7 @@ A single note the reviewer leaves anchored to a line or line range — either a 
 _Avoid_: Comment thread, thread, reply
 
 **Draft**:
-A range of lines the reviewer has picked out, with the text they're writing for it, not yet submitted. It exists only against the lines on screen, so it's gone once they change. Revealing hidden lines around the hunks doesn't change the lines on screen, only adds to them, so the Draft stays on its lines. Going back to the changes alone does take revealed lines off screen, and a Draft on them closes. Submitting it either turns it into a Comment (Add to Queue) or sends it straight to the clipboard (Copy Now). Picking lines that already carry a Comment opens that Comment for editing in place, not a Draft.
+A range of lines the reviewer has picked out, with the text they're writing for it, not yet submitted. It exists only against the lines on screen, so it's gone once they change. Revealing hidden lines around the hunks doesn't change the lines on screen, only adds to them, so the Draft stays on its lines. Going back to the changes alone does take revealed lines off screen, and a Draft on them closes. Switching to the **Rendered View** doesn't change the lines either, so the Draft is there again once the reviewer switches back to the code. Submitting it either turns it into a Comment (Add to Queue) or sends it straight to the clipboard (Copy Now). Picking lines that already carry a Comment opens that Comment for editing in place, not a Draft.
 _Avoid_: Thread, selection, reply
 
 **Context line**:
@@ -46,6 +46,10 @@ A git diff term (unchanged line shown for surrounding context) — general to di
 **File View**:
 Viewing a file's complete current (worktree) content, with no diff highlighting — separate from the diff view shown for changed files. A file with no changes opens here instead of the diff view. Comments can be left here too, anchored to the file's own (worktree) line numbers.
 _Avoid_: File browser, source view
+
+**Rendered View**:
+Seeing a Markdown file as the formatted document it describes instead of as lines of code. Both the diff view and **File View** can switch to it: the diff view shows the file's new side, **File View** the worktree's copy. It has no line numbers, so a **Comment** is left from the code.
+_Avoid_: Preview, reading mode, rendered diff
 
 **Sidebar**:
 The column beside the diff where the reviewer picks the **Diff Mode** and the file to look at. It lists the changed files by default, or every file of the **Repo** when asked.

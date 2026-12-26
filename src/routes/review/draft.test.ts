@@ -135,6 +135,22 @@ describe('closing when the lines on screen change', () => {
     expect(draft.text).toBe('half-written');
   });
 
+  it('stays open behind the Rendered View, for when the code is back', async () => {
+    commands.listBranches.mockResolvedValue(branchList);
+    commands.getFileTree.mockResolvedValue([{ ...tree[0], name: 'a.md', path: 'a.md' }]);
+    commands.getFileDiff.mockResolvedValue(diff('# a'));
+    await reviewState.selectRepo('repo');
+    pick(0);
+    draft.text = 'half-written';
+
+    reviewState.rendered = true;
+    expect(reviewState.rendered).toBe(true);
+    reviewState.rendered = false;
+
+    expect(draft.open?.kind).toBe('draft');
+    expect(draft.text).toBe('half-written');
+  });
+
   it('closes when a Refresh brings back different lines', async () => {
     await openDraft();
     commands.getFileDiff.mockResolvedValue(diff('edited by an agent'));
