@@ -35,6 +35,10 @@ const RECENT_FILES = 5;
 // How many more commits each press of the commit picker's button lists.
 const COMMIT_PAGE = 50;
 
+// Which Repo to open on launch. Only its id: the list itself is Rust's (docs/adr/0008), so
+// this can name a Repo that has since been removed.
+const LAST_REPO_KEY = 'diffnote.lastRepo';
+
 class ReviewState {
   repos = $state<Repo[]>([]);
   repoId = $state<string | null>(null);
@@ -122,7 +126,9 @@ class ReviewState {
     this.loadingRepos = true;
     try {
       this.repos = await commands.listRepos();
-      if (this.repos.length) await this.selectRepo(this.repos[0].id);
+      const last = localStorage.getItem(LAST_REPO_KEY);
+      const repo = this.repos.find((r) => r.id === last) ?? this.repos[0];
+      if (repo) await this.selectRepo(repo.id);
     } catch (e) {
       toast(`Failed to load repos: ${e}`, { variant: 'danger' });
     } finally {
@@ -178,6 +184,7 @@ class ReviewState {
 
   async selectRepo(id: string) {
     this.repoId = id;
+    localStorage.setItem(LAST_REPO_KEY, id);
     this.branch = null;
     this.branches = [];
     this.detachedHead = null;
