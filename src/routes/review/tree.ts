@@ -42,6 +42,15 @@ export function adjacentChangedFile(nodes: TreeNode[], current: string | null, s
   return paths[i + step] ?? null;
 }
 
+// The changed file to open after marking `current` as viewed: the next one down the sidebar
+// that isn't viewed, or failing that the first one left above. A Refresh can take the mark
+// off a file the reviewer has already passed, so unlike j / k this wraps.
+export function nextUnviewedFile(nodes: TreeNode[], current: string, viewed: ReadonlySet<string>): string | null {
+  const paths = files(pruneToChanged(nodes)).map((f) => f.path);
+  const i = paths.indexOf(current);
+  return [...paths.slice(i + 1), ...paths.slice(0, i)].find((path) => !viewed.has(path)) ?? null;
+}
+
 export function allDirPaths(nodes: TreeNode[]): string[] {
   const paths: string[] = [];
   const walk = (ns: TreeNode[]) =>

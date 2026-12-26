@@ -1,10 +1,11 @@
+import { SvelteSet } from 'svelte/reactivity';
 import { settings } from '$lib/settings/state.svelte';
 import { toast } from '$lib/toast/state.svelte';
 import { commentQueue } from './comment-queue.svelte';
 import { open } from '@tauri-apps/plugin-dialog';
 import { commands } from './ipc';
 import { commitsIn } from './commits';
-import { fileAfterReload, findFileNode } from './tree';
+import { fileAfterReload, files, findFileNode, nextUnviewedFile, type FileNode } from './tree';
 import { highlightLines, type SyntaxToken } from './highlight';
 import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
 import type { Branch, Commit, CommitRange, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './ipc';
@@ -92,6 +93,18 @@ class ReviewState {
   // counts as gone once it moves on (draft.svelte.ts). Re-reading a file that hasn't
   // changed leaves it where it is.
   shownVersion = $state(0);
+
+  // Every Viewed mark made since the app opened, by viewedKey(). Keyed by the diff's content
+  // and not by Diff Mode or Base Branch: a mark stops applying by itself once either side of
+  // the file changes, and holds in any mode showing that same diff. In memory only, like the
+  // Comment Queue (docs/adr/0006).
+  #viewedKeys = new SvelteSet<string>();
+
+  // The changed files in the tree that are Viewed, by path.
+  viewed = $derived.by<ReadonlySet<string>>(() => {
+    const marked = files(this.tree).filter((f) => f.changes && this.#viewedKeys.has(viewedKey(this.repoId, f)));
+    return new Set(marked.map((f) => f.path));
+  });
 
   repo = $derived(this.repos.find((r) => r.id === this.repoId) ?? null);
 
@@ -364,6 +377,25 @@ class ReviewState {
     }
   }
 
+  // Marks a file as Viewed or takes the mark off, leaving the open file open. Only a changed
+  // file can be marked: the others aren't under review.
+  toggleViewed(path: string) {
+    const node = findFileNode(this.tree, path);
+    if (!node?.changes) return;
+    const key = viewedKey(this.repoId, node);
+    if (!this.#viewedKeys.delete(key)) this.#viewedKeys.add(key);
+  }
+
+  // The same for the open file, moving on to the next one not Viewed once it is marked.
+  async toggleOpenViewed() {
+    const path = this.selectedFile;
+    if (!path) return;
+    this.toggleViewed(path);
+    if (!this.viewed.has(path)) return;
+    const next = nextUnviewedFile(this.tree, path, this.viewed);
+    if (next) await this.selectFile(next);
+  }
+
   // Puts `entry`'s lines on screen, or none while it loads or after it failed to.
   // Showing what is already there — a Refresh re-opening the file it was on, or its
   // colours landing — is not a replacement, so shownVersion stays put, and neither is
@@ -465,6 +497,10 @@ export const reviewState = new ReviewState();
 async function pickRepoFolder() {
   const picked = await open({ directory: true, multiple: false, title: 'Add repo' });
   return typeof picked === 'string' ? picked : null;
+}
+
+function viewedKey(repoId: string | null, file: FileNode) {
+  return JSON.stringify([repoId, file.path, file.changes?.fingerprint]);
 }
 
 async function readFile(spec: DiffSpec, path: string, view: 'diff' | 'file'): Promise<RecentFile> {

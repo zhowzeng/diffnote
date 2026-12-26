@@ -69,7 +69,7 @@ fn build_level(
         if is_file {
             nodes.push(TreeNode::File {
                 name,
-                changes: changes.get(&paths[i]).copied(),
+                changes: changes.get(&paths[i]).cloned(),
                 renamed_from: renames.get(&paths[i]).cloned(),
                 path: paths[i].clone(),
             });
@@ -151,7 +151,68 @@ four
         let TreeNode::File { changes, .. } = &tree[0] else {
             panic!("expected a file, got {tree:?}");
         };
-        assert_eq!(changes.map(|c| (c.add, c.del)), Some((1, 0)));
+        assert_eq!(changes.as_ref().map(|c| (c.add, c.del)), Some((1, 0)));
+    }
+
+    fn fingerprint(dir: &std::path::Path, spec: &DiffSpec, file: &str) -> String {
+        let tree = read_file_tree(&open(dir), spec).expect("tree");
+        tree.into_iter()
+            .find_map(|node| match node {
+                TreeNode::File {
+                    path,
+                    changes: Some(changes),
+                    ..
+                } if path == file => Some(changes.fingerprint),
+                _ => None,
+            })
+            .expect("a changed file")
+    }
+
+    #[test]
+    fn a_fingerprint_changes_with_the_content_even_when_the_counts_do_not() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(dir.path());
+        let of = |body: &[u8]| {
+            std::fs::write(dir.path().join("file.txt"), body).expect("write");
+            fingerprint(dir.path(), &unstaged_spec(), "file.txt")
+        };
+
+        let four = of(b"one\ntwo\nthree\nfour\n");
+        assert_ne!(of(b"one\ntwo\nthree\nfive\n"), four);
+        assert_eq!(of(b"one\ntwo\nthree\nfour\n"), four);
+        // Binary files all count as +0 -0.
+        assert_ne!(of(b"\xff\x00"), of(b"\xff\x01"));
+    }
+
+    #[test]
+    fn a_fingerprint_covers_the_old_side_too() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(dir.path());
+        write(dir.path(), "file.txt", "staged\n");
+        git(dir.path(), DATE, &["add", "."]);
+        write(dir.path(), "file.txt", "worktree\n");
+        let before = fingerprint(dir.path(), &unstaged_spec(), "file.txt");
+
+        git(dir.path(), DATE, &["reset"]);
+        assert_ne!(
+            fingerprint(dir.path(), &unstaged_spec(), "file.txt"),
+            before
+        );
+    }
+
+    #[test]
+    fn the_same_diff_has_the_same_fingerprint_in_another_diff_mode() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(dir.path());
+        write(dir.path(), "file.txt", "edited\n");
+        let unstaged = fingerprint(dir.path(), &unstaged_spec(), "file.txt");
+
+        git(dir.path(), DATE, &["add", "."]);
+        let spec = DiffSpec {
+            diff_mode: DiffMode::Staged,
+            ..unstaged_spec()
+        };
+        assert_eq!(fingerprint(dir.path(), &spec, "file.txt"), unstaged);
     }
 
     #[test]

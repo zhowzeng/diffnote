@@ -2,6 +2,8 @@
 //! diff view renders. Everything here works in lines of text read out of a
 //! [`ChangedFile`](super::ChangedFile)'s two sides.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use gix::diff::blob::{Algorithm, Diff, Hunk, InternedInput, Token};
 
 use super::{ChangedFile, Error};
@@ -16,8 +18,16 @@ const CONTEXT_LINES: u32 = 3;
 pub fn count_changes(git: &gix::Repository, file: &ChangedFile) -> Result<Changes, Error> {
     let old = file.old.read(git)?;
     let new = file.new.read(git)?;
+    let mut hasher = DefaultHasher::new();
+    (&old, &new).hash(&mut hasher);
+    // Hex, because a JavaScript number can't hold every u64.
+    let fingerprint = format!("{:016x}", hasher.finish());
     let (Ok(old), Ok(new)) = (std::str::from_utf8(&old), std::str::from_utf8(&new)) else {
-        return Ok(Changes { add: 0, del: 0 });
+        return Ok(Changes {
+            add: 0,
+            del: 0,
+            fingerprint,
+        });
     };
     let input = gix::diff::blob::InternedInput::new(old, new);
     // Slider heuristics move hunk boundaries to where a human would put them, which is
@@ -27,6 +37,7 @@ pub fn count_changes(git: &gix::Repository, file: &ChangedFile) -> Result<Change
     Ok(Changes {
         add: diff.count_additions(),
         del: diff.count_removals(),
+        fingerprint,
     })
 }
 

@@ -14,7 +14,7 @@
   import { draft } from "./draft.svelte";
   import { copyOne, handOffQueue, recheckQueue } from "./handoff";
   import { adjacentChangedFile, pruneToChanged } from "./tree";
-  import { copyAllShortcut, nextFileShortcut, paletteShortcut, prevFileShortcut, refreshShortcut } from "./shortcuts";
+  import { copyAllShortcut, nextFileShortcut, paletteShortcut, prevFileShortcut, refreshShortcut, viewedShortcut } from "./shortcuts";
   import { DIFF_FONT_SIZE_PX, settings, updateSettings } from "$lib/settings/state.svelte";
   import type { DiffMode, Repo } from "./ipc";
 
@@ -56,6 +56,11 @@
       if (step !== 0 && !settingsOpen && !removeTarget && !paletteOpen) {
         const path = adjacentChangedFile(reviewState.tree, reviewState.selectedFile, step);
         if (path) selectFile(path);
+        return;
+      }
+      if (viewedShortcut.matches(e)) {
+        // Marking moves on to the next file, so a held key would mark every file unseen.
+        if (!e.repeat && !settingsOpen && !removeTarget && !paletteOpen) reviewState.toggleOpenViewed();
         return;
       }
       // Nothing to copy means nothing to swallow the keystroke for.
@@ -156,6 +161,7 @@
     <Sidebar
       tree={reviewState.tree}
       {changedTree}
+      viewed={reviewState.viewed}
       diffMode={reviewState.diffMode}
       repoId={reviewState.repoId}
       detachedHead={reviewState.detachedHead}
@@ -167,12 +173,14 @@
       side={settings.sidebarSide}
       onSetDiffMode={setDiffMode}
       onSelectFile={selectFile}
+      onToggleViewed={(path) => reviewState.toggleViewed(path)}
     />
 
     <DiffPanel
       repoId={reviewState.repoId}
       selectedFile={reviewState.selectedFile}
       selectedRenamedFrom={reviewState.selectedRenamedFrom}
+      selectedViewed={reviewState.selectedFile !== null && reviewState.viewed.has(reviewState.selectedFile)}
       shown={reviewState.shown}
       view={reviewState.view}
       onViewChange={(v) => (reviewState.view = v)}
@@ -185,6 +193,7 @@
       treeError={reviewState.treeError}
       {branchIsBase}
       onAddRepo={addRepo}
+      onToggleViewed={() => reviewState.toggleOpenViewed()}
       onExpand={(how) => reviewState.expand(how)}
     />
 
