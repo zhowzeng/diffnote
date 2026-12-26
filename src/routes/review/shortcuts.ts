@@ -56,6 +56,9 @@ export const prevFileShortcut = bareKey('k');
 export const nextHunkShortcut = bareKey('n');
 export const prevHunkShortcut = bareKey('p');
 
+// Mark the open file as Viewed, or take the mark off. Handled at page level with j / k.
+export const viewedShortcut = bareKey('v');
+
 // Jump to any file by name. Handled at page level: the palette is a modal over the whole
 // screen, and the keystroke has to work from the comment box's Textarea too, so it carries a modifier like Refresh does.
 export const paletteShortcut = {

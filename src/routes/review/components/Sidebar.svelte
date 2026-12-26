@@ -33,6 +33,8 @@
     /** The changed-file subtree, so the "no diff" state and the default expansion agree
      *  with what the diff panel is showing. */
     changedTree: TreeNode[];
+    /** Paths of the changed files marked as Viewed. */
+    viewed: ReadonlySet<string>;
     diffMode: DiffMode;
     repoId: string | null;
     detachedHead: string | null;
@@ -53,6 +55,7 @@
   let {
     tree,
     changedTree,
+    viewed,
     diffMode,
     repoId,
     detachedHead,
@@ -132,7 +135,11 @@
       </span>
       <span class="heading-actions">
         <IconButton icon="copy-minus" title="Collapse all folders" size={22} disabled={!canCollapse} onclick={() => fileTree?.collapseAll()} />
-        <span class="count">{fileCount}</span>
+        {#if showAllFiles || fileCount === 0}
+          <span class="count">{fileCount}</span>
+        {:else}
+          <span class="count" title="Files viewed">{viewed.size}/{fileCount}</span>
+        {/if}
       </span>
     </div>
   {/if}
@@ -170,7 +177,7 @@
            change, All files starts folded so the whole project stays scannable. -->
       {#key tree}
         {#key showAllFiles}
-          <FileTree bind:this={fileTree} tree={shownTree} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={showAllFiles ? [] : allDirPaths(changedTree)} />
+          <FileTree bind:this={fileTree} tree={shownTree} {viewed} selected={selectedFile ?? undefined} onSelect={onSelectFile} defaultExpanded={showAllFiles ? [] : allDirPaths(changedTree)} />
         {/key}
       {/key}
     {/if}

@@ -11,7 +11,7 @@
     return 'file';
   }
 
-  let { node, depth, expanded, onToggle, selected, onSelect } = $props();
+  let { node, depth, expanded, onToggle, viewed, selected, onSelect } = $props();
 
   let isDir = $derived(node.type === 'dir');
   let isOpen = $derived(expanded.has(node.path));
@@ -68,6 +68,9 @@
     {/if}
     {#if node.changes}
       <span class="stat">
+        {#if viewed.has(node.path)}
+          <span title="Viewed" class="viewed"><Icon name="check" size={12} color="var(--accent-emphasis)" /></span>
+        {/if}
         <span class="add">+{node.changes.add}</span>
         <span class="del">−{node.changes.del}</span>
       </span>
@@ -75,7 +78,7 @@
   </div>
   {#if isDir && isOpen && node.children}
     {#each node.children as child (child.path)}
-      <FileTreeRow node={child} depth={depth + 1} {expanded} {onToggle} {selected} {onSelect} />
+      <FileTreeRow node={child} depth={depth + 1} {expanded} {onToggle} {viewed} {selected} {onSelect} />
     {/each}
   {/if}
 </div>
@@ -145,6 +148,10 @@
   .renamed {
     display: flex;
     flex-shrink: 0;
+  }
+  .viewed {
+    display: flex;
+    align-items: center;
   }
   .stat {
     margin-left: auto;

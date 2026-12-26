@@ -57,7 +57,7 @@ const tree: TreeNode[] = ['a.ts', 'b.ts'].map((path) => ({
   type: 'file',
   name: path,
   path,
-  changes: { add: 1, del: 0 },
+  changes: { add: 1, del: 0, fingerprint: path },
   renamedFrom: null,
 }));
 

@@ -7,13 +7,14 @@
   /**
    * @typedef {Object} Props
    * @property {import('../ipc').TreeNode[]} tree
+   * @property {ReadonlySet<string>} viewed
    * @property {string} [selected]
    * @property {(path: string) => void} onSelect
    * @property {string[]} [defaultExpanded]
    */
 
   /** @type {Props} */
-  let { tree, selected, onSelect, defaultExpanded } = $props();
+  let { tree, viewed, selected, onSelect, defaultExpanded } = $props();
 
   // The reviewer's open folders, kept against the file selected when they last changed
   // them: selecting another file (click, j / k, Jump to file) opens its folders on top,
@@ -54,6 +55,6 @@
 
 <div style="font-family:var(--font-sans)">
   {#each tree as node (node.path)}
-    <FileTreeRow {node} depth={0} {expanded} {onToggle} {selected} {onSelect} />
+    <FileTreeRow {node} depth={0} {expanded} {onToggle} {viewed} {selected} {onSelect} />
   {/each}
 </div>

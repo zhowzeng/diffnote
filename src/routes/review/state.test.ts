@@ -65,11 +65,11 @@ const branchList = (name: string, detachedHead: string | null = null): BranchLis
   detachedHead,
 });
 
-const fileNode = (path: string, changed = true): TreeNode => ({
+const fileNode = (path: string, changed = true, fingerprint = path): TreeNode => ({
   type: 'file',
   name: path,
   path,
-  changes: changed ? { add: 1, del: 0 } : null,
+  changes: changed ? { add: 1, del: 0, fingerprint } : null,
   renamedFrom: null,
 });
 
@@ -760,5 +760,67 @@ describe('Commits mode', () => {
     slow.resolve(diff('@@ b @@'));
     await picking;
     expect(hunks()).toEqual(['@@ b @@']);
+  });
+});
+
+describe('Viewed files', () => {
+  const tree = [fileNode('a.ts'), fileNode('b.ts'), fileNode('c.ts')];
+
+  it('marks the open file and moves on to the next one not viewed', async () => {
+    await openRepo('a', tree);
+    await reviewState.toggleViewed();
+    expect([...reviewState.viewed]).toEqual(['a.ts']);
+    expect(reviewState.selectedFile).toBe('b.ts');
+  });
+
+  it('takes the mark off again and stays on the file', async () => {
+    await openRepo('a', tree);
+    await reviewState.toggleViewed();
+    await reviewState.selectFile('a.ts');
+    await reviewState.toggleViewed();
+    expect(reviewState.viewed.size).toBe(0);
+    expect(reviewState.selectedFile).toBe('a.ts');
+  });
+
+  it('has no mark for a file with no changes', async () => {
+    await openRepo('a', [fileNode('a.ts', false), fileNode('b.ts')]);
+    await reviewState.selectFile('a.ts');
+    await reviewState.toggleViewed();
+    expect(reviewState.viewed.size).toBe(0);
+    expect(reviewState.selectedFile).toBe('a.ts');
+  });
+
+  it('keeps the marks of files a Refresh finds unchanged and drops the rest', async () => {
+    await openRepo('a', tree);
+    await reviewState.toggleViewed();
+    await reviewState.toggleViewed();
+    expect([...reviewState.viewed]).toEqual(['a.ts', 'b.ts']);
+
+    // Same line counts, other content, in a file that isn't the open one.
+    commands.listBranches.mockResolvedValueOnce(branchList('main'));
+    commands.getFileTree.mockResolvedValueOnce([fileNode('a.ts', true, 'edited'), tree[1], tree[2]]);
+    await reviewState.refresh();
+    expect([...reviewState.viewed]).toEqual(['b.ts']);
+  });
+
+  it('shares no marks between Repos, and brings them back on return', async () => {
+    await openRepo('a', tree);
+    await reviewState.toggleViewed();
+    await openRepo('b', tree);
+    expect(reviewState.viewed.size).toBe(0);
+    await openRepo('a', tree);
+    expect([...reviewState.viewed]).toEqual(['a.ts']);
+  });
+
+  it('counts a file as viewed in another Diff Mode only when its diff is the same there', async () => {
+    await openRepo('a', tree);
+    await reviewState.toggleViewed();
+    await reviewState.toggleViewed();
+    commands.getFileTree.mockResolvedValueOnce([tree[0], fileNode('b.ts', true, 'other diff')]);
+    await reviewState.setDiffMode('branch');
+    expect([...reviewState.viewed]).toEqual(['a.ts']);
+    commands.getFileTree.mockResolvedValueOnce(tree);
+    await reviewState.setDiffMode('unstaged');
+    expect([...reviewState.viewed]).toEqual(['a.ts', 'b.ts']);
   });
 });

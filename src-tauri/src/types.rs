@@ -82,11 +82,14 @@ pub struct DiffSpec {
     pub commit_range: Option<CommitRange>,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Changes {
     pub add: u32,
     pub del: u32,
+    /// Differs whenever either side's content does, so a file edited without its counts
+    /// moving still reads as changed. Only comparable within one run of the app.
+    pub fingerprint: String,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
