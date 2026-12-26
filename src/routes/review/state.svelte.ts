@@ -297,10 +297,10 @@ class ReviewState {
     }
     const seq = ++this.#treeSeq;
     this.#diffSeq++;
-    // Refresh keeps showing the file it is reloading, so its selection can only be
-    // dropped once the new tree says whether that file is still there. Switching Repo,
-    // Diff Mode, Base Branch or Commit Range shows something else entirely, so theirs
-    // goes now.
+    // Refresh and Fetch keep showing the file they are reloading, so its selection can
+    // only be dropped once the new tree says whether that file is still there. Switching
+    // Repo, Diff Mode, Base Branch or Commit Range shows something else entirely, so
+    // theirs goes now.
     const previous = keepSelection ? this.selectedFile : null;
     if (!keepSelection) this.#clearSelection();
     this.loadingTree = true;
@@ -317,7 +317,7 @@ class ReviewState {
       else this.#clearSelection();
     } catch (e) {
       if (seq !== this.#treeSeq) return;
-      // A failed Refresh keeps the file being read and its Draft. Otherwise whatever tree
+      // A failed Refresh or Fetch keeps the file being read and its Draft. Otherwise whatever tree
       // was showing belongs to another Diff Mode or Base Branch, and the selection is
       // already gone.
       if (!keepSelection || this.tree.length === 0) {
@@ -429,7 +429,7 @@ class ReviewState {
       this.lastFetched = new Date().toLocaleString(undefined, { hour12: false });
       toast(result.message, { variant: 'success' });
       await this.#reloadBranches();
-      await this.reloadTree();
+      await this.reloadTree({ keepSelection: true });
     } catch (e) {
       toast(`Fetch failed: ${e}`, { variant: 'danger' });
     } finally {

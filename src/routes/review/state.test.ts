@@ -602,6 +602,31 @@ describe('refresh', () => {
   });
 });
 
+describe('fetch', () => {
+  beforeEach(async () => {
+    await openRepo('a', [fileNode('one.ts'), fileNode('two.ts')]);
+    await reviewState.selectFile('two.ts');
+    commands.fetchRemote.mockResolvedValue({ success: true, message: 'ok' });
+    commands.listBranches.mockResolvedValue(branchList('main'));
+  });
+
+  it('stays on the file the reviewer was reading', async () => {
+    commands.getFileTree.mockResolvedValueOnce([fileNode('one.ts'), fileNode('two.ts')]);
+
+    await reviewState.fetchRemoteBranch();
+
+    expect(reviewState.selectedFile).toBe('two.ts');
+  });
+
+  it('opens the first changed file once that one has left the tree', async () => {
+    commands.getFileTree.mockResolvedValueOnce([fileNode('one.ts')]);
+
+    await reviewState.fetchRemoteBranch();
+
+    expect(reviewState.selectedFile).toBe('one.ts');
+  });
+});
+
 describe('revealed lines', () => {
   // Line 3 of a five-line file, with lines 1-2 above it and 4-5 below left out.
   const fiveLines: FileDiff = {
