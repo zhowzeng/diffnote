@@ -7,6 +7,7 @@
   import RenderedView from "./RenderedView.svelte";
   import Avatar from "$lib/components/Avatar.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
+  import IconButton from "$lib/components/IconButton.svelte";
   import Welcome from "./Welcome.svelte";
   import Segmented from "$lib/components/Segmented.svelte";
   import { commentQueue, removeWithUndo } from "../comment-queue.svelte";
@@ -20,11 +21,6 @@
   const VIEW_MODES = [
     { value: "unified", label: "Unified" },
     { value: "split", label: "Split" },
-  ];
-
-  const RENDERED_OR_CODE = [
-    { value: "rendered", label: "Rendered" },
-    { value: "code", label: "Code" },
   ];
 
   const NO_CHANGES: Record<DiffMode, { title: string; hint: string }> = {
@@ -363,13 +359,14 @@
           onToggleWholeFile={isCodeDiff && diff.expandable ? () => expand((lines) => lines.showWholeFile(!lines.wholeFile)) : null}
         />
       </div>
-      {#if renderSource !== null}
-        <div class="view-toggle-wrap">
-          <Segmented value={rendered ? "rendered" : "code"} onChange={(v) => onRenderedChange(v === "rendered")} options={RENDERED_OR_CODE} />
-        </div>
-      {/if}
       {#if isCodeDiff}
         <div class="view-toggle-wrap"><Segmented value={view} onChange={(v) => onViewChange(v as ViewMode)} options={VIEW_MODES} /></div>
+      {/if}
+      <!-- Last, so it stays under the pointer when pressing it takes the others away. -->
+      {#if renderSource !== null}
+        <div class="view-toggle-wrap">
+          <IconButton icon={rendered ? "code-xml" : "eye"} title={rendered ? "Show code" : "Show rendered"} size={26} onclick={() => onRenderedChange(!rendered)} />
+        </div>
       {/if}
     </div>
 

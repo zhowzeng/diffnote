@@ -37,7 +37,7 @@
   <article class="rendered" {@attach openLinks}>{@html html}</article>
 {:else}
   <!-- A file of nothing but comments, say. -->
-  <div class="nothing"><EmptyState size="md" icon="file" title="Nothing to render" hint="This file has no visible content. Switch to Code to read its source." /></div>
+  <div class="nothing"><EmptyState size="md" icon="file" title="Nothing to render" hint="This file has no visible content. Press Show code at the top right to read its source." /></div>
 {/if}
 
 <style>
