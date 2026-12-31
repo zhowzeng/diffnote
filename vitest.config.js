@@ -12,5 +12,8 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts"],
     setupFiles: ["./vitest.setup.ts"],
+    // Vitest makes every CSS import an empty string unless told otherwise, and
+    // diagram.test.ts reads the real design tokens.
+    css: { include: [/tokens\/colors\.css/] },
   },
 });
