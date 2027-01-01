@@ -1,9 +1,10 @@
 //! The sidebar's file tree: which files the Diff Mode touched, and how the flat list of
 //! repo-relative paths becomes the nested tree the frontend renders.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
-use super::paths::repo_root;
+use super::paths::{repo_root, resolve_in_repo};
 use crate::diff;
 use crate::types::{Changes, DiffMode, DiffSpec, TreeNode};
 
@@ -12,6 +13,49 @@ pub fn get_file_tree(app: tauri::AppHandle, spec: DiffSpec) -> Result<Vec<TreeNo
     let root = repo_root(&app, &spec.repo_id)?;
     let git = gix::open(&root).map_err(|e| format!("Cannot open {}: {e}", root.display()))?;
     read_file_tree(&git, &spec).map_err(|e| format!("Cannot list changed files: {e}"))
+}
+
+/// One level of a folder the tree has as `ignored`, read when the reviewer opens it.
+#[tauri::command]
+pub fn get_ignored_dir(
+    app: tauri::AppHandle,
+    repo_id: String,
+    path: String,
+) -> Result<Vec<TreeNode>, String> {
+    let dir = resolve_in_repo(&repo_root(&app, &repo_id)?, &path)?;
+    read_ignored_dir(&dir, &path).map_err(|e| format!("Cannot list {path}: {e}"))
+}
+
+fn read_ignored_dir(dir: &Path, path: &str) -> std::io::Result<Vec<TreeNode>> {
+    let mut paths = ignored_dir_paths(dir, path)?;
+    paths.sort();
+    let depth = path.split('/').count();
+    Ok(build_level(
+        &paths,
+        &BTreeMap::new(),
+        &BTreeMap::new(),
+        &format!("{path}/"),
+        depth,
+    ))
+}
+
+/// What `dir` holds, as Repo-relative paths under `path`, a folder's ending in `/`. Goes
+/// by what a link points to, and leaves out what File View could not read: a dangling
+/// link, a pipe or a socket.
+fn ignored_dir_paths(dir: &Path, path: &str) -> std::io::Result<Vec<String>> {
+    let mut paths = Vec::new();
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let target = entry.path();
+        if target.is_dir() {
+            paths.push(format!("{path}/{name}/"));
+        } else if target.is_file() {
+            paths.push(format!("{path}/{name}"));
+        }
+    }
+    Ok(paths)
 }
 
 /// Unchanged files are in here on purpose. The "All files" scope browses the whole project, and
@@ -44,12 +88,31 @@ fn read_file_tree(
     if !matches!(spec.diff_mode, DiffMode::Commits) {
         paths.retain(|path| !moved_away.contains(path));
     }
+    let mut paths = BTreeSet::from_iter(paths);
+    let root = git.workdir().ok_or("This repo has no working tree")?;
+    let mut untracked = diff::untracked_paths(git)?;
+    while let Some(path) = untracked.pop() {
+        // A diff can delete files from a folder that is ignored by now. That folder is
+        // opened here, so it isn't in the tree twice.
+        let dir = path.strip_suffix('/').filter(|_| {
+            let below = paths.range(path.clone()..).next();
+            below.is_some_and(|other| other.starts_with(&path))
+        });
+        match dir {
+            Some(dir) => untracked.extend(ignored_dir_paths(&root.join(dir), dir)?),
+            None => {
+                paths.insert(path);
+            }
+        }
+    }
+    let paths = Vec::from_iter(paths);
     Ok(build_level(&paths, &changes, &renames, "", 0))
 }
 
 /// Groups sorted repo-relative paths into one level of the tree, recursing per
 /// directory. Sorted input is what makes this work: everything under one directory is
-/// adjacent, so a directory's children are a contiguous slice.
+/// adjacent, so a directory's children are a contiguous slice. A path ending in `/` is an
+/// ignored folder.
 fn build_level(
     paths: &[String],
     changes: &BTreeMap<String, Changes>,
@@ -80,10 +143,16 @@ fn build_level(
                 .iter()
                 .take_while(|path| path.starts_with(&dir_prefix))
                 .count();
+            let ignored = paths[i] == dir_prefix;
             nodes.push(TreeNode::Dir {
                 path: format!("{prefix}{name}"),
                 name,
-                children: build_level(&paths[i..i + len], changes, renames, &dir_prefix, depth + 1),
+                children: if ignored {
+                    Vec::new()
+                } else {
+                    build_level(&paths[i..i + len], changes, renames, &dir_prefix, depth + 1)
+                },
+                ignored,
             });
             i += len;
         }
@@ -98,7 +167,7 @@ fn build_level(
 
 #[cfg(test)]
 mod tests {
-    use super::{build_level, read_file_tree};
+    use super::{build_level, read_file_tree, read_ignored_dir};
     use crate::test_repo::{git, git_stdout, open, repo_with_a_commit, write, DATE};
     use crate::types::{CommitRange, DiffMode, DiffSpec, TreeNode};
 
@@ -243,17 +312,141 @@ four
         assert_eq!(names(&tree), ["src", "file.txt"]);
     }
 
+    /// Every path in the tree, an ignored folder's ending in `/`.
+    fn paths(nodes: &[TreeNode]) -> Vec<String> {
+        nodes
+            .iter()
+            .flat_map(|node| match node {
+                TreeNode::File { path, .. } => vec![path.clone()],
+                TreeNode::Dir {
+                    path,
+                    ignored: true,
+                    children,
+                    ..
+                } => {
+                    assert!(children.is_empty(), "{path} has {children:?}");
+                    vec![format!("{path}/")]
+                }
+                TreeNode::Dir { children, .. } => paths(children),
+            })
+            .collect()
+    }
+
+    /// `file.txt` and a `.gitignore` that ignores `target` and `.env`.
+    fn repo_with_ignores(dir: &std::path::Path) {
+        repo_with_a_commit(dir);
+        write(dir, ".gitignore", "target\n.env\n");
+        git(dir, DATE, &["add", ".gitignore"]);
+        git(dir, DATE, &["commit", "-m", "ignore"]);
+    }
+
     #[test]
-    fn the_tree_leaves_out_an_ignored_file() {
+    fn the_tree_has_ignored_files_but_not_what_is_in_an_ignored_folder() {
         let dir = tempfile::tempdir().expect("tempdir");
-        repo_with_a_commit(dir.path());
-        write(dir.path(), ".gitignore", "target\n");
-        git(dir.path(), DATE, &["add", ".gitignore"]);
-        git(dir.path(), DATE, &["commit", "-m", "ignore"]);
-        write(dir.path(), "target/build.log", "noise\n");
+        repo_with_ignores(dir.path());
+        write(dir.path(), ".env", "KEY=1\n");
+        write(dir.path(), "target/debug/build.log", "noise\n");
 
         let tree = read_file_tree(&open(dir.path()), &unstaged_spec()).expect("tree");
-        assert!(!names(&tree).contains(&"target"), "got: {:?}", names(&tree));
+        assert_eq!(paths(&tree), ["target/", ".env", ".gitignore", "file.txt"]);
+    }
+
+    #[test]
+    fn the_tree_has_an_untracked_file_in_a_diff_mode_that_does_not_show_it() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_a_commit(dir.path());
+        write(dir.path(), ".config/new.toml", "a = 1\n");
+
+        let spec = DiffSpec {
+            diff_mode: DiffMode::Staged,
+            ..unstaged_spec()
+        };
+        let tree = read_file_tree(&open(dir.path()), &spec).expect("tree");
+        assert_eq!(paths(&tree), [".config/new.toml", "file.txt"]);
+    }
+
+    #[test]
+    fn the_tree_opens_an_ignored_folder_that_holds_a_tracked_file() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_ignores(dir.path());
+        write(dir.path(), "target/keep.txt", "keep\n");
+        write(dir.path(), "target/build.log", "noise\n");
+        write(dir.path(), "target/debug/app", "noise\n");
+        git(dir.path(), DATE, &["add", "-f", "target/keep.txt"]);
+
+        let tree = read_file_tree(&open(dir.path()), &unstaged_spec()).expect("tree");
+        assert_eq!(
+            paths(&tree),
+            [
+                "target/debug/",
+                "target/build.log",
+                "target/keep.txt",
+                ".gitignore",
+                "file.txt"
+            ]
+        );
+    }
+
+    /// Taking a build folder out of git leaves its files both deleted in the diff and
+    /// ignored on disk. Two nodes for one folder would break the sidebar's keyed list.
+    #[test]
+    fn the_tree_opens_an_ignored_folder_the_diff_deletes_files_from() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        repo_with_ignores(dir.path());
+        write(dir.path(), "target/a/gone.txt", "old\n");
+        git(dir.path(), DATE, &["add", "-f", "target/a/gone.txt"]);
+        git(dir.path(), DATE, &["commit", "-m", "build output"]);
+        git(dir.path(), DATE, &["rm", "-r", "--cached", "target"]);
+        write(dir.path(), "target/a/new.txt", "new\n");
+        write(dir.path(), "target/b/new.txt", "new\n");
+
+        let spec = DiffSpec {
+            diff_mode: DiffMode::Staged,
+            ..unstaged_spec()
+        };
+        let tree = read_file_tree(&open(dir.path()), &spec).expect("tree");
+        assert_eq!(
+            paths(&tree),
+            [
+                "target/a/gone.txt",
+                "target/a/new.txt",
+                "target/b/",
+                ".gitignore",
+                "file.txt"
+            ]
+        );
+    }
+
+    #[test]
+    fn an_ignored_dir_lists_one_level_with_directories_first() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        write(dir.path(), "target/debug/.hidden", "a\n");
+        write(dir.path(), "target/debug/app", "b\n");
+        write(dir.path(), "target/debug/deps/lib.rlib", "c\n");
+
+        let nodes =
+            read_ignored_dir(&dir.path().join("target/debug"), "target/debug").expect("nodes");
+        assert_eq!(
+            paths(&nodes),
+            [
+                "target/debug/deps/",
+                "target/debug/.hidden",
+                "target/debug/app"
+            ]
+        );
+    }
+
+    /// pnpm fills `node_modules` with links to the folders that hold the packages.
+    #[cfg(unix)]
+    #[test]
+    fn an_ignored_dir_lists_a_link_to_a_folder_as_a_folder() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        write(dir.path(), "node_modules/.pnpm/a/index.js", "a\n");
+        std::os::unix::fs::symlink(".pnpm/a", dir.path().join("node_modules/a")).expect("symlink");
+
+        let nodes =
+            read_ignored_dir(&dir.path().join("node_modules"), "node_modules").expect("nodes");
+        assert_eq!(paths(&nodes), ["node_modules/.pnpm/", "node_modules/a/"]);
     }
 
     #[test]

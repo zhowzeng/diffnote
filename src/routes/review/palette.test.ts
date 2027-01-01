@@ -16,8 +16,9 @@ const tree: TreeNode[] = [
     type: 'dir',
     name: 'src',
     path: 'src',
+    ignored: false,
     children: [
-      { type: 'dir', name: 'auth', path: 'src/auth', children: [file('src/auth/session.ts', 42, 7)] },
+      { type: 'dir', name: 'auth', path: 'src/auth', ignored: false, children: [file('src/auth/session.ts', 42, 7)] },
       file('src/router.ts'),
     ],
   },

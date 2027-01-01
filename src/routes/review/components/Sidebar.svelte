@@ -52,6 +52,7 @@
     onSetDiffMode: (mode: string) => void;
     onSelectFile: (path: string) => void;
     onToggleViewed: (path: string) => void;
+    onListIgnoredDir: (path: string) => Promise<TreeNode[]>;
   }
   let {
     tree,
@@ -69,6 +70,7 @@
     onSetDiffMode,
     onSelectFile,
     onToggleViewed,
+    onListIgnoredDir,
   }: Props = $props();
 
   // Only changes what this sidebar lists, so it lives here rather than in the page.
@@ -138,7 +140,7 @@
       <span class="heading-actions">
         <IconButton icon="copy-minus" title="Collapse all folders" size={22} disabled={!canCollapse} onclick={() => fileTree?.collapseAll()} />
         {#if showAllFiles || fileCount === 0}
-          <span class="count">{fileCount}</span>
+          <span class="count" title={showAllFiles ? "Not counting files in ignored folders" : undefined}>{fileCount}</span>
         {:else}
           <span class="count" title="Files viewed">{viewed.size}/{fileCount}</span>
         {/if}
@@ -179,7 +181,7 @@
            change, All files starts folded so the whole project stays scannable. -->
       {#key tree}
         {#key showAllFiles}
-          <FileTree bind:this={fileTree} tree={shownTree} {viewed} selected={selectedFile ?? undefined} onSelect={onSelectFile} {onToggleViewed} defaultExpanded={showAllFiles ? [] : allDirPaths(changedTree)} />
+          <FileTree bind:this={fileTree} tree={shownTree} {viewed} selected={selectedFile ?? undefined} onSelect={onSelectFile} {onToggleViewed} {onListIgnoredDir} defaultExpanded={showAllFiles ? [] : allDirPaths(changedTree)} />
         {/key}
       {/key}
     {/if}

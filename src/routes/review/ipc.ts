@@ -25,6 +25,8 @@ export const commands = {
 	 */
 	listCommits: (repoId: string, count: number, through: string | null, options?: InvokeOptions) => __TAURI_INVOKE<CommitList>("list_commits", { repoId, count, through }, options),
 	getFileTree: (spec: DiffSpec, options?: InvokeOptions) => __TAURI_INVOKE<TreeNode[]>("get_file_tree", { spec }, options),
+	/** One level of a folder the tree has as `ignored`, read when the reviewer opens it. */
+	getIgnoredDir: (repoId: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<TreeNode[]>("get_ignored_dir", { repoId, path }, options),
 	getFileDiff: (spec: DiffSpec, path: string, options?: InvokeOptions) => __TAURI_INVOKE<FileDiff>("get_file_diff", { spec, path }, options),
 	/**
 	 * Reads a file the way File View shows it: the worktree copy, never the index or
@@ -192,7 +194,9 @@ export type Repo = {
 	defaultBranch: string,
 };
 
-export type TreeNode = { type: "dir"; name: string; path: string; children: TreeNode[] } | { type: "file"; name: string; path: string; changes?: Changes | null; 
+export type TreeNode = { type: "dir"; name: string; path: string; 
+/**  Empty for an `ignored` folder, whose contents `get_ignored_dir` reads. */
+children: TreeNode[]; ignored: boolean } | { type: "file"; name: string; path: string; changes?: Changes | null; 
 /**
  *  Where this file used to be, when it was renamed into `path`. The old path is
  *  not a node of its own -- the file moved, it wasn't deleted and recreated.

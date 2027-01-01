@@ -14,6 +14,7 @@ const dir = (name: string, children: TreeNode[]): TreeNode => ({
   name,
   path: name,
   children,
+  ignored: false,
 });
 
 describe('pruneToChanged', () => {
@@ -53,6 +54,13 @@ describe('fileAfterReload', () => {
 
   it('falls back to the first changed file once that file is gone from the tree', () => {
     expect(fileAfterReload(tree, 'deleted.ts')).toBe('a.ts');
+  });
+
+  it('keeps a file in an ignored folder, which the tree has without its files', () => {
+    const ignored: TreeNode = { type: 'dir', name: 'dist', path: 'app/dist', children: [], ignored: true };
+    const nested: TreeNode = { type: 'dir', name: 'app', path: 'app', children: [ignored], ignored: false };
+    expect(fileAfterReload([...tree, nested], 'app/dist/js/main.js')).toBe('app/dist/js/main.js');
+    expect(fileAfterReload([...tree, nested], 'app/distant.js')).toBe('a.ts');
   });
 
   it('opens on the first changed file, not the first file, with nothing to keep', () => {

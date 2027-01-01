@@ -11,7 +11,7 @@
     return 'file';
   }
 
-  let { node, depth, expanded, onToggle, viewed, selected, onSelect, onToggleViewed } = $props();
+  let { node, depth, expanded, onToggle, viewed, selected, onSelect, onToggleViewed, onListIgnoredDir } = $props();
 
   let isDir = $derived(node.type === 'dir');
   let isOpen = $derived(expanded.has(node.path));
@@ -88,10 +88,15 @@
       </span>
     {/if}
   </div>
-  {#if isDir && isOpen && node.children}
-    {#each node.children as child (child.path)}
-      <FileTreeRow node={child} depth={depth + 1} {expanded} {onToggle} {viewed} {selected} {onSelect} {onToggleViewed} />
-    {/each}
+  {#if isDir && isOpen}
+    <!-- Children the tree already has are no promise, so they render at once. -->
+    {#await node.ignored ? onListIgnoredDir(node.path) : node.children then children}
+      {#each children as child (child.path)}
+        <FileTreeRow node={child} depth={depth + 1} {expanded} {onToggle} {viewed} {selected} {onSelect} {onToggleViewed} {onListIgnoredDir} />
+      {/each}
+    {:catch e}
+      <div class="failed" title={String(e)} style:padding-left="{8 + (depth + 1) * 14}px">Couldn't list this folder. Refresh to try again.</div>
+    {/await}
   {/if}
 </div>
 
@@ -134,6 +139,11 @@
     width: 3px;
     border-radius: 0 3px 3px 0;
     background: var(--accent);
+  }
+  .failed {
+    padding-block: 6px;
+    font-size: var(--text-xs);
+    color: var(--text-tertiary);
   }
   .guide {
     position: absolute;
