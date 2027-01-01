@@ -99,7 +99,9 @@ pub enum TreeNode {
     Dir {
         name: String,
         path: String,
+        /// Empty for an `ignored` folder, whose contents `get_ignored_dir` reads.
         children: Vec<TreeNode>,
+        ignored: bool,
     },
     #[serde(rename_all = "camelCase")]
     File {

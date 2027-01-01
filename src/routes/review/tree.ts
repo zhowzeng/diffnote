@@ -74,6 +74,11 @@ export function findFileNode(nodes: TreeNode[], path: string): FileNode | null {
   return files(nodes).find((f) => f.path === path) ?? null;
 }
 
+// Whether `path` is in an ignored folder, whose files the tree leaves out (docs/adr/0025).
+function inIgnoredDir(nodes: TreeNode[], path: string): boolean {
+  return nodes.some((n) => n.type === 'dir' && path.startsWith(`${n.path}/`) && (n.ignored || inIgnoredDir(n.children, path)));
+}
+
 // The file a reloaded tree opens on. Refresh hands in the file the reviewer was
 // reading and gets it back whenever the new tree still has it — being bounced to the
 // top of the diff is exactly what makes a reload unusable mid-review. Everything else
@@ -81,6 +86,6 @@ export function findFileNode(nodes: TreeNode[], path: string): FileNode | null {
 // changed file: the reviewer came here for the diff, even when the sidebar is also
 // listing unchanged files.
 export function fileAfterReload(nodes: TreeNode[], previous: string | null): string | null {
-  if (previous && findFileNode(nodes, previous)) return previous;
+  if (previous && (findFileNode(nodes, previous) || inIgnoredDir(nodes, previous))) return previous;
   return files(pruneToChanged(nodes))[0]?.path ?? null;
 }

@@ -52,7 +52,7 @@ Seeing a Markdown or HTML file as the document it describes instead of as lines 
 _Avoid_: Preview, reading mode, rendered diff
 
 **Sidebar**:
-The column beside the diff where the reviewer picks the **Diff Mode** and the file to look at. It lists the changed files by default, or every file of the **Repo** when asked.
+The column beside the diff where the reviewer picks the **Diff Mode** and the file to look at. It lists the changed files by default, or every file of the **Repo** when asked, hidden and ignored ones included.
 _Avoid_: File tree, file list, file panel, explorer
 
 **Viewed**:
@@ -60,7 +60,7 @@ The reviewer's mark on a changed file they have finished reading, so the next ro
 _Avoid_: Reviewed, read, done, seen
 
 **Command Palette**:
-The `Ctrl/⌘ + K` box that jumps straight to a file of the Repo by typing part of its path. With nothing typed it lists the changed files, the same ones the **Sidebar** shows by default; typing searches every file, changed ones ranked first. A changed file opens in its diff view, an unchanged one in **File View**.
+The `Ctrl/⌘ + K` box that jumps straight to a file of the Repo by typing part of its path. With nothing typed it lists the changed files, the same ones the **Sidebar** shows by default; typing searches every file outside ignored folders, changed ones ranked first. A changed file opens in its diff view, an unchanged one in **File View**.
 _Avoid_: Quick open, file finder, spotlight
 
 **Anchor Text**:

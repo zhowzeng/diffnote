@@ -373,6 +373,11 @@ class ReviewState {
     }
   }
 
+  // Not kept: the sidebar asks again each time the reviewer opens the folder.
+  listIgnoredDir(path: string) {
+    return commands.getIgnoredDir(this.repoId!, path);
+  }
+
   async selectFile(path: string) {
     const seq = ++this.#diffSeq;
     const spec = this.spec;

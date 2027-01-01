@@ -11,11 +11,12 @@
    * @property {string} [selected]
    * @property {(path: string) => void} onSelect
    * @property {(path: string) => void} onToggleViewed
+   * @property {(path: string) => Promise<import('../ipc').TreeNode[]>} onListIgnoredDir
    * @property {string[]} [defaultExpanded]
    */
 
   /** @type {Props} */
-  let { tree, viewed, selected, onSelect, onToggleViewed, defaultExpanded } = $props();
+  let { tree, viewed, selected, onSelect, onToggleViewed, onListIgnoredDir, defaultExpanded } = $props();
 
   // The reviewer's open folders, kept against the file selected when they last changed
   // them: selecting another file (click, j / k, Jump to file) opens its folders on top,
@@ -55,7 +56,8 @@
 </script>
 
 <div style="font-family:var(--font-sans)">
-  {#each tree as node (node.path)}
-    <FileTreeRow {node} depth={0} {expanded} {onToggle} {viewed} {selected} {onSelect} {onToggleViewed} />
+  <!-- A folder can replace a tracked file of the same name, and the tree then has both. -->
+  {#each tree as node (node.type + node.path)}
+    <FileTreeRow {node} depth={0} {expanded} {onToggle} {viewed} {selected} {onSelect} {onToggleViewed} {onListIgnoredDir} />
   {/each}
 </div>

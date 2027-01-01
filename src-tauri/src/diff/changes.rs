@@ -37,6 +37,28 @@ pub fn tracked_paths(git: &gix::Repository, extra: &[String]) -> Result<Vec<Stri
     Ok(paths.into_keys().collect())
 }
 
+/// What the worktree holds that git does not track, ignored files included. A folder that
+/// is ignored itself, or is a repo of its own, is a single path ending in `/`: walking
+/// into `node_modules` would outnumber the Repo's own files many times over (ADR 0025).
+pub fn untracked_paths(git: &gix::Repository) -> Result<Vec<String>, Error> {
+    use gix::dir::{entry::Kind, walk::EmissionMode};
+    let options = git
+        .dirwalk_options()?
+        .emit_ignored(Some(EmissionMode::Matching));
+    let index = git.index_or_empty()?;
+    let mut paths = Vec::new();
+    for item in git.dirwalk_iter(index, None::<&str>, Default::default(), options)? {
+        let entry = item?.entry;
+        match entry.disk_kind {
+            Some(Kind::File | Kind::Symlink) => paths.push(entry.rela_path.to_string()),
+            Some(Kind::Directory | Kind::Repository) => paths.push(format!("{}/", entry.rela_path)),
+            // Reading a pipe or a socket would block.
+            Some(Kind::Untrackable) | None => {}
+        }
+    }
+    Ok(paths)
+}
+
 /// Rename detection, set explicitly rather than read from the reviewer's git config, so
 /// the same Repo produces the same tree on any machine. Copies are not tracked (gix's
 /// default), so a `Rewrite` is always a rename.

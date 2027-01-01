@@ -10,7 +10,7 @@
 mod changes;
 mod hunks;
 
-pub use changes::{changed_files, tracked_paths};
+pub use changes::{changed_files, tracked_paths, untracked_paths};
 pub use hunks::{count_changes, file_diff};
 
 use std::path::PathBuf;

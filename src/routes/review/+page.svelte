@@ -186,6 +186,7 @@
       onSetDiffMode={setDiffMode}
       onSelectFile={selectFile}
       onToggleViewed={(path) => reviewState.toggleViewed(path)}
+      onListIgnoredDir={(path) => reviewState.listIgnoredDir(path)}
     />
 
     <DiffPanel

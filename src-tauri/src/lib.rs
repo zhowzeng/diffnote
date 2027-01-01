@@ -20,6 +20,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::branch::list_branches,
             commands::commit::list_commits,
             commands::tree::get_file_tree,
+            commands::tree::get_ignored_dir,
             commands::file::get_file_diff,
             commands::file::get_file_content,
             commands::branch::fetch_remote,
