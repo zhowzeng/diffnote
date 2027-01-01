@@ -23,6 +23,7 @@
     "dompurify": "^3.5.2",
     "lucide-svelte": "^1.0.1",
     "marked": "^18.4.4",
+    "mermaid": "^13.0.0",
     "shiki": "^4.4.3"
   },
   "devDependencies": {

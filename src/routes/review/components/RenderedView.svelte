@@ -1,7 +1,10 @@
 <script lang="ts">
+  import { MediaQuery } from "svelte/reactivity";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import EmptyState from "$lib/components/EmptyState.svelte";
+  import { settings } from "$lib/settings/state.svelte";
   import { toast } from "$lib/toast/state.svelte";
+  import { drawDiagram } from "../diagram";
   import { renderMarkdown } from "../markdown";
 
   interface Props {
@@ -11,6 +14,9 @@
   let { source }: Props = $props();
 
   let html = $derived(renderMarkdown(source));
+
+  const systemDark = new MediaQuery("(prefers-color-scheme: dark)");
+  let dark = $derived(settings.theme === "system" ? systemDark.current : settings.theme === "dark");
 
   // Following a link here would take the main window, and the Comment Queue with it
   // (docs/adr/0006), so every one is handed to the system instead. What gets past a click
@@ -30,11 +36,38 @@
     el.addEventListener("click", onClick);
     return () => el.removeEventListener("click", onClick);
   }
+
+  // Draws each Mermaid block once the text is up, and again when the theme changes, since
+  // a diagram's colours are fixed when it is drawn. The source stays in the block, hidden
+  // while there is a drawing, both to draw from again and to fall back to.
+  function drawDiagrams(el: HTMLElement) {
+    const inDark = dark;
+    if (!html.includes("data-mermaid")) return;
+    let stale = false;
+    async function draw() {
+      for (const block of el.querySelectorAll("pre[data-mermaid]:has(> code)")) {
+        const code = block.querySelector("code")!;
+        let result: Element;
+        try {
+          result = await drawDiagram(code.textContent!, inDark, getComputedStyle(el));
+        } catch (err) {
+          result = document.createElement("p");
+          result.textContent = `Couldn't draw this diagram, so here is its source. ${err instanceof Error ? err.message : err}`;
+        }
+        if (stale) return;
+        block.replaceChildren(result, code);
+      }
+    }
+    draw();
+    return () => {
+      stale = true;
+    };
+  }
 </script>
 
 {#if html.trim()}
   <!-- renderMarkdown sanitizes: this is the main window, and the file can be anyone's. -->
-  <article class="rendered" {@attach openLinks}>{@html html}</article>
+  <article class="rendered" {@attach openLinks} {@attach drawDiagrams}>{@html html}</article>
 {:else}
   <!-- A file of nothing but comments, say. -->
   <div class="nothing"><EmptyState size="md" icon="file" title="Nothing to render" hint="This file has no visible content. Press Show code at the top right to read its source." /></div>
@@ -147,6 +180,25 @@
       padding: 0;
       background: none;
     }
+
+    pre[data-mermaid] > p {
+      margin-bottom: var(--space-3);
+      white-space: pre-wrap;
+      color: var(--danger-fg);
+    }
+    pre:has(> svg) {
+      padding: 0;
+      border: none;
+      background: none;
+    }
+    /* At its own size: one wider than the panel scrolls, since shrunk to fit its labels
+       could be too small to read. */
+    pre > svg {
+      display: block;
+      margin: 0 auto;
+      white-space: normal;
+    }
+    pre > svg + code { display: none; }
 
     /* As a block, a table wider than the panel scrolls on its own. */
     table {

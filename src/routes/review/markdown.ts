@@ -1,7 +1,7 @@
 // What the Rendered View (GLOSSARY.md) draws for a Markdown file.
 
 import DOMPurify from 'dompurify';
-import { marked } from 'marked';
+import { Marked, Renderer } from 'marked';
 
 export function isMarkdown(path: string): boolean {
   return /\.(md|markdown)$/i.test(path);
@@ -20,12 +20,25 @@ const ALLOWED_TAGS = [
 ];
 const TEXT_ATTR = ['alt', 'title', 'align', 'start', 'colspan', 'rowspan', 'open', 'type', 'checked', 'disabled'];
 
+// `class` is not allowed through, so this is what tells the Rendered View which blocks to
+// draw. A file that writes the attribute by hand only gets its own block drawn.
+const MERMAID_ATTR = 'data-mermaid';
+
+const marked = new Marked({
+  renderer: {
+    code(token) {
+      if (!/^mermaid(\s|$)/i.test(token.lang ?? '')) return false;
+      return Renderer.prototype.code.call(this, token).replace('<pre>', `<pre ${MERMAID_ATTR}>`);
+    },
+  },
+});
+
 /** `source` as HTML that is safe to put in the main window. A link keeps its `href` only
  *  when the system can open it; every other one would resolve inside the app. */
 export function renderMarkdown(source: string): string {
   return DOMPurify.sanitize(marked.parse(source, { async: false }), {
     ALLOWED_TAGS,
-    ALLOWED_ATTR: ['href', ...TEXT_ATTR],
+    ALLOWED_ATTR: ['href', MERMAID_ATTR, ...TEXT_ATTR],
     ALLOW_DATA_ATTR: false,
     ALLOW_ARIA_ATTR: false,
     ALLOWED_URI_REGEXP: /^(https?|mailto):/i,
