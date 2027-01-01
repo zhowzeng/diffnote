@@ -56,7 +56,8 @@
 </script>
 
 <div style="font-family:var(--font-sans)">
-  {#each tree as node (node.path)}
+  <!-- A folder can replace a tracked file of the same name, and the tree then has both. -->
+  {#each tree as node (node.type + node.path)}
     <FileTreeRow {node} depth={0} {expanded} {onToggle} {viewed} {selected} {onSelect} {onToggleViewed} {onListIgnoredDir} />
   {/each}
 </div>

@@ -91,7 +91,7 @@
   {#if isDir && isOpen}
     <!-- Children the tree already has are no promise, so they render at once. -->
     {#await node.ignored ? onListIgnoredDir(node.path) : node.children then children}
-      {#each children as child (child.path)}
+      {#each children as child (child.type + child.path)}
         <FileTreeRow node={child} depth={depth + 1} {expanded} {onToggle} {viewed} {selected} {onSelect} {onToggleViewed} {onListIgnoredDir} />
       {/each}
     {:catch e}
