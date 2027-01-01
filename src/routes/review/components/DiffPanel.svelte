@@ -5,6 +5,7 @@
   import InlineText from "./InlineText.svelte";
   import CommentBox from "./CommentBox.svelte";
   import RenderedView from "./RenderedView.svelte";
+  import HtmlFrame from "./HtmlFrame.svelte";
   import Avatar from "$lib/components/Avatar.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
@@ -13,6 +14,7 @@
   import { commentQueue, removeWithUndo } from "../comment-queue.svelte";
   import { draft, type Open } from "../draft.svelte";
   import { nextFileShortcut, nextHunkShortcut, prevFileShortcut, prevHunkShortcut, refreshShortcut } from "../shortcuts";
+  import { isHtml } from "../html";
   import { diffLines, type DiffLines, type GapRow, type HeaderRow, type SplitCell, type SplitRow, type UnifiedRow } from "../lines";
   import type { SyntaxToken } from "../highlight";
   import type { Shown, ViewMode } from "../state.svelte";
@@ -93,6 +95,7 @@
   // Whether the controls that only mean something on a diff's lines are offered.
   let isCodeDiff = $derived(!isFileView && !rendered);
   let isSplit = $derived(isCodeDiff && view === "split");
+  let isHtmlPage = $derived(rendered && selectedFile !== null && isHtml(selectedFile));
 
   $effect(() => {
     function onUp() {
@@ -352,7 +355,7 @@
     <EmptyState size="md" icon="file-code" title="Pick a file to see its diff" hint={`Pick a changed file on the left, or press ${nextFileShortcut.label} / ${prevFileShortcut.label} to step through them.`} />
   </main>
 {:else}
-  <main class="diff-panel" class:split={isSplit} bind:this={panel} bind:clientWidth={panelWidth}>
+  <main class="diff-panel" class:split={isSplit} class:html-page={isHtmlPage} bind:this={panel} bind:clientWidth={panelWidth}>
     <div class="diff-panel-header">
       <div class="file-header-wrap">
         <FileHeader
@@ -377,9 +380,13 @@
       {/if}
     </div>
 
-    <div class="diff-body" class:nowrap={!lineWrap && !rendered} class:split={isSplit} style:--diff-white-space={lineWrap ? "pre-wrap" : "pre"} style:--panel-width={`${panelWidth}px`}>
+    <div class="diff-body" class:nowrap={!lineWrap && !rendered} class:split={isSplit} class:html-page={isHtmlPage} style:--diff-white-space={lineWrap ? "pre-wrap" : "pre"} style:--panel-width={`${panelWidth}px`}>
       {#if rendered && renderSource !== null && !shown.loading}
-        <RenderedView source={renderSource} />
+        {#if isHtmlPage}
+          <HtmlFrame source={renderSource} />
+        {:else}
+          <RenderedView source={renderSource} />
+        {/if}
       {:else if shown.view === "file"}
         {#if shown.loading}
           <div class="diff-body-empty"><EmptyState size="md" icon="loader" title="Loading file…" /></div>
@@ -495,8 +502,9 @@
   /* Room for the last lines to scroll clear of QueueFab, which is fixed to the window's
      bottom-right corner, over this panel: 76px is its `bottom` (24px) plus its height
      (52px), so change them together. Split view pads its grid instead, so its scrollbar
-     strip still reaches the panel's bottom edge. */
-  .diff-body:not(.split),
+     strip still reaches the panel's bottom edge. An HTML page scrolls in its own frame,
+     which padding out here would only make shorter. */
+  .diff-body:not(.split, .html-page),
   .split-grid {
     padding-bottom: 76px;
   }
@@ -519,12 +527,15 @@
   }
 
   /* Split view's body fills the panel at least, so under a short diff the scrollbar
-     still sits at the panel's bottom edge rather than right after the last line. */
-  .diff-panel.split {
+     still sits at the panel's bottom edge rather than right after the last line. An HTML
+     page's frame has no height of its own, so it fills the panel too. */
+  .diff-panel.split,
+  .diff-panel.html-page {
     display: flex;
     flex-direction: column;
   }
-  .diff-panel.split .diff-body {
+  .diff-panel.split .diff-body,
+  .diff-panel.html-page .diff-body {
     flex-grow: 1;
     display: flex;
     flex-direction: column;

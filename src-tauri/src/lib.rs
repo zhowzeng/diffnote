@@ -37,10 +37,12 @@ fn navigation_guard() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 }
 
 // Where the app is served from: `http://tauri.localhost` on Windows, `tauri://localhost`
-// elsewhere, and Vite's dev server in `tauri dev`.
+// elsewhere, and Vite's dev server in `tauri dev`. Except on Windows, a frame's navigations
+// are asked about too, and `about:srcdoc` is the HTML file in HtmlFrame.svelte.
 fn is_app_url(url: &tauri::Url) -> bool {
     match url.scheme() {
         "tauri" => true,
+        "about" => url.path() == "srcdoc",
         "http" | "https" => {
             url.host_str() == Some("tauri.localhost")
                 || (tauri::is_dev()
@@ -85,5 +87,13 @@ mod tests {
         assert!(!allowed("https://tauri.localhost.example.com/"));
         assert!(!allowed("http://localhost:8080/"));
         assert!(!allowed("file:///etc/passwd"));
+        assert!(!allowed("about:blank"));
+    }
+
+    #[test]
+    fn an_html_file_may_load_in_its_frame() {
+        let allowed = |url: &str| super::is_app_url(&url.parse().unwrap());
+        assert!(allowed("about:srcdoc"));
+        assert!(allowed("about:srcdoc#usage"));
     }
 }

@@ -1,10 +1,9 @@
 <script lang="ts">
   import { MediaQuery } from "svelte/reactivity";
-  import { openUrl } from "@tauri-apps/plugin-opener";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import { settings } from "$lib/settings/state.svelte";
-  import { toast } from "$lib/toast/state.svelte";
   import { drawDiagram } from "../diagram";
+  import { openLink } from "../links";
   import { renderMarkdown } from "../markdown";
 
   interface Props {
@@ -22,16 +21,11 @@
   // (docs/adr/0006), so every one is handed to the system instead. What gets past a click
   // handler, such as the webview's own "Open Link" menu item, is refused in lib.rs.
   function openLinks(el: HTMLElement) {
-    async function onClick(e: MouseEvent) {
+    function onClick(e: MouseEvent) {
       const link = e.target instanceof Element ? e.target.closest("a") : null;
       if (!link) return;
       e.preventDefault();
-      if (!link.href) return;
-      try {
-        await openUrl(link.href);
-      } catch (err) {
-        toast(`Couldn't open the link in your browser. Copy it from the code instead. ${err}`, { variant: "danger" });
-      }
+      if (link.href) openLink(link.href);
     }
     el.addEventListener("click", onClick);
     return () => el.removeEventListener("click", onClick);
