@@ -5,6 +5,9 @@
     <link rel="icon" href="%sveltekit.assets%/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Diffnote</title>
+    <!-- Keeps an HTML file's frame on that file: only on Windows do its navigations get past
+         the guard in lib.rs (docs/adr/0025). -->
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'none'" />
     <script>
       // Paint the saved theme before the first frame so a dark Diffnote never flashes white.
       try {

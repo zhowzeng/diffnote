@@ -7,6 +7,7 @@ import { commands } from './ipc';
 import { commitsIn } from './commits';
 import { fileAfterReload, files, findFileNode, nextUnviewedFile, type FileNode } from './tree';
 import { highlightLines, type SyntaxToken } from './highlight';
+import { isHtml } from './html';
 import { isMarkdown } from './markdown';
 import { diffLines, fileViewLines, type DiffLines, type Lines } from './lines';
 import type { Branch, Commit, CommitRange, DiffMode, DiffSpec, FileContent, FileDiff, Repo, TreeNode } from './ipc';
@@ -70,12 +71,12 @@ class ReviewState {
   // Kept from file to file until the app closes (docs/adr/0023).
   #renderedIn = $state({ diff: false, file: true });
 
-  // The source the Rendered View draws, or null for a file that has none: not Markdown,
-  // or nothing on its new side to draw (empty, binary, deleted in this diff). Until the
+  // The source the Rendered View draws, or null for a file that has none: not Markdown or
+  // HTML, or nothing on its new side to draw (empty, binary, deleted in this diff). Until the
   // file is read it counts as having one, so the header doesn't flicker between files.
   renderSource = $derived.by<string | null>(() => {
     const { shown, selectedFile } = this;
-    if (!shown || !selectedFile || !isMarkdown(selectedFile)) return null;
+    if (!shown || !selectedFile || !(isMarkdown(selectedFile) || isHtml(selectedFile))) return null;
     const text = shown.view === 'diff' ? shown.newText : shown.text.join('\n');
     return shown.loading || text.trim() ? text : null;
   });

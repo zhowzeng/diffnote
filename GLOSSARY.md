@@ -48,7 +48,7 @@ Viewing a file's complete current (worktree) content, with no diff highlighting 
 _Avoid_: File browser, source view
 
 **Rendered View**:
-Seeing a Markdown file as the formatted document it describes instead of as lines of code. Both the diff view and **File View** can switch to it: the diff view shows the file's new side, **File View** the worktree's copy. It has no line numbers, so a **Comment** is left from the code.
+Seeing a Markdown or HTML file as the document it describes instead of as lines of code. Both the diff view and **File View** can switch to it: the diff view shows the file's new side, **File View** the worktree's copy. It has no line numbers, so a **Comment** is left from the code.
 _Avoid_: Preview, reading mode, rendered diff
 
 **Sidebar**:

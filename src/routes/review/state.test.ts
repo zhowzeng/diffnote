@@ -861,7 +861,21 @@ describe('Rendered View', () => {
     expect(reviewState.rendered).toBe(false);
   });
 
-  it('is not there for a file that is not Markdown', async () => {
+  it('is there for an HTML file on the same terms', async () => {
+    await openRepo('a', [fileNode('changed.html'), fileNode('same.htm', false)]);
+    commands.getFileContent.mockResolvedValue(content('<p>hi</p>'));
+    commands.getFileDiff.mockResolvedValue(markdown('<p>new side</p>'));
+
+    await reviewState.selectFile('same.htm');
+    expect(reviewState.renderSource).toBe('<p>hi</p>');
+    expect(reviewState.rendered).toBe(true);
+
+    await reviewState.selectFile('changed.html');
+    expect(reviewState.renderSource).toBe('<p>new side</p>');
+    expect(reviewState.rendered).toBe(false);
+  });
+
+  it('is not there for a file of any other type', async () => {
     await openTree();
     commands.getFileDiff.mockResolvedValue(markdown('const a = 1;'));
 
