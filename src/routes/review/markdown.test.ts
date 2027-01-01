@@ -51,6 +51,21 @@ describe('GFM', () => {
   });
 });
 
+describe('Mermaid blocks', () => {
+  const marked = (source: string) => render(source).querySelector('pre')?.hasAttribute('data-mermaid');
+
+  it('are marked for the Rendered View to draw, with their source kept as written', () => {
+    const el = render('- a list\n\n  ```mermaid\n  flowchart LR\n    A["<b>&amp;"] --> B\n  ```');
+    expect(el.querySelector('li pre[data-mermaid] > code')?.textContent).toBe('flowchart LR\n  A["<b>&amp;"] --> B\n');
+  });
+
+  it('go by the first word after the fence', () => {
+    expect(marked('```Mermaid title="x"\nflowchart LR\n```')).toBe(true);
+    expect(marked('```mermaidx\nflowchart LR\n```')).toBe(false);
+    expect(marked('```\nmermaid\n```')).toBe(false);
+  });
+});
+
 describe('sanitizing', () => {
   it.each([
     ['a script', '<script>window.pwned = 1</script>'],
