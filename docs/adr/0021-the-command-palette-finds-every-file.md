@@ -1,6 +1,6 @@
 # The Command Palette finds every file, and the Sidebar has no name filter
 
-This replaces the Command Palette part of ADR 0018. `Ctrl/⌘ + K` lists the changed files while nothing is typed, then matches what the reviewer types against every file of the Repo (ADR 0024 leaves out what is inside ignored folders). Among hits of the same kind (in the file name, or only along the folders), changed files rank above unchanged ones. The Sidebar's "Filter files…" box is gone: with the palette reaching every file, it was a second way to find a file by name, and it took a row above the tree. The Sidebar keeps its Changed / All files scope for browsing by folder.
+This replaces the Command Palette part of ADR 0018. `Ctrl/⌘ + K` lists the changed files while nothing is typed, then matches what the reviewer types against every file of the Repo (ADR 0025 leaves out what is inside ignored folders). Among hits of the same kind (in the file name, or only along the folders), changed files rank above unchanged ones. The Sidebar's "Filter files…" box is gone: with the palette reaching every file, it was a second way to find a file by name, and it took a row above the tree. The Sidebar keeps its Changed / All files scope for browsing by folder.
 
 ADR 0018 rejected a palette over every file because it would need a full tree read. The Sidebar's All files scope already reads that tree on every load, so the palette reuses it at no extra cost.
 

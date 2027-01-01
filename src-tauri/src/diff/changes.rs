@@ -39,7 +39,7 @@ pub fn tracked_paths(git: &gix::Repository, extra: &[String]) -> Result<Vec<Stri
 
 /// What the worktree holds that git does not track, ignored files included. A folder that
 /// is ignored itself, or is a repo of its own, is a single path ending in `/`: walking
-/// into `node_modules` would outnumber the Repo's own files many times over (ADR 0024).
+/// into `node_modules` would outnumber the Repo's own files many times over (ADR 0025).
 pub fn untracked_paths(git: &gix::Repository) -> Result<Vec<String>, Error> {
     use gix::dir::{entry::Kind, walk::EmissionMode};
     let options = git

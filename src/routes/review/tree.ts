@@ -74,7 +74,7 @@ export function findFileNode(nodes: TreeNode[], path: string): FileNode | null {
   return files(nodes).find((f) => f.path === path) ?? null;
 }
 
-// Whether `path` is in an ignored folder, whose files the tree leaves out (docs/adr/0024).
+// Whether `path` is in an ignored folder, whose files the tree leaves out (docs/adr/0025).
 function inIgnoredDir(nodes: TreeNode[], path: string): boolean {
   return nodes.some((n) => n.type === 'dir' && path.startsWith(`${n.path}/`) && (n.ignored || inIgnoredDir(n.children, path)));
 }
